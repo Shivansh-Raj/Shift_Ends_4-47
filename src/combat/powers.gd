@@ -43,7 +43,10 @@ func _pick_target() -> Dictionary:
 	var look := -cam.global_basis.z
 	var space := combat.player.get_world_3d().direct_space_state
 	var best: TrainingDummy = null
-	var best_dot := cos(cfg.power_assist + 0.04)
+	var assist := cfg.power_assist + 0.04
+	if Game.run_mode:
+		assist = deg_to_rad(cfg.run_assist_cone)
+	var best_dot := cos(assist)
 	for e in get_tree().get_nodes_in_group("enemy"):
 		if not (e is TrainingDummy) or e.dead:
 			continue

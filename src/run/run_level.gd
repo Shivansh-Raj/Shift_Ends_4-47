@@ -10,6 +10,7 @@ signal run_ended(summary: Dictionary)
 const AHEAD_CHUNKS := 4
 const KEEP_BEHIND := 70.0
 const START_LEN := 30.0
+const KILL_BOOST := 2.5
 const CRUISE := 14.0           ## Run-Mode base sprint speed ("Cruise" tier; Flow/Overdrive arrive with M2)
 
 var player: PlayerController
@@ -19,6 +20,7 @@ var telemetry: RunTelemetry
 var chunks: Array[Dictionary] = []     # {id, mirror, z0, len, node, builder}
 var next_z0 := 0.0
 var _last_id := ""
+var dev_chunk := ""                    ## DEV (F10): force every chunk to this id
 var _forced: Array = []                # forced [id, mirror] sequence (tests / validator)
 var _seq_i := 0
 var _rng := RandomNumberGenerator.new()
@@ -36,6 +38,7 @@ const AMB_E := 0.75
 
 
 func _ready() -> void:
+	add_to_group("run_level")
 	_rng.randomize()
 	_build_environment()
 	# ONE directional "fluorescent" light: a constant light count means no per-object shader-variant compiles
@@ -150,7 +153,12 @@ func _prewarm_chunks() -> void:
 
 func _hook_juice_events() -> void:
 	var c := player.combat
-	c.hit_landed.connect(func(_k: String, _w: bool, _killed: bool) -> void: telemetry.juice("hit"))
+	c.hit_landed.connect(func(_k: String, _w: bool, killed: bool) -> void:
+		telemetry.juice("kill" if killed else "hit")
+		if killed:
+			# KILLS ARE FUEL: every kill adds speed (and fills the gap a little via the Pursuer)
+			player.boost_speed(KILL_BOOST, 24.0)
+			Juice.shake(0.12))
 	c.parried.connect(func() -> void: telemetry.juice("parry"))
 	c.detonated.connect(func(_n: int, _k: int) -> void: telemetry.juice("detonate"))
 	player.damaged.connect(func(_a: float) -> void: telemetry.juice("hurt"))
@@ -162,6 +170,11 @@ func _hook_juice_events() -> void:
 	player.state_changed.connect(func(_o: int, n: int) -> void:
 		if n == PlayerController.State.WALLRUN or n == PlayerController.State.SLIDE:
 			telemetry.juice("move"))
+
+
+## Called (via the "run_level" group) by hazards/enemies that produce a juice event: bell, mattress, whistle...
+func juice_event(kind: String) -> void:
+	telemetry.juice(kind)
 
 
 # ------------------------------------------------------------------ run lifecycle
@@ -260,6 +273,16 @@ func _on_fell() -> void:
 
 # ------------------------------------------------------------------ chunks / director (minimal in M1a)
 
+## DEV: from now on every chunk is `id` ("" = random); chunks already built far ahead are rebuilt so it shows up soon.
+func dev_force_chunk(id: String) -> void:
+	dev_chunk = id
+	var pz := player.global_position.z
+	while chunks.size() > 1 and chunks[-1].z0 < pz - 70.0 + 0.001 and chunks[-1].z0 <= pz - 70.0:
+		var ch: Dictionary = chunks.pop_back()
+		(ch.node as Node).queue_free()
+		next_z0 = ch.z0
+
+
 func force_sequence(seq: Array) -> void:
 	_forced = seq
 
@@ -269,6 +292,9 @@ func _pick() -> Array:
 		var s: Array = _forced[_seq_i % _forced.size()]
 		_seq_i += 1
 		return s
+	if dev_chunk != "":
+		_seq_i += 1
+		return [dev_chunk, 1.0 if _rng.randf() < 0.5 else -1.0]
 	var ids := ChunkLib.IDS.duplicate()
 	if _seq_i == 0:
 		ids = ["vault_row", "shutter_row"]          # an easy opener

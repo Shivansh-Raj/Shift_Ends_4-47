@@ -10,6 +10,7 @@ const BURSTS_BIG := 4
 const LIGHTS := 5
 const TRACERS := 6
 const POPUPS := 10
+const RINGS := 3
 const SMALL := 10
 const BIG := 26
 
@@ -20,6 +21,8 @@ static var _lights: Array[OmniLight3D] = []
 static var _light_until: Array[float] = []
 static var _tracers: Array[MeshInstance3D] = []
 static var _popups: Array[Label3D] = []
+static var _rings: Array[MeshInstance3D] = []
+static var _i_ring := 0
 static var _i_small := 0
 static var _i_big := 0
 static var _i_light := 0
@@ -44,7 +47,7 @@ static func attach(level: Node3D) -> void:
 	level.add_child(_root)
 	_updater = _Updater.new()
 	_root.add_child(_updater)
-	_small.clear(); _big.clear(); _lights.clear(); _light_until.clear(); _tracers.clear(); _popups.clear()
+	_small.clear(); _big.clear(); _lights.clear(); _light_until.clear(); _tracers.clear(); _popups.clear(); _rings.clear(); _i_ring = 0
 	var box := BoxMesh.new()
 	box.size = Vector3.ONE * 0.08
 	for i in BURSTS_SMALL:
@@ -71,6 +74,27 @@ static func attach(level: Node3D) -> void:
 		mi.visible = false
 		_root.add_child(mi)
 		_tracers.append(mi)
+	var cyl := CylinderMesh.new()
+	cyl.top_radius = 1.0
+	cyl.bottom_radius = 1.0
+	cyl.height = 0.5
+	cyl.cap_top = false
+	cyl.cap_bottom = false
+	cyl.radial_segments = 32
+	cyl.rings = 1
+	for i in RINGS:
+		var ri := MeshInstance3D.new()
+		ri.mesh = cyl
+		var rm := StandardMaterial3D.new()
+		rm.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		rm.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		rm.cull_mode = BaseMaterial3D.CULL_DISABLED
+		rm.albedo_color = Color(1, 1, 1, 0.0)
+		ri.material_override = rm
+		ri.visible = false
+		ri.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		_root.add_child(ri)
+		_rings.append(ri)
 	for i in POPUPS:
 		var l := Label3D.new()
 		l.billboard = BaseMaterial3D.BILLBOARD_ENABLED
@@ -158,6 +182,23 @@ static func tracer(from: Vector3, to: Vector3) -> void:
 	tw.tween_callback(func() -> void: mi.visible = false)
 
 
+## Expanding ring (parry shockwave, bell, kill pop). Pooled; nothing is allocated.
+static func shockwave(pos: Vector3, color: Color, radius := 10.0, dur := 0.4) -> void:
+	if _root == null:
+		return
+	var ri := _rings[_i_ring]
+	_i_ring = (_i_ring + 1) % _rings.size()
+	var m := ri.material_override as StandardMaterial3D
+	ri.visible = true
+	ri.global_position = pos
+	ri.scale = Vector3(0.3, 1.0, 0.3)
+	m.albedo_color = Color(color.r, color.g, color.b, 0.75)
+	var tw := ri.create_tween()
+	tw.tween_property(ri, "scale", Vector3(radius, 1.0, radius), dur).set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_CUBIC)
+	tw.parallel().tween_property(m, "albedo_color:a", 0.0, dur)
+	tw.tween_callback(func() -> void: ri.visible = false)
+
+
 static func popup(text: String, pos: Vector3, color: Color, big := false) -> void:
 	if _root == null:
 		return
@@ -188,5 +229,7 @@ static func prewarm(cam: Camera3D) -> void:
 		light_flash(_root, p, Color(1, 0.9, 0.7), 1.0, 4.0, 0.15)
 	for i in TRACERS:
 		tracer(p + Vector3(0, -0.2, 0), p + f * 3.0)
+	for i in RINGS:
+		shockwave(p, Color(1, 0.9, 0.5), 1.0, 0.2)
 	popup("0123456789", p + Vector3(0, 0.3, 0), Color.WHITE, true)
 	popup("0", p, Color.RED, false)

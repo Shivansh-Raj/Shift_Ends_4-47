@@ -24,6 +24,10 @@ func _fire() -> void:
 	var cam := player.camera
 	var origin := cam.global_position
 	var dir := -cam.global_basis.z
+	if Game.run_mode:
+		var a := AimAssist.pick(player, cfg.run_assist_cone, cfg.gun_range)
+		if not a.is_empty():
+			dir = ((a.point as Vector3) - origin).normalized()
 	var space := player.get_world_3d().direct_space_state
 	var mask := PlayerController.LAYER_WORLD | PlayerController.LAYER_ENEMY | PlayerController.LAYER_WEAK
 	var q := PhysicsRayQueryParameters3D.create(origin, origin + dir * cfg.gun_range, mask)
@@ -64,7 +68,7 @@ func _fire() -> void:
 			info.knockback = 1.5
 			var killed: bool = target.take_hit(info)
 			combat.hit_landed.emit("gun", weak, killed)
-			Juice.hitstop(cfg.gun_hitstop * (3.0 if killed else 1.0))
+			Juice.hitstop_on(target, cfg.gun_hitstop * (3.0 if killed else 1.0))
 			Juice.play("hit_weak" if weak else "hit", -5.0)
 			Fx.burst(level, r.position, Color(1.0, 0.3, 0.3) if weak else Color(0.8, 0.6, 1.0), 10, 5.0)
 			if weak:

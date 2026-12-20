@@ -26,6 +26,10 @@ const D_CHAIN := 0.4
 const D_KILL := 0.3
 const D_NEAR_MISS := 0.2
 const D_REWRITE := 1.0
+const D_PARRY := 0.3
+const D_BELL := 0.4
+const D_WHISTLE := -1.5          ## the Whistle-Blower blows and the Usher's pace jumps
+const D_WHISTLE_KILL := 0.5      ## killed before it could blow
 const D_REACH_BREAK := 1.6       ## a dash or slide while his glove is on you knocks it away (pushes the Gap back above 1.5)
 const REACH_COOLDOWN := 2.5
 const REACH_AT := 1.5
@@ -47,6 +51,10 @@ var _chain_t := 0.0
 var _prev_state := -1
 
 
+func _ready() -> void:
+	add_to_group("pursuer")
+
+
 func begin(p: PlayerController) -> void:
 	player = p
 	gap = START_GAP
@@ -63,7 +71,9 @@ func begin(p: PlayerController) -> void:
 		player.damaged.connect(_on_damaged)
 		player.dodged.connect(func() -> void: change(D_NEAR_MISS, "dodge"))
 		player.combat.hit_landed.connect(_on_hit)
-		player.combat.parried.connect(func() -> void: _chain_action("parry"))
+		player.combat.parried.connect(func() -> void:
+			_chain_action("parry")
+			change(D_PARRY, "parry"))
 		player.jumped.connect(func(_k: String) -> void: _chain_action("jump"))
 		player.dashed.connect(func() -> void:
 			_chain_action("dash")

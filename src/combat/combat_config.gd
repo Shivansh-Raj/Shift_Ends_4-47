@@ -52,6 +52,9 @@ extends Resource
 @export_range(0.0, 0.1, 0.002) var gun_hitstop := 0.012
 @export_range(0.0, 4.0, 0.1) var gun_kick_deg := 1.4
 @export_range(20.0, 200.0, 5.0) var gun_range := 120.0
+@export_range(0.0, 30.0, 0.5) var run_assist_cone := 11.0      ## Run Mode: degrees around the crosshair the gun snaps within
+@export_range(1.0, 2.5, 0.05) var run_reach_mult := 1.35       ## Run Mode: sword reach (strikes pass through at speed)
+@export_range(-0.5, 1.0, 0.05) var run_cone_dot := -0.1        ## Run Mode: sword cone is much wider
 
 @export_group("Parry")
 @export_range(0.05, 0.4, 0.005) var parry_window := 0.16    ## generous on purpose

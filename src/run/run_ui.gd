@@ -104,6 +104,10 @@ func _input(event: InputEvent) -> void:
 		level.pursuer.dev_pin = steps[(j + 1) % steps.size()]
 		if level.pursuer.dev_pin > 0.0:
 			level.pursuer.gap = level.pursuer.dev_pin
+	elif event.is_action_pressed("debug_chunk"):
+		var ids := [""] + ChunkLib.IDS
+		var k := ids.find(level.dev_chunk)
+		level.dev_force_chunk(ids[(k + 1) % ids.size()])
 	elif event.is_action_pressed("debug_assist"):
 		var i := ASSIST_STEPS.find(Game.assist_speed)
 		Game.assist_speed = ASSIST_STEPS[(i + 1) % ASSIST_STEPS.size()]
@@ -152,6 +156,9 @@ func _process(dt: float) -> void:
 	_banner.visible = Game.dev and Game.assist_speed > 0.0
 	if _banner.visible:
 		_banner.text = "DEV TOOL: TAILWIND ASSIST %d m/s  (F8)" % int(Game.assist_speed)
+	if Game.dev and level.dev_chunk != "" and not _banner.visible:
+		_banner.visible = true
+		_banner.text = "DEV TOOL: ONLY '%s' CHUNKS  (F10 cycles)" % level.dev_chunk
 	if Game.dev and level.pursuer and level.pursuer.dev_pin > 0.0 and not _banner.visible:
 		_banner.visible = true
 		_banner.text = "DEV TOOL: GAP PINNED AT %.1f s  (F7)" % level.pursuer.dev_pin

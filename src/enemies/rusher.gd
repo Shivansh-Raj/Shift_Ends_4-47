@@ -176,6 +176,7 @@ func _move_tick(dt: float) -> void:
 					want = (tang * 0.9 + dir * (0.25 if dist > cfg.circle_distance * 0.75 else -0.3)).normalized() * cfg.rusher_speed * speed_mult * Rules.mod("enemy_speed") * 0.7
 				want += _separation(up) * 4.0
 			St.TELEGRAPH:
+				Juice.telegraph_at(global_position)
 				_face(dir, up, dt)
 				want = Vector3.ZERO
 				_bang.visible = true

@@ -16,6 +16,10 @@ var _dash_cd := 0
 var _stall_t := 0.0
 var _last_z := 0.0
 var tick := 0
+var fight := false           ## the combat bot shoots, slashes and parries (pass 3) so the chaos check sees kill juice
+var kills := 0
+var _shoot_cd := 0
+var _swing_cd := 0
 
 
 func check(name: String, ok: bool, detail := "") -> void:
@@ -100,8 +104,10 @@ func bot() -> void:
 			if q[1] == "dash" and player.state != PlayerController.State.AIR:
 				continue
 			tap(q[1])
+	if fight:
+		_fight()
 	# dodge a telegraphing ambusher
-	if _dash_cd == 0:
+	if _dash_cd == 0 and not fight:
 		for e in get_tree().get_nodes_in_group("enemy"):
 			if e is Rusher and e.st == Rusher.St.TELEGRAPH and e.global_position.distance_to(player.global_position) < 7.0:
 				tap("dash")
@@ -117,6 +123,34 @@ func bot() -> void:
 		_last_z = pz
 	else:
 		_stall_t += 1.0 / 120.0
+
+
+func _fight() -> void:
+	_shoot_cd = maxi(0, _shoot_cd - 1)
+	_swing_cd = maxi(0, _swing_cd - 1)
+	var eye := player.camera.global_position
+	var look := -player.camera.global_basis.z
+	var nearest: Node3D = null
+	var nd := 1e9
+	for g in ["enemy", "assist_target"]:
+		for e in get_tree().get_nodes_in_group(g):
+			if not (e is Node3D) or ("dead" in e and e.dead):
+				continue
+			var to: Vector3 = (e as Node3D).global_position + Vector3(0, 1.0, 0) - eye
+			var d := to.length()
+			if d < 30.0 and look.dot(to / d) > cos(deg_to_rad(9.0)) and d < nd:
+				nd = d
+				nearest = e
+	if nearest != null:
+		if nearest is Rusher and nearest.st == Rusher.St.TELEGRAPH and nd < 7.0 and _swing_cd == 0:
+			tap("parry")
+			_swing_cd = 30
+		elif nd < 3.2 and _swing_cd == 0:
+			tap("attack")
+			_swing_cd = 36
+		elif _shoot_cd == 0:
+			tap("shoot")
+			_shoot_cd = 40
 
 
 func run_for(seconds: float, until_z := -1e9) -> Dictionary:
@@ -165,7 +199,7 @@ func run() -> void:
 	await step(10)
 	_done.clear()
 	var r := await run_for(150.0, -(30.0 + ChunkLib.LEN * seq.size() - 8.0))
-	check("bot traverses all 6 chunks x 2 mirrors (no soft-lock)", not r.stalled and player.global_position.z < -(30.0 + ChunkLib.LEN * seq.size() - 10.0), "z=%.0f stalled=%s falls=%d seated=%d t=%.0fs" % [r.z, r.stalled, r.falls, r.seated, r.t])
+	check("bot traverses every chunk x 2 mirrors (no soft-lock)", not r.stalled and player.global_position.z < -(30.0 + ChunkLib.LEN * seq.size() - 10.0), "z=%.0f stalled=%s falls=%d seated=%d t=%.0fs" % [r.z, r.stalled, r.falls, r.seated, r.t])
 	var cov := level.telemetry.finish("coverage")
 	print("COVERAGE  avg %.1f m/s  peak %.1f m/s  over %.0f m  (falls %d, seated %d)" % [cov.get("avg_speed", 0), cov.get("peak_speed", 0), cov.get("distance_m", 0), r.falls, r.seated])
 	check("bot reaches Cruise (>= 12 m/s average) with no assist", cov.get("avg_speed", 0) >= 12.0, "%.1f" % cov.get("avg_speed", 0))
@@ -185,6 +219,24 @@ func run() -> void:
 	for f in fr.get("flagged", []):
 		print("   FLAG ", f)
 	check("free run does not soft-lock", not r2.stalled)
+
+	# --- 3) the same free run with the COMBAT bot (shoots, slashes, parries): the chaos check with kill juice
+	fight = true
+	player.combat.hit_landed.connect(func(_k: String, _w: bool, killed: bool) -> void:
+		if killed:
+			kills += 1)
+	level.start_run()
+	await step(10)
+	_done.clear()
+	var r3 := await run_for(120.0)
+	var fr3 := level.telemetry.finish("fight")
+	print("FIGHT RUN  gap now %.1f (min %.1f)  avg %.1f m/s  peak %.1f m/s  distance %.0f m  time %.0f s  kills %d  falls %d  seated %d" % [level.pursuer.gap, level.pursuer.min_gap, fr3.get("avg_speed", 0), fr3.get("peak_speed", 0), fr3.get("distance_m", 0), fr3.get("time_s", 0), kills, r3.falls, r3.seated])
+	print("CHAOS CHECK with combat (floors: >=4 threats, >=5 juice, <=1.5 s empty per 10 s window):")
+	for w in fr3.get("windows", []):
+		print("   t=%3.0fs  avg %.1f m/s  threats %.1f  juice %d  max-empty %.1f s" % [w.t0, w.avg_speed, w.threats, w.juice, w.max_empty_s])
+	for f in fr3.get("flagged", []):
+		print("   FLAG ", f)
+	check("combat bot gets kills and does not soft-lock", kills > 0 and not r3.stalled, "kills %d" % kills)
 
 	print("\n=== RUN BOT ===")
 	for rr in results:

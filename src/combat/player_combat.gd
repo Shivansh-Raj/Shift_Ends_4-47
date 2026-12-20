@@ -32,6 +32,7 @@ var _heavy_done := false         ## one launcher per hold
 var _weave_until := -1.0
 var _riposte_until := -1.0
 var _swing_hit := false
+const PARRY_WAVE_RADIUS := 11.0
 
 
 func _ready() -> void:
@@ -200,6 +201,10 @@ func _flat_look() -> Vector3:
 # ------------------------------------------------------------------- scanning
 
 func _targets(reach: float, radius: float) -> Array:
+	var cone := cfg.cone_dot
+	if Game.run_mode:
+		reach *= cfg.run_reach_mult      # at speed the sword passes through: longer reach, much wider cone
+		cone = minf(cone, cfg.run_cone_dot)
 	var cam := player.camera
 	var eye := cam.global_position
 	var look := -cam.global_basis.z
@@ -220,7 +225,7 @@ func _targets(reach: float, radius: float) -> Array:
 		var to := p - eye
 		if to.length() > reach + radius + 0.6:
 			continue
-		if look.dot(to.normalized()) < cfg.cone_dot and to.length() > 1.2:
+		if look.dot(to.normalized()) < cone and to.length() > 1.2:
 			continue
 		out.append(c)
 	return out
@@ -271,7 +276,7 @@ func _scan_heavy() -> void:
 func _on_melee_hit(c: Object, killed: bool, big: bool, stop: float) -> void:
 	_swing_hit = true
 	_weave_until = _now + cfg.weave_window
-	Juice.hitstop(stop * (1.4 if killed else 1.0))
+	Juice.hitstop_on(c, stop * (1.4 if killed else 1.0))
 	Juice.shake(0.35 if big else 0.18)
 	Juice.play("hit_heavy" if big else "hit", -4.0)
 	if big:
@@ -295,6 +300,13 @@ func _scan_parry() -> void:
 			continue
 		_parry_success(pr)
 		return
+	# Run Mode: a parry also rings a Parry Bell in front of you
+	if Game.run_mode:
+		for b in get_tree().get_nodes_in_group("bell"):
+			var to2: Vector3 = (b as Node3D).global_position - eye
+			if to2.length() <= cfg.parry_radius * 2.2 and look.dot(to2.normalized()) > 0.3 and b.has_method("ring") and b.ring("parry"):
+				_parry_effects((b as Node3D).global_position)
+				return
 
 
 ## Called by melee attackers at the moment their hit would land. True = parried.
@@ -312,6 +324,8 @@ func _parry_effects(at: Vector3) -> void:
 	_enter(S.IDLE)
 	_next_combo = 0
 	Juice.hitstop(cfg.parry_hitstop)
+	if Game.run_mode:
+		_lane_shockwave(at)
 	Juice.shake(0.45)
 	Juice.flash(Color(0.6, 1.0, 1.0), 0.35)
 	Juice.pulse(0.5, 0.02)
@@ -320,6 +334,30 @@ func _parry_effects(at: Vector3) -> void:
 	Fx.burst(player.get_parent(), at, Color(0.6, 1.0, 1.0), 18, 7.0)
 	Fx.light_flash(player.get_parent(), at, Color(0.6, 1.0, 1.0), 4.0, 9.0, 0.12)
 	parried.emit()
+
+
+## Run Mode: a successful parry sends a shockwave down the lane: it STUNS rushers and damages everything else in front of you.
+func _lane_shockwave(at: Vector3) -> void:
+	var eye := player.camera.global_position
+	var fwd := _flat_look()
+	Fx.shockwave(player.global_position + Vector3(0, 0.3, 0), Color(0.6, 1.0, 1.0), PARRY_WAVE_RADIUS, 0.45)
+	for e in get_tree().get_nodes_in_group("enemy"):
+		if not (e is TrainingDummy) or e.dead:
+			continue
+		var to: Vector3 = (e as Node3D).global_position - player.global_position
+		if to.length() > PARRY_WAVE_RADIUS or fwd.dot(to.normalized()) < -0.2:
+			continue
+		if e.has_method("stun"):
+			e.call("stun")
+		var info := DamageInfo.new()
+		info.amount = 20.0
+		info.kind = "shock"
+		info.direction = to.normalized()
+		info.knockback = 7.0
+		info.source_pos = at
+		var killed: bool = e.take_hit(info)
+		if killed:
+			hit_landed.emit("shock", false, true)
 
 
 func _parry_success(pr: Projectile) -> void:

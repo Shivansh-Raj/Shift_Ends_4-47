@@ -26,6 +26,7 @@ var _burn_dps := 9.0
 var _status_vis := false
 var _home := Vector3.ZERO
 var _flash := 0.0
+var _hit_freeze := 0.0         ## enemy-local hit-stop: this enemy alone holds still for a beat
 var _body_mat: StandardMaterial3D
 var _head_mat: StandardMaterial3D
 var _hp_label: Label3D
@@ -103,6 +104,14 @@ func aim_point() -> Vector3:
 	return global_position + Vector3(0, 1.0, 0)
 
 
+func weak_point() -> Vector3:
+	return _head_area.global_position if _head_area else aim_point()
+
+
+func local_hitstop(d: float) -> void:
+	_hit_freeze = maxf(_hit_freeze, minf(d, 0.2))
+
+
 func take_hit(info: DamageInfo) -> bool:
 	if dead:
 		return false
@@ -133,6 +142,8 @@ func _die() -> void:
 	died.emit()
 	Juice.play("enemy_die", -6.0)
 	Fx.burst(get_parent(), aim_point(), Color(0.8, 0.5, 1.0), 24, 7.0, 0.5, 0.12)
+	if Game.run_mode:
+		Fx.shockwave(aim_point(), Color(0.9, 0.7, 1.0), 4.5, 0.3)
 	visible = false
 	_col.set_deferred("disabled", true)
 	_head_area.set_deferred("monitorable", false)
@@ -266,6 +277,9 @@ func _physics_process(dt: float) -> void:
 	_status_tick(dt)
 	_flash_tick(dt)
 	if dead:
+		return
+	if _hit_freeze > 0.0:
+		_hit_freeze -= dt
 		return
 	if frozen_t > 0.0 and not immobile:
 		_frozen_tick(dt)

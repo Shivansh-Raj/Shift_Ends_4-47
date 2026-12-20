@@ -16,6 +16,10 @@ const SHOTS := [
 	["11_window_close", "vault_row", -14.0, 2.0],
 	["12_reach", "vault_row", -2.0, 1.0],
 	["13_wet_sheen_close", "wet_shutters", -3.0, 1.8],
+	["15_crawler_drop", "crawler_drop", -2.0, 9.0],
+	["16_whistle_line", "whistle_line", -4.0, 9.0],
+	["17_bell_lane", "bell_lane", -2.0, 9.0],
+	["18_mattress_gap", "mattress_gap", -2.0, 9.0],
 ]
 
 func _ready() -> void:

@@ -27,6 +27,7 @@ var _body: StaticBody3D
 var _strip: MeshInstance3D
 var _strip_mat: StandardMaterial3D
 var _penalised := false
+var _jam := 0.0                ## > 0: a Parry Bell jammed this shutter open
 var _was_inside := false
 var _col: CollisionShape3D
 var _housing: MeshInstance3D
@@ -36,6 +37,7 @@ var _marker: MeshInstance3D     ## LOW shutters only: an orange bar hung at head
 
 
 func _ready() -> void:
+	add_to_group("shutter")
 	_body = StaticBody3D.new()
 	_body.collision_layer = PlayerController.LAYER_WORLD
 	_body.collision_mask = 0
@@ -113,7 +115,24 @@ func _place(k: float) -> void:
 	_strip.position = Vector3(0, -2.5 + 0.25, 0) if high else Vector3(0, 2.5 - 0.25, 0)
 
 
+## Parry Bell: hold this shutter OPEN for `dur` seconds (the warning and slam are suppressed).
+func jam(dur: float) -> void:
+	_jam = dur
+	_go(S.OPEN)
+	_ghost_mat.albedo_color.a = 0.0
+	_place(0.0)
+
+
+func is_jammed() -> bool:
+	return _jam > 0.0
+
+
 func _physics_process(dt: float) -> void:
+	if _jam > 0.0:
+		_jam -= dt
+		_t = 0.0
+		_place(0.0)
+		return
 	_t += dt
 	var k := 0.0
 	match state:
@@ -122,6 +141,7 @@ func _physics_process(dt: float) -> void:
 				_go(S.WARN)
 		S.WARN:
 			k = 0.0
+			Juice.telegraph_at(global_position)
 			var blink := 0.5 + 0.5 * sin(_t * 40.0)
 			_strip_mat.albedo_color = Color(1.0, 0.1, 0.05).lerp(Color(1.0, 0.7, 0.2), blink * 0.5)
 			if _t >= WARN_T:

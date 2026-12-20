@@ -82,8 +82,9 @@ func sign(text: String, pos: Vector3, yaw := 0.0, size := 0.02, color := Color(0
 	LevelBuilder.sign3d(root, text, Vector3(mx(pos.x), pos.y, pos.z), yaw * mirror, size, color)
 
 
-func threat(z: float, kind: String, weight := 1.0) -> void:
-	threats.append({"z": z, "kind": kind, "w": weight})
+func threat(z: float, kind: String, weight := 1.0, span := 0.0) -> void:
+	## span: metres the threat occupies running away from `z` (a pit, a wet lane): that stretch is not "empty"
+	threats.append({"z": z, "kind": kind, "w": weight, "span": span})
 
 
 func step(z: float, x: float, act: String, extra := {}) -> void:
@@ -134,3 +135,40 @@ func queue_jumper(z: float, x: float, trigger := 20.0) -> QueueJumper:
 	enemies.append(e)
 	threat(z, "queue_jumper", 2.0)
 	return e
+
+
+func crawler(z: float, x: float, trigger := 26.0) -> Crawler:
+	var e := Crawler.new()
+	e.trigger_dist = trigger
+	e.set_meta("local_pos", Vector3(mx(x), CEIL_Y - 0.55, z))
+	enemies.append(e)
+	# the ceiling tile it hides in: a slightly darker square
+	box(Vector3(x, CEIL_Y - 0.02, z), Vector3(1.6, 0.04, 1.6), "trim", false, false)
+	threat(z, "crawler", 2.0)
+	return e
+
+
+func whistle(z: float, x: float, trigger := 24.0) -> WhistleBlower:
+	var e := WhistleBlower.new()
+	e.trigger_dist = trigger
+	e.set_meta("local_pos", Vector3(mx(x), 0.3, z))
+	enemies.append(e)
+	threat(z, "whistle", 2.0)
+	return e
+
+
+func bell(z: float, x: float, y := 2.1) -> ParryBell:
+	var b := ParryBell.new()
+	b.position = Vector3(mx(x), y, z)
+	root.add_child(b)
+	threat(z, "bell", 0.5)
+	return b
+
+
+func mattress(z: float, x0: float, x1: float) -> BounceMattress:
+	var m := BounceMattress.new()
+	m.size = Vector3(absf(x1 - x0), 0.5, 3.0)
+	m.position = Vector3(mx((x0 + x1) * 0.5), 0.0, z)
+	root.add_child(m)
+	threat(z, "mattress", 0.5)
+	return m
