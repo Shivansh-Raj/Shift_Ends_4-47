@@ -10,6 +10,12 @@ var debug_visible := false
 var tuning_open := false
 var is_test := false  ## set by headless tests to skip UI/mouse-capture logic
 
+## --- Run Mode (endless run) vs Gym (the original movement/combat sandbox) ---
+var run_mode := true            ## persisted; F9 on the start screen toggles + reloads
+var dev := false                ## dev tools (Gap number, tailwind assist). Debug builds, `--dev`, or `?dev` on the web build. `--nodev` forces off.
+var assist_speed := 0.0         ## DEV: tailwind assist target speed (m/s); 0 = off (default)
+signal run_mode_changed
+
 ## --- persistent user settings (user://settings.cfg; works on desktop and web) ---
 signal settings_changed
 const SETTINGS_PATH := "user://settings.cfg"
@@ -22,6 +28,14 @@ var render_height := 270 : set = set_render_height  ## internal pixel-art resolu
 
 func _ready() -> void:
 	shadows_on = not OS.has_feature("web")   # default; a saved setting overrides below
+	dev = OS.is_debug_build() or OS.get_cmdline_user_args().has("--dev") or OS.get_cmdline_args().has("--dev")
+	if OS.has_feature("web"):
+		var q: Variant = JavaScriptBridge.eval("window.location.search", true)
+		dev = q is String and (q as String).contains("dev")
+	if OS.get_cmdline_user_args().has("--nodev") or OS.get_cmdline_args().has("--nodev"):
+		dev = false
+	if OS.get_cmdline_user_args().has("--gym") or OS.get_cmdline_args().has("--gym"):
+		run_mode = false
 	var cf := ConfigFile.new()
 	if cf.load(SETTINGS_PATH) == OK:
 		mouse_sens = clampf(float(cf.get_value("input", "mouse_sens", 1.0)), 0.25, 4.0)
@@ -29,6 +43,9 @@ func _ready() -> void:
 		shake_scale = float(cf.get_value("feel", "shake_scale", 1.0))
 		shadows_on = bool(cf.get_value("video", "shadows", shadows_on))
 		render_height = int(cf.get_value("video", "render_height", 270))
+		run_mode = bool(cf.get_value("game", "run_mode", true))
+		if OS.get_cmdline_user_args().has("--gym") or OS.get_cmdline_args().has("--gym"):
+			run_mode = false
 
 
 func set_mouse_sens(v: float) -> void:
@@ -63,6 +80,7 @@ func save_settings() -> void:
 	cf.set_value("feel", "shake_scale", shake_scale)
 	cf.set_value("video", "shadows", shadows_on)
 	cf.set_value("video", "render_height", render_height)
+	cf.set_value("game", "run_mode", run_mode)
 	cf.save(SETTINGS_PATH)
 
 

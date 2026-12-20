@@ -5,6 +5,7 @@ extends Node
 
 var view: PixelView
 var companions: Companions
+var run_ui: RunUi
 var hud: Hud
 var tuning: TuningPanel
 
@@ -13,6 +14,8 @@ func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	view = PixelView.new()
 	view.name = "PixelView"
+	if Game.run_mode:
+		view.level_path = "res://scenes/levels/run_level.tscn"
 	add_child(view)
 	hud = Hud.new()
 	hud.name = "Hud"
@@ -22,7 +25,13 @@ func _ready() -> void:
 	var player := get_tree().get_first_node_in_group("player") as PlayerController
 	companions = Companions.new()
 	companions.name = "Companions"
+	companions.votes_enabled = not Game.run_mode
 	add_child(companions)
+	if Game.run_mode and view.level is RunLevel:
+		run_ui = RunUi.new()
+		run_ui.name = "RunUi"
+		run_ui.level = view.level
+		add_child(run_ui)
 	if player:
 		tuning = TuningPanel.new()
 		tuning.setup([player.cfg, player.combat.cfg, load("res://config/enemies.tres")], ["movement", "combat", "enemies"])
@@ -55,7 +64,12 @@ func _input(event: InputEvent) -> void:
 			view.level.debug_spawn_echo()
 	elif event.is_action_pressed("debug_rule"):
 		Rules.cycle()
-	elif event.is_action_pressed("debug_respawn"):
+	elif event.is_action_pressed("mode_toggle"):
+		Game.run_mode = not Game.run_mode
+		Game.save_settings()
+		get_tree().paused = false
+		get_tree().reload_current_scene()
+	elif event.is_action_pressed("debug_respawn") and not Game.run_mode:
 		var p := get_tree().get_first_node_in_group("player") as PlayerController
 		if p:
 			p.respawn()

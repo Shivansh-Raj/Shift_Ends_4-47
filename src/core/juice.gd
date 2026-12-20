@@ -35,7 +35,7 @@ func _process(dt: float) -> void:
 
 ## Play every sound once, silently, so first use of each doesn't hitch.
 func prewarm_audio() -> void:
-	for id in ["jump", "double_jump", "walljump", "land", "dash", "dash_ready", "swing", "hit", "hit_heavy", "hit_weak", "shot", "parry", "parry_ready", "telegraph", "hurt", "reflect", "launch", "enemy_die", "enemy_shot", "freeze", "ignite", "detonate", "shatter", "vote_open", "vote_pick", "rule_low_gravity", "rule_glass", "rule_overclock", "rule_gunslinger", "rule_wildfire", "rule_inversion", "rule_gag_order", "rule_final_audit"]:
+	for id in ["jump", "double_jump", "walljump", "land", "dash", "dash_ready", "swing", "hit", "hit_heavy", "hit_weak", "shot", "parry", "parry_ready", "telegraph", "hurt", "reflect", "launch", "enemy_die", "enemy_shot", "freeze", "ignite", "detonate", "shatter", "vote_open", "vote_pick", "usher_step", "usher_keys", "shutter_warn", "shutter_slam", "seated", "rule_low_gravity", "rule_glass", "rule_overclock", "rule_gunslinger", "rule_wildfire", "rule_inversion", "rule_gag_order", "rule_final_audit"]:
 		play(id, -80.0)
 
 
@@ -56,6 +56,8 @@ func pulse(distort: float, aberr := 0.0) -> void:
 ## Freeze the game briefly. Uses real time so the freeze itself isn't slowed.
 func hitstop(duration: float) -> void:
 	duration *= Game.hitstop_scale
+	if Game.run_mode:
+		duration = minf(duration, 0.03)   # Run Mode: never stall the run (enemy-local hit-stop arrives in M2)
 	if duration <= 0.005 or not hitstop_enabled:
 		return
 	_token += 1

@@ -1,6 +1,18 @@
 # BAD OMEN — vertical slice (Godot 4.8, Compatibility / WebGL2)
 
-Status: **M0–M5 done** + **M6 (rule rewriting + companions + Shoulder Votes)**, pending approval. Next: M7 (arenas + boss).
+Status: Gym milestones M0–M6 done. The game is now an **endless first-person parkour chase (Run Mode)**.
+**MPR M1a (greybox feel test) is ready for review.** M1b waits for approval. Plan: `docs/bible/10_milestone_plan.md`.
+
+## Run Mode (default)
+Never stop. SLIDE under orange-housed shutters, JUMP benches and low shutters, cross pits (double jump / dash),
+parry or dash the Queue Jumpers. The Usher is behind you: watch your shadow, listen for the keys.
+Hits, falls and shutter slams shrink the **Gap** (no HP). R = run again. F9 = switch to the Movement Gym.
+Desktop: `tools/run_desktop.sh` (add `-- --nodev` to hide dev tools, `-- --gym` for the Gym).
+Web: `tools/build_web.sh && tools/serve_web.sh`, open http://127.0.0.1:8060/index.html (add `?dev` for dev tools).
+
+**Dev tools (dev builds only):** F6 exact Gap number · F7 pin Gap (OFF/9/5/2.5/1) ·
+F8 tailwind speed assist (OFF/12/16/20/22; off by default, red banner when on).
+Tests: `tools/test.sh all` (or `run`, `runbot`). Run logs: `user://run_log.jsonl`.
 
 ## Run
 

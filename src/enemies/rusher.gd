@@ -21,6 +21,15 @@ var _circle_sign := 1.0
 var _bang: Label3D
 var _player: PlayerController
 
+## Run Mode ambush variant (Queue Jumper): waits behind cover, bursts out when the player is near, leads its lunge.
+var dormant := false
+var trigger_dist := 18.0
+var speed_mult := 1.0
+var range_mult := 1.0
+var tele_mult := 1.0
+var lead := 0.0            ## seconds of player velocity to lead the lunge by
+var despawn_behind := 30.0
+
 
 func _ready() -> void:
 	if cfg == null:
@@ -135,6 +144,17 @@ func _move_tick(dt: float) -> void:
 		dist = to.length()
 		dir = to / dist if dist > 0.001 else Vector3.FORWARD
 
+	if dormant and _player:
+		if dist < trigger_dist:
+			dormant = false
+			Juice.play("telegraph", -10.0, 1.6)
+		else:
+			velocity = Vector3.ZERO if is_on_floor() else velocity + Game.gravity_dir * 30.0 * dt
+			move_and_slide()
+			return
+	if _player and not dormant and despawn_behind > 0.0 and to.dot(-_player.basis.z) < -despawn_behind:
+		queue_free()
+		return
 	var want := Vector3.ZERO     # desired horizontal velocity
 	var steer := true
 	if not airborne and _player:
@@ -143,24 +163,30 @@ func _move_tick(dt: float) -> void:
 				_face(dir, up, dt)
 				if dist > cfg.circle_distance:
 					st = St.CHASE
-					want = dir * cfg.rusher_speed * Rules.mod("enemy_speed")
+					want = dir * cfg.rusher_speed * speed_mult * Rules.mod("enemy_speed")
 				elif _try_token():
-					want = dir * cfg.rusher_speed * Rules.mod("enemy_speed")
-					if dist <= cfg.rusher_attack_range:
+					want = dir * cfg.rusher_speed * speed_mult * Rules.mod("enemy_speed")
+					if dist <= cfg.rusher_attack_range * range_mult:
 						_begin_telegraph()
-					elif dist > cfg.rusher_attack_range:
-						want = dir * cfg.rusher_speed * Rules.mod("enemy_speed")
+					elif dist > cfg.rusher_attack_range * range_mult:
+						want = dir * cfg.rusher_speed * speed_mult * Rules.mod("enemy_speed")
 				else:
 					st = St.CIRCLE
 					var tang := up.cross(dir) * _circle_sign
-					want = (tang * 0.9 + dir * (0.25 if dist > cfg.circle_distance * 0.75 else -0.3)).normalized() * cfg.rusher_speed * Rules.mod("enemy_speed") * 0.7
+					want = (tang * 0.9 + dir * (0.25 if dist > cfg.circle_distance * 0.75 else -0.3)).normalized() * cfg.rusher_speed * speed_mult * Rules.mod("enemy_speed") * 0.7
 				want += _separation(up) * 4.0
 			St.TELEGRAPH:
 				_face(dir, up, dt)
 				want = Vector3.ZERO
 				_bang.visible = true
-				if st_t >= cfg.rusher_telegraph:
+				if st_t >= cfg.rusher_telegraph * tele_mult:
 					_lock_dir = dir
+					if lead > 0.0 and _player:
+						var pv := _player.velocity - up * _player.velocity.dot(up)
+						var pred := to + pv * lead
+						pred -= up * pred.dot(up)
+						if pred.length() > 0.1:
+							_lock_dir = pred.normalized()
 					_hit_done = false
 					_bang.visible = false
 					_go(St.LUNGE)
@@ -213,7 +239,7 @@ func _begin_telegraph() -> void:
 	_go(St.TELEGRAPH)
 	Juice.play("telegraph", -7.0, 1.25)
 	var tw := create_tween()
-	tw.tween_property(self, "scale", Vector3(1.1, 0.8, 1.1), cfg.rusher_telegraph * 0.8)   # crouch: reads as "about to spring"
+	tw.tween_property(self, "scale", Vector3(1.1, 0.8, 1.1), cfg.rusher_telegraph * tele_mult * 0.8)   # crouch: reads as "about to spring"
 	tw.tween_property(self, "scale", Vector3.ONE, 0.1)
 
 

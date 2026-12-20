@@ -1,0 +1,103 @@
+class_name ChunkLib
+extends RefCounted
+## The Waiting Room greybox chunks (M1a). Each is 48 m: entry (z=0) -> exit (z=-48).
+## Rules every chunk obeys (the Director/validator in M4 will enforce): first 6 m and last 4 m are
+## clear full-width floor; every hazard has a route in `route`; threats register for the chaos check.
+
+const LEN := 48.0
+
+const IDS := ["vault_row", "shutter_row", "wallrun_pit", "double_gap", "ambush_lane", "wet_shutters"]
+
+
+static func build(id: String, parent: Node3D, mirror: float) -> ChunkBuilder:
+	var c := ChunkBuilder.new(parent, LEN, mirror)
+	match id:
+		"vault_row": _vault_row(c)
+		"shutter_row": _shutter_row(c)
+		"wallrun_pit": _wallrun_pit(c)
+		"double_gap": _double_gap(c)
+		"ambush_lane": _ambush_lane(c)
+		"wet_shutters": _wet_shutters(c)
+		"start": _start(c)
+	c.lights()
+	return c
+
+
+static func _start(c: ChunkBuilder) -> void:
+	c.length = 30.0
+	c.floor_seg(0.0, -30.0)
+	c.walls()
+	c.sign("NOW SERVING\n    0000", Vector3(0, 4.5, -29.0), 0.0, 0.05)
+	c.sign("PLEASE TAKE A NUMBER.\nPLEASE TAKE ANOTHER.", Vector3(-5.9, 3.2, -12.0), 90.0, 0.018)
+
+
+static func _vault_row(c: ChunkBuilder) -> void:
+	c.floor_seg(0.0, -LEN)
+	c.walls()
+	c.bench(-12.0, -6.0, 1.0)
+	c.bench(-24.0, -1.0, 6.0)
+	c.bench(-36.0, -6.0, 1.5)
+	c.step(-12.0, 3.5, "jump")
+	c.step(-24.0, -3.5, "jump")
+	c.step(-36.0, 3.5, "jump")
+	c.sign("STAFF WELCOME.\nSTAFF, YOU ARE LATE.", Vector3(-5.9, 3.0, -20.0), 90.0, 0.016)
+
+
+static func _shutter_row(c: ChunkBuilder) -> void:
+	c.floor_seg(0.0, -LEN)
+	c.walls()
+	c.shutter(-12.0, true, 0.0)
+	c.shutter(-25.0, false, 0.5)
+	c.shutter(-38.0, true, 1.0)
+	c.step(-12.0, 0.0, "slide")
+	c.step(-25.0, 0.0, "jump")
+	c.step(-38.0, 0.0, "slide")
+	c.sign("SLIDE UNDER THE HIGH ONES\nJUMP THE LOW ONES", Vector3(5.9, 3.0, -6.0), -90.0, 0.014, Color(1.0, 0.7, 0.4))
+
+
+static func _wallrun_pit(c: ChunkBuilder) -> void:
+	c.floor_seg(0.0, -14.0)
+	c.floor_seg(-30.0, -LEN)
+	c.pit(-14.0, -30.0)
+	c.walls([[-10.0, -34.0]])      # violet wall-run stretch over and around the pit
+	c.threat(-14.0, "pit", 2.0)
+	c.step(-13.2, 0.0, "gap", {"len": 16.0})
+	c.sign("WALL-RUN (violet)", Vector3(-5.9, 3.2, -8.0), 90.0, 0.016, Color(0.75, 0.55, 1.0))
+
+
+static func _double_gap(c: ChunkBuilder) -> void:
+	c.floor_seg(0.0, -12.0)
+	c.floor_seg(-18.0, -30.0)
+	c.floor_seg(-39.0, -LEN)
+	c.pit(-12.0, -18.0)
+	c.pit(-30.0, -39.0)
+	c.walls()
+	c.threat(-12.0, "pit", 2.0)
+	c.threat(-30.0, "pit", 2.0)
+	c.step(-11.4, 0.0, "gap", {"len": 6.0})
+	c.step(-29.4, 0.0, "gap", {"len": 9.0})
+
+
+static func _ambush_lane(c: ChunkBuilder) -> void:
+	c.floor_seg(0.0, -LEN)
+	c.walls()
+	# cover rows against the side walls: Queue Jumpers wait in the 1 m gap behind them
+	c.box(Vector3(-3.6, 0.5, -14.0), Vector3(2.8, 1.0, 12.0), "concrete")
+	c.box(Vector3(3.6, 0.5, -30.0), Vector3(2.8, 1.0, 12.0), "concrete")
+	c.queue_jumper(-14.0, -5.5, 20.0)
+	c.queue_jumper(-30.0, 5.5, 20.0)
+	c.bench(-42.0, -6.0, 1.0)
+	c.step(-42.0, 3.5, "jump")
+	c.step(-14.0, 0.0, "none")
+	c.sign("PLEASE FORM AN ORDERLY QUEUE", Vector3(5.9, 3.2, -20.0), -90.0, 0.014, Color(1.0, 0.7, 0.5))
+
+
+static func _wet_shutters(c: ChunkBuilder) -> void:
+	c.floor_seg(0.0, -LEN)
+	c.walls()
+	c.wet(-6.0, -30.0, -3.0, 3.0)
+	c.shutter(-33.0, true, 0.0)
+	c.shutter(-42.0, false, 0.7)
+	c.step(-6.0, 0.0, "slide_hold", {"until": -35.5})
+	c.step(-42.0, 0.0, "jump")
+	c.threat(-6.0, "wet", 0.5)

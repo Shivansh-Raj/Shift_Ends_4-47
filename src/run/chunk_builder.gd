@@ -1,0 +1,127 @@
+class_name ChunkBuilder
+extends RefCounted
+## Authoring helper for a run chunk. Local space: entry at z=0, exit at z=-length, x across the
+## corridor (+-HALF_W), y up. `mirror` (+1/-1) flips x so six chunks play like twelve.
+## Records `threats` (for the chaos check + Director) and `route` (what a bot / the validator walks).
+
+const HALF_W := 6.0
+const WALL_H := 8.0
+const CEIL_Y := 7.0
+
+var root: Node3D
+var length := 48.0
+var mirror := 1.0
+var threats: Array[Dictionary] = []   # {z, kind, w}
+var route: Array[Dictionary] = []     # {z, x, act}   (local z, already mirrored x)
+var pits: Array[Vector2] = []         # [z_start, z_end] (z_start > z_end)
+var enemies: Array[Node] = []
+
+
+func _init(parent: Node3D, len: float, mir: float) -> void:
+	root = Node3D.new()
+	parent.add_child(root)
+	length = len
+	mirror = mir
+
+
+func mx(x: float) -> float:
+	return x * mirror
+
+
+## solid box with mirrored x. centre/size in chunk space.
+func box(center: Vector3, size: Vector3, kind: String, wallrun := false, collide := true) -> Node3D:
+	return LevelBuilder.box(root, Vector3(mx(center.x), center.y, center.z), size, kind, wallrun, Basis.IDENTITY, collide)
+
+
+func floor_seg(z0: float, z1: float, kind := "carpet") -> void:
+	box(Vector3(0, -0.5, (z0 + z1) * 0.5), Vector3(HALF_W * 2.0, 1.0, absf(z1 - z0)), kind)
+
+
+func pit(z0: float, z1: float) -> void:
+	pits.append(Vector2(z0, z1))
+	box(Vector3(0, -7.6, (z0 + z1) * 0.5), Vector3(HALF_W * 2.0, 0.4, absf(z1 - z0)), "void", false, false)
+	# bright rim on both edges so a gap reads from far away
+	for z in [z0, z1]:
+		box(Vector3(0, 0.03, z + (-0.15 if z == z0 else 0.15)), Vector3(HALF_W * 2.0, 0.06, 0.3), "hazard", false, false)
+
+
+func walls(runs: Array = []) -> void:
+	## side walls for the whole chunk; `runs` = [[z0, z1], ...] stretches that are wall-runnable (violet)
+	var cuts: Array[float] = [0.0]
+	for r in runs:
+		cuts.append(r[0])
+		cuts.append(r[1])
+	cuts.append(-length)
+	var i := 0
+	while i < cuts.size() - 1:
+		var za := cuts[i]
+		var zb := cuts[i + 1]
+		var is_run := false
+		for r in runs:
+			if absf(za - r[0]) < 0.01 and absf(zb - r[1]) < 0.01:
+				is_run = true
+		for side in [-1.0, 1.0]:
+			box(Vector3(side * (HALF_W + 0.5), WALL_H * 0.5 - 1.0, (za + zb) * 0.5), Vector3(1.0, WALL_H + 2.0, absf(zb - za)),
+				"wallrun" if is_run else "wall", is_run)
+		i += 1
+	box(Vector3(0, CEIL_Y + 0.5, -length * 0.5), Vector3(HALF_W * 2.0 + 2.0, 1.0, length), "ceiling")
+
+
+## (Lights are a FIXED rig owned by RunLevel: adding/removing lights at runtime forces shader recompiles = hitches.)
+func lights(_color := Color(0.85, 1.0, 0.9)) -> void:
+	var z := -8.0
+	while z > -length + 4.0:
+		box(Vector3(0, CEIL_Y - 0.05, z), Vector3(5.0, 0.1, 2.2), "light", false, false)
+		z -= 16.0
+
+
+func sign(text: String, pos: Vector3, yaw := 0.0, size := 0.02, color := Color(0.85, 0.95, 0.85)) -> void:
+	LevelBuilder.sign3d(root, text, Vector3(mx(pos.x), pos.y, pos.z), yaw * mirror, size, color)
+
+
+func threat(z: float, kind: String, weight := 1.0) -> void:
+	threats.append({"z": z, "kind": kind, "w": weight})
+
+
+func step(z: float, x: float, act: String, extra := {}) -> void:
+	var d := {"z": z, "x": mx(x), "act": act}
+	d.merge(extra)
+	route.append(d)
+
+
+# ---------------------------------------------------------------- threats
+
+func bench(z: float, x0: float, x1: float, h := 0.95) -> void:
+	## a low solid (jump/vault); warm orange so it reads as a threat
+	var cx := (x0 + x1) * 0.5
+	box(Vector3(cx, h * 0.5, z), Vector3(absf(x1 - x0), h, 1.4), "hazard")
+	threat(z, "bench")
+
+
+func shutter(z: float, high: bool, phase := 0.0) -> Shutter:
+	var s := Shutter.new()
+	s.high = high
+	s.phase_offset = phase
+	s.position = Vector3(0, 0, z)
+	root.add_child(s)
+	threat(z, "shutter_high" if high else "shutter_low", 1.5)
+	return s
+
+
+func wet(z0: float, z1: float, x0: float, x1: float) -> void:
+	var w := WetFloor.new()
+	w.size = Vector3(absf(x1 - x0), 3.0, absf(z1 - z0))
+	w.position = Vector3(mx((x0 + x1) * 0.5), 0.0, (z0 + z1) * 0.5)
+	root.add_child(w)
+	# yellow "wet floor" signs at the entry
+	box(Vector3(x0 + 0.3, 0.45, z0 - 0.6), Vector3(0.6, 0.9, 0.12), "trim", false, false)
+	box(Vector3(x1 - 0.3, 0.45, z0 - 0.6), Vector3(0.6, 0.9, 0.12), "trim", false, false)
+
+
+func queue_jumper(z: float, x: float, trigger := 20.0) -> QueueJumper:
+	var e := QueueJumper.new()
+	e.trigger_dist = trigger
+	e.set_meta("local_pos", Vector3(mx(x), 0.1, z))
+	enemies.append(e)
+	threat(z, "queue_jumper", 2.0)
+	return e

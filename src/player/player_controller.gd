@@ -15,6 +15,7 @@ signal state_changed(old_state: int, new_state: int)
 signal respawned
 signal damaged(amount: float)
 signal dodged
+signal fell   ## Run Mode: dropped below kill_plane_y (the level catches you instead of respawning)
 
 enum State { GROUND, AIR, SLIDE, DASH, WALLRUN }
 
@@ -168,8 +169,9 @@ func teleport(pos: Vector3, yaw_deg := 0.0, pitch_deg := 0.0) -> void:
 func take_damage(amount: float, from_pos: Vector3) -> bool:
 	if is_dash_invulnerable():
 		return false
-	health -= amount * Rules.mod("dmg_to_player")
-	damaged.emit(amount)
+	if not Game.run_mode:
+		health -= amount * Rules.mod("dmg_to_player")   # Run Mode has no HP: the Pursuer listens to `damaged` and the Gap pays
+	damaged.emit(amount * Rules.mod("dmg_to_player"))
 	Juice.flash(Color(1.0, 0.1, 0.1), 0.35)
 	Juice.shake(0.4)
 	Juice.play("hurt", -4.0)
@@ -177,7 +179,7 @@ func take_damage(amount: float, from_pos: Vector3) -> bool:
 	away -= up * away.dot(up)
 	if away.length() > 0.01:
 		add_impulse(away.normalized() * 4.0)
-	if health <= 0.0:
+	if health <= 0.0 and not Game.run_mode:
 		respawn()
 	return true
 
@@ -192,6 +194,46 @@ func add_impulse(v: Vector3) -> void:
 
 func refund_dash() -> void:
 	_dash_charges = minf(float(cfg.dash_charges), _dash_charges + 1.0)
+
+
+## DEV TOOL (off by default, Game.assist_speed): raises forward speed to a target so
+## readability can be tested at a controlled 12-22 m/s. Never active in normal play.
+func _apply_assist(dt: float) -> void:
+	var target := Game.assist_speed
+	if target <= 0.0 or not Game.dev or state == State.DASH or state == State.WALLRUN:
+		return
+	var fwd := _flat(-basis.z).normalized()
+	if state == State.SLIDE:
+		var f := _slide_vel.dot(fwd)
+		if f < target:
+			_slide_vel += fwd * (target - f) * minf(1.0, 6.0 * dt)
+		return
+	var h := _hvel()
+	var f2 := h.dot(fwd)
+	if f2 < target:
+		velocity += fwd * (target - f2) * minf(1.0, 6.0 * dt)
+
+
+## Wet floor etc.: add speed along the current heading (slide keeps its own velocity).
+func boost_speed(dv: float, cap: float) -> void:
+	if state == State.SLIDE:
+		var l := _slide_vel.length()
+		if l > 0.1 and l < cap:
+			_slide_vel = _slide_vel.normalized() * minf(l + dv, cap)
+	elif state == State.GROUND or state == State.AIR:
+		var h := _hvel()
+		var l2 := h.length()
+		if l2 > 0.1 and l2 < cap:
+			velocity += h.normalized() * minf(dv, cap - l2)
+
+
+## Run Mode ledge-catch: place the player past a pit with some forward speed.
+func catch_at(pos: Vector3, vel: Vector3) -> void:
+	global_position = pos
+	velocity = vel
+	_slide_vel = Vector3.ZERO
+	_set_height(STAND_HEIGHT)
+	_set_state(State.AIR)
 
 
 func respawn() -> void:
@@ -259,13 +301,17 @@ func _physics_process(dt: float) -> void:
 		State.DASH: _tick_dash(dt, inp, on_floor)
 		State.WALLRUN: _tick_wallrun(dt, inp, on_floor)
 
+	_apply_assist(dt)
 	_update_height()
 	_update_loops()
 	_pre_move_vvel = velocity.dot(up)
 	move_and_slide()
 
 	if global_position.y < kill_plane_y:
-		respawn()
+		if Game.run_mode:
+			fell.emit()
+		else:
+			respawn()
 
 
 # --------------------------------------------------------------------- input

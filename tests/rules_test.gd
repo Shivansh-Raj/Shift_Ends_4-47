@@ -22,6 +22,7 @@ func check(name: String, ok: bool, detail := "") -> void:
 
 func _ready() -> void:
 	Game.is_test = true
+	Game.run_mode = false   # these suites test the Movement Gym (HP-based)
 	InputRouter.sim = true
 	Juice.hitstop_enabled = false
 	arena = load("res://scenes/levels/test_arena.tscn").instantiate()

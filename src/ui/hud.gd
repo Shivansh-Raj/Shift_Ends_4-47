@@ -113,6 +113,9 @@ func _ready() -> void:
 	_hp_label = _label(root, Vector2(24, 0), 16)
 	_hp_label.anchor_top = 1.0; _hp_label.anchor_bottom = 1.0
 	_hp_label.offset_top = -124; _hp_label.offset_bottom = -102
+	if Game.run_mode:        # Run Mode has no HP: the Gap is your life (and is NOT shown)
+		hp_bg.visible = false
+		_hp_label.visible = false
 
 	# hit marker (X around the crosshair)
 	_hitmark = Control.new()
@@ -186,19 +189,21 @@ func _build_overlay(root: Control) -> void:
 	title.add_theme_color_override("font_color", Color(0.75, 0.5, 1.0))
 	box.add_child(title)
 	var sub := Label.new()
-	sub.text = "Movement Gym  (M0/M1)\n\nCLICK TO PLAY"
+	sub.text = ("RUN MODE  (M1a greybox)" if Game.run_mode else "Movement Gym") + "\n\nCLICK TO PLAY"
 	sub.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	sub.add_theme_font_size_override("font_size", 26)
 	box.add_child(sub)
 	var help := Label.new()
 	help.text = "\nWASD move   Mouse look   Space jump (again in air = double jump)\n" \
 		+ "C / Ctrl slide   F / Alt dash   Shift walk (auto-sprint is on)\n" \
-		+ "Run at a VIOLET wall + hold forward = wall-run, Space = wall-jump\n" \
-		+ "LMB sword combo (hold = launcher)   RMB revolver   V parry (reflects orbs)\n" \
-		+ "Q freeze   E ignite   (ignite a FROZEN enemy = DETONATE)\n\n" \
-		+ "1 / 2 answer a Shoulder Vote (Azrael / Malice)\n" \
-		+ "F1 debug   F2 tuning   R respawn   T rushers   Y echo   G flip gravity\n" \
-		+ "F3 cycle rule   F4 force a vote   Esc release mouse"
+		+ "LMB sword   RMB revolver   V parry (reflects orbs)   Q freeze   E ignite (on frozen = DETONATE)\n" \
+		+ (("RUN MODE: never stop. SLIDE under orange-housed shutters, JUMP benches + low shutters,\n" \
+		+ "cross pits (double jump / dash), parry or dash the Queue Jumpers. The Usher is behind you:\n" \
+		+ "watch your SHADOW, listen for the KEYS.   R = run again   F9 = switch to the Movement Gym\n" \
+		+ (("DEV: F6 gap number   F7 pin gap   F8 tailwind speed assist\n") if Game.dev else "")) if Game.run_mode else \
+		("Run at a VIOLET wall + hold forward = wall-run.   T rushers   Y echo   G flip gravity\n" \
+		+ "1 / 2 Shoulder Vote   F3 cycle rule   F4 vote     F9 = switch to RUN MODE\n")) \
+		+ "F1 debug   F2 tuning   Esc release mouse"
 	help.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	help.add_theme_font_size_override("font_size", 16)
 	help.add_theme_color_override("font_color", Color(0.8, 0.8, 0.85))

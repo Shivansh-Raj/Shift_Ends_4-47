@@ -1,0 +1,289 @@
+class_name RunLevel
+extends Node3D
+## RUN MODE level (M1a greybox): streams authored 48 m chunks of The Waiting Room along -Z, spawns
+## the player, owns the Gap (Pursuer) + the Usher's presence + telemetry. Falling is caught (not
+## fatal): you reappear past the pit with a Gap penalty. Gap 0 = SEATED.
+
+signal run_started
+signal run_ended(summary: Dictionary)
+
+const AHEAD_CHUNKS := 4
+const KEEP_BEHIND := 70.0
+const START_LEN := 30.0
+const CRUISE := 14.0           ## Run-Mode base sprint speed ("Cruise" tier; Flow/Overdrive arrive with M2)
+
+var player: PlayerController
+var pursuer: Pursuer
+var usher: UsherFx
+var telemetry: RunTelemetry
+var chunks: Array[Dictionary] = []     # {id, mirror, z0, len, node, builder}
+var next_z0 := 0.0
+var _last_id := ""
+var _forced: Array = []                # forced [id, mirror] sequence (tests / validator)
+var _seq_i := 0
+var _rng := RandomNumberGenerator.new()
+var seated := false
+var best := {}
+var run_count := 0
+var _world_env: WorldEnvironment
+
+
+func _ready() -> void:
+	_rng.randomize()
+	_build_environment()
+	# ONE directional "fluorescent" light: a constant light count means no per-object shader-variant compiles
+	# (the Compatibility renderer builds a new variant whenever the number of lights hitting a mesh changes)
+	var sun := DirectionalLight3D.new()
+	sun.light_color = Color(0.85, 1.0, 0.9)
+	sun.light_energy = 0.85
+	sun.shadow_enabled = false
+	sun.rotation_degrees = Vector3(-62.0, 18.0, 0.0)
+	add_child(sun)
+	player = PlayerController.new()
+	player.name = "Player"
+	player.cfg = (load("res://config/movement.tres") as MovementConfig).duplicate()
+	player.cfg.sprint_speed = CRUISE
+	player.kill_plane_y = -8.0
+	add_child(player)
+	player.fell.connect(_on_fell)
+	Fx.attach(self)
+	pursuer = Pursuer.new()
+	pursuer.name = "Pursuer"
+	add_child(pursuer)
+	pursuer.seated.connect(_on_seated)
+	usher = UsherFx.new()
+	usher.name = "UsherFx"
+	add_child(usher)
+	usher.setup(player, pursuer)
+	telemetry = RunTelemetry.new()
+	telemetry.name = "Telemetry"
+	add_child(telemetry)
+	_hook_juice_events()
+	start_run.call_deferred()
+	_prewarm.call_deferred()
+
+
+func _build_environment() -> void:
+	var env := Environment.new()
+	env.background_mode = Environment.BG_COLOR
+	env.background_color = Color(0.02, 0.04, 0.03)
+	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
+	env.ambient_light_color = Color(0.55, 0.62, 0.58)
+	env.ambient_light_energy = 0.75
+	env.fog_enabled = true
+	env.fog_light_color = Color(0.05, 0.09, 0.07)
+	env.fog_density = 0.016
+	env.tonemap_mode = Environment.TONE_MAPPER_LINEAR
+	_world_env = WorldEnvironment.new()
+	_world_env.environment = env
+	add_child(_world_env)
+
+
+func _prewarm() -> void:
+	await get_tree().process_frame
+	Fx.prewarm(player.camera)
+	Juice.prewarm_audio()
+	player.combat.viewmodel.play_shot()
+	await _prewarm_chunks()
+
+
+## Compile every chunk material/light/shader variant BEFORE play: build one of each chunk far away and render it
+## for a few frames through a tiny hidden viewport that shares the world (first-use compiles cost 200-900 ms).
+func _prewarm_chunks() -> void:
+	var vp := SubViewport.new()
+	vp.size = Vector2i(96, 96)
+	vp.render_target_update_mode = SubViewport.UPDATE_ALWAYS
+	add_child(vp)
+	var cam := Camera3D.new()
+	cam.fov = 100.0
+	cam.far = 200.0
+	vp.add_child(cam)
+	var holder := Node3D.new()
+	add_child(holder)
+	var z := 2000.0
+	var made: Array[Node3D] = []
+	for id in ChunkLib.IDS:
+		var h := Node3D.new()
+		h.position = Vector3(0, 0, z)
+		holder.add_child(h)
+		var b := ChunkLib.build(id, h, 1.0)
+		for e in b.enemies:
+			h.add_child(e)
+			(e as Node3D).global_position = h.global_position + (e.get_meta("local_pos") as Vector3)
+		made.append(h)
+		z += 100.0
+	for h in made:
+		cam.global_position = h.global_position + Vector3(0, 2.0, 3.0)
+		cam.look_at(h.global_position + Vector3(0, 2.0, -30.0))
+		for i in 3:
+			await get_tree().process_frame
+	holder.queue_free()
+	vp.queue_free()
+
+
+func _hook_juice_events() -> void:
+	var c := player.combat
+	c.hit_landed.connect(func(_k: String, _w: bool, _killed: bool) -> void: telemetry.juice("hit"))
+	c.parried.connect(func() -> void: telemetry.juice("parry"))
+	c.detonated.connect(func(_n: int, _k: int) -> void: telemetry.juice("detonate"))
+	player.damaged.connect(func(_a: float) -> void: telemetry.juice("hurt"))
+	player.dodged.connect(func() -> void: telemetry.juice("dodge"))
+	player.dashed.connect(func() -> void: telemetry.juice("dash"))
+	player.landed.connect(func(i: float) -> void:
+		if i > 12.0:
+			telemetry.juice("land"))
+	player.state_changed.connect(func(_o: int, n: int) -> void:
+		if n == PlayerController.State.WALLRUN or n == PlayerController.State.SLIDE:
+			telemetry.juice("move"))
+
+
+# ------------------------------------------------------------------ run lifecycle
+
+func start_run() -> void:
+	seated = false
+	for ch in chunks:
+		(ch.node as Node).queue_free()
+	chunks.clear()
+	for e in get_tree().get_nodes_in_group("enemy"):
+		e.queue_free()
+	for p in get_tree().get_nodes_in_group("projectile"):
+		p.queue_free()
+	Rusher._attackers = 0
+	next_z0 = 0.0
+	_seq_i = 0
+	_last_id = ""
+	player.set_physics_process(true)
+	player.set_process(true)
+	player.teleport(Vector3(0, 0.05, -3.0), 0.0, 0.0)
+	player.health = player.max_health
+	Game.reset_gravity()
+	pursuer.begin(player)
+	telemetry.begin(player)
+	_add_chunk("start", 1.0)
+	while next_z0 > -(AHEAD_CHUNKS * ChunkLib.LEN + START_LEN):
+		_add_next()
+	run_count += 1
+	run_started.emit()
+
+
+func end_run(reason: String) -> Dictionary:
+	var rec := telemetry.finish(reason, {"min_gap": snappedf(pursuer.min_gap, 0.01), "run": run_count})
+	return rec
+
+
+func _on_seated() -> void:
+	seated = true
+	Juice.play("seated", -2.0)
+	player.set_physics_process(false)
+	var rec := end_run("seated")
+	run_ended.emit(rec)
+
+
+func _on_fell() -> void:
+	# caught by the ledge beyond the pit: costs Gap, keeps the run alive
+	var pz := player.global_position.z
+	var target_z := pz - 3.0
+	for ch in chunks:
+		if pz <= ch.z0 and pz > ch.z0 - ch.len:
+			for pit in ch.builder.pits:
+				var za: float = ch.z0 + pit.x
+				var zb: float = ch.z0 + pit.y
+				if pz <= za + 2.0 and pz >= zb - 6.0:
+					target_z = zb - 2.0
+	var x := clampf(player.global_position.x, -4.0, 4.0)
+	player.catch_at(Vector3(x, 0.4, target_z), Vector3(0, 0, -12.0))
+	pursuer.change(Pursuer.D_FALL, "fall")
+	Juice.shake(0.5)
+	Juice.flash(Color(1.0, 0.3, 0.2), 0.3)
+	telemetry.juice("fall")
+
+
+# ------------------------------------------------------------------ chunks / director (minimal in M1a)
+
+func force_sequence(seq: Array) -> void:
+	_forced = seq
+
+
+func _pick() -> Array:
+	if not _forced.is_empty():
+		var s: Array = _forced[_seq_i % _forced.size()]
+		_seq_i += 1
+		return s
+	var ids := ChunkLib.IDS.duplicate()
+	if _seq_i == 0:
+		ids = ["vault_row", "shutter_row"]          # an easy opener
+	ids.erase(_last_id)
+	var id: String = ids[_rng.randi() % ids.size()]
+	_seq_i += 1
+	return [id, 1.0 if _rng.randf() < 0.5 else -1.0]
+
+
+func _add_next() -> void:
+	var p := _pick()
+	_add_chunk(p[0], p[1])
+
+
+func _add_chunk(id: String, mirror: float) -> void:
+	var holder := Node3D.new()
+	holder.name = "Chunk_" + id
+	holder.position = Vector3(0, 0, next_z0)
+	add_child(holder)
+	var t0 := Time.get_ticks_usec()
+	var b := ChunkLib.build(id, holder, mirror)
+	var t1 := Time.get_ticks_usec()
+	var len := b.length
+	for th in b.threats:
+		telemetry.register_threat(next_z0 + th.z, th.kind, th.w)
+	for e in b.enemies:
+		holder.add_child(e)
+		var lp: Vector3 = e.get_meta("local_pos")
+		(e as Node3D).global_position = holder.global_position + lp
+	for sh in holder.find_children("*", "Shutter", true, false):
+		sh.slammed.connect(func(high: bool, feet: float, spd: float) -> void:
+			pursuer.change(Pursuer.D_SLAM, "slam_high" if high else "slam_low")
+			if OS.get_environment("BOT_TRACE") != "":
+				print("   SLAM high=%s feet=%.2f speed=%.1f state=%d" % [high, feet, spd, player.state])
+			Juice.shake(0.45)
+			Juice.flash(Color(1.0, 0.2, 0.1), 0.25)
+			telemetry.juice("slam"))
+		sh.near_miss.connect(func() -> void:
+			pursuer.change(Pursuer.D_NEAR_MISS, "near_miss")
+			telemetry.juice("near_miss"))
+	if OS.get_environment("RUN_TRACE") != "":
+		print("   chunk %s built in %.1f ms (nodes %d) + wiring %.1f ms" % [id, (t1 - t0) / 1000.0, holder.get_child_count(), (Time.get_ticks_usec() - t1) / 1000.0])
+	chunks.append({"id": id, "mirror": mirror, "z0": next_z0, "len": len, "node": holder, "builder": b})
+	_last_id = id
+	next_z0 -= len
+
+
+func _physics_process(_dt: float) -> void:
+	if player == null or seated:
+		return
+	var pz := player.global_position.z
+	while next_z0 > pz - AHEAD_CHUNKS * ChunkLib.LEN:
+		_add_next()
+	while chunks.size() > 2 and chunks[0].z0 - chunks[0].len > pz + KEEP_BEHIND:
+		var ch: Dictionary = chunks.pop_front()
+		(ch.node as Node).queue_free()
+
+
+func current_chunk() -> Dictionary:
+	var pz := player.global_position.z
+	for ch in chunks:
+		if pz <= ch.z0 and pz > ch.z0 - ch.len:
+			return ch
+	return {}
+
+
+## Bot/validator view: the next route step ahead of `pz` (world coords), or {}.
+func next_step(pz: float) -> Dictionary:
+	var best_d := {}
+	var best_z := -1e9
+	for ch in chunks:
+		for st in ch.builder.route:
+			var wz: float = ch.z0 + st.z
+			if wz < pz + 1.0 and wz > best_z:
+				best_z = wz
+				best_d = {"z": wz, "x": st.x, "act": st.act, "until": ch.z0 + st.get("until", st.z), "len": st.get("len", 0.0)}
+	# we want the closest step still AHEAD (largest z that is < pz)
+	return best_d

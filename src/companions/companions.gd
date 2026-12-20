@@ -19,6 +19,7 @@ var data: Dictionary = {}
 var player: PlayerController
 var combat: PlayerCombat
 
+var votes_enabled := true
 var vote: Dictionary = {}
 var vote_left := 0.0
 var _vote_gap := 0.0
@@ -85,7 +86,7 @@ func _on_hit(kind: String, _weak: bool, killed: bool) -> void:
 	if killed:
 		_kills += 1
 		trigger("kill")
-		if _kills >= KILLS_PER_VOTE and _vote_gap <= 0.0 and vote.is_empty():
+		if votes_enabled and _kills >= KILLS_PER_VOTE and _vote_gap <= 0.0 and vote.is_empty():
 			_kills = 0
 			offer()
 
