@@ -359,3 +359,72 @@ def splats(S=512):
 
 if __name__ == "__main__":
     splats()
+
+
+# ------------------------------------------------------------------------------------------------ the Waiting Room kit (tiling, 1 tile = 2 m)
+def world(S=1024):
+    yy, xx = np.mgrid[0:S, 0:S]; u = xx / S; v = 1 - yy / S
+    def grime(seed, lo=.5, hi=.8): return F.sstep(lo, hi, noise(S, S, (4, 4), 5, seed))
+    Z = np.zeros((S, S))
+    # carpet: worn institutional lozenges with gum and cigarette burns
+    n = noise(S, S, (170, 170), 2, 501); big = noise(S, S, (4, 4), 5, 502); d = np.abs((u * 8) % 1 - .5) + np.abs((v * 8) % 1 - .5)
+    c = np.ones((S, S, 3)) * [0.155, 0.215, 0.205] * (.62 + .5 * n + .35 * big)[..., None]
+    c = mix(c, [0.36, 0.33, 0.20], (F.sstep(.06, .03, np.abs(d - .5)) + F.sstep(.10, .07, d)) * .65 * (.35 + .65 * n)); c = mix(c, [0.06, 0.07, 0.065], grime(503) * .75)
+    for _ in range(26):
+        x, y, r = rng.uniform(0, 1), rng.uniform(0, 1), rng.uniform(.004, .012); c = mix(c, [0.035, 0.033, 0.033], F.sstep(r, r * .6, np.hypot(u - x, v - y)))
+    save("w_carpet", c, n * 2.5 + big * 2, .97 - grime(503) * .25, Z, Z, 1.2)
+    # wall: green wallpaper. The wainscot/rail is done in the shader by height, so any wall box gets it
+    n = noise(S, S, (5, 5), 5, 511); st = (np.sin(u * 2 * np.pi * 16) > .2); orn = F.sstep(.045, .03, np.abs(np.hypot((u * 8) % 1 - .5, ((v * 4 + .5 * (np.floor(u * 8) % 2)) % 1 - .5) * 1.4) - .22))
+    c = np.ones((S, S, 3)) * [0.40, 0.45, 0.30]; c = np.where(st[..., None], c * .90, c); c = mix(c, [0.25, 0.30, 0.20], orn * .7); c *= (.70 + .45 * n)[..., None]
+    damp = F.sstep(.55, .72, noise(S, S, (2, 6), 4, 512)); c = mix(c, [0.17, 0.16, 0.09], damp * .75); peel = F.sstep(.735, .75, noise(S, S, (5, 4), 5, 513)); c = mix(c, [0.60, 0.55, 0.43], peel)
+    save("w_wall", c, n * 1.5 - peel * 3 + orn * .4, .80 - damp * .35, Z, Z, 1.5)
+    # wood panel (wainscot, doors, frames)
+    n = noise(S, S, (3, 60), 5, 521); pu = (u * 4) % 1; pv = v; fr = np.maximum(F.sstep(.10, .075, np.minimum(pu, 1 - pu)), F.sstep(.06, .045, np.minimum(pv, 1 - pv))); bev = np.exp(-((np.minimum(np.minimum(pu, 1 - pu) / 1, np.minimum(pv, 1 - pv) * 1.6) - .10) / .012) ** 2)
+    c = np.ones((S, S, 3)) * [0.235, 0.135, 0.075] * (.5 + .95 * n[..., None]); c = mix(c, [0.10, 0.055, 0.03], bev * .7); c = mix(c, [0.40, 0.30, 0.20], F.sstep(.62, .8, noise(S, S, (30, 30), 3, 522)) * .35)
+    save("w_wood", c, fr * 5 + n * 1.2 - bev * 3, .42 + .3 * n, Z, Z, 1.6)
+    # ceiling tiles 1 m, pinholes, stains, dark T-bars
+    n = noise(S, S, (6, 6), 5, 531); tu, tv = (u * 2) % 1, (v * 2) % 1; bar_ = F.sstep(.016, .010, np.minimum(np.minimum(tu, 1 - tu), np.minimum(tv, 1 - tv)))
+    pin = F.sstep(.80, .86, noise(S, S, (150, 150), 1, 532)) * (1 - bar_); c = np.ones((S, S, 3)) * [0.56, 0.55, 0.46] * (.72 + .4 * n[..., None]); c = mix(c, [0.10, 0.10, 0.09], pin * .7)
+    ring = np.exp(-((noise(S, S, (3, 3), 3, 533) - .62) / .012) ** 2); c = mix(c, [0.34, 0.21, 0.09], F.sstep(.60, .70, noise(S, S, (3, 3), 3, 533)) * .45 + ring * .5); c = mix(c, [0.15, 0.155, 0.14], bar_)
+    save("w_ceiling", c, -bar_ * 4 - pin * 2 + n, np.full((S, S), .92), Z, Z, 1.5)
+    n = noise(S, S, (5, 5), 6, 541); c = np.ones((S, S, 3)) * [0.31, 0.31, 0.30] * (.6 + .7 * n[..., None]); ck = cracks(S, S, 7, 542); c = mix(c, [0.08, 0.08, 0.08], ck * .8); save("w_concrete", c, n * 3 - ck * 2, .85 - grime(543) * .3, Z, Z, 1.6)
+    # chair fabric: cracked orange vinyl (benches are threats: they stay warm)
+    n = noise(S, S, (10, 10), 5, 551); ck = cracks(S, S, 40, 552, 90); c = np.ones((S, S, 3)) * [0.86, 0.33, 0.06] * (.68 + .5 * n[..., None]); c = mix(c, [0.30, 0.16, 0.07], ck * .8); c = mix(c, [0.93, 0.72, 0.32], F.sstep(.75, .78, noise(S, S, (7, 7), 5, 553)))
+    save("w_vinyl", c, n * 2 - ck * 2, .45 + .2 * n, Z, np.full((S, S), .25), 1.4)
+    n = noise(S, S, (8, 8), 5, 561); ru = F.sstep(.58, .72, noise(S, S, (9, 9), 5, 562)); c = np.ones((S, S, 3)) * [0.42, 0.43, 0.42] * (.7 + .5 * n[..., None]); c = mix(c, [0.30, 0.14, 0.06], ru * .8); save("w_metal", c, n * 2 + ru * 2, .40 + ru * .5, .7 * (1 - ru), Z, 1.2)
+    n = noise(S, S, (8, 8), 6, 571); fib = noise(S, S, (200, 12), 2, 572) * .5 + noise(S, S, (12, 200), 2, 573) * .5; Image.fromarray((np.clip(.60 + .35 * n + .22 * (fib - .5), 0, 1) * 255).astype(np.uint8)).convert("RGB").save(f"{OUT}/paper.png")
+    print("painted world kit")
+
+
+if __name__ == "__main__":
+    world()
+
+
+# ------------------------------------------------------------------------------------------------ props atlas (4x4 cells, from the top-left)
+def props(S=1024):
+    k = S // 4; rgb = np.zeros((S, S, 3)); h = np.zeros((S, S)); ro = np.full((S, S), .8); me = np.zeros((S, S)); em = np.zeros((S, S))
+    def put(cx, cy, w, hh_, c, hh, r, m=0.0, e=0.0):
+        a = slice(cy * k, (cy + hh_) * k); b = slice(cx * k, (cx + w) * k); rgb[a, b] = c; h[a, b] = hh; ro[a, b] = r; me[a, b] = m; em[a, b] = e
+    def src(n, w, hh_):
+        g = lambda t: np.asarray(Image.open(f"{OUT}/{n}_{t}.png").convert("RGB").resize((w * k, hh_ * k))) / 255.0
+        return g("albedo"), g("orm")
+    for (x, y, w, hh_, n) in ((0, 0, 2, 2, "w_vinyl"), (2, 0, 1, 1, "w_metal"), (3, 0, 1, 1, "w_wood")):
+        c, o = src(n, w, hh_); put(x, y, w, hh_, c, noise(hh_ * k, w * k, (9, 9), 4, 601) * 2, o[..., 1], o[..., 2], o[..., 0])
+    if True:                                                                     # stitched seams on the vinyl
+        yy, xx = np.mgrid[0:2 * k, 0:2 * k]; s = np.exp(-(((xx % (k // 2)) - k // 4) / 2.5) ** 2); rgb[:2 * k, :2 * k] = mix(rgb[:2 * k, :2 * k], [.28, .10, .03], s * .7); h[:2 * k, :2 * k] -= s * 3
+    im = Image.new("RGB", (k, k), (222, 208, 172)); d = ImageDraw.Draw(im); c0 = k / 2           # clock: every number is a 4, and there are thirteen
+    for i in range(13):
+        a = i / 13 * 2 * np.pi; d.text((c0 + np.sin(a) * k * .37, c0 - np.cos(a) * k * .37), "4", font=font(30), fill=(40, 30, 28), anchor="mm")
+    d.ellipse((4, 4, k - 5, k - 5), outline=(60, 45, 30), width=7); put(2, 1, 1, 1, np.asarray(im) / 255 * (.75 + .35 * noise(k, k, (5, 5), 4, 602)[..., None]), np.zeros((k, k)), .4, 0, .12)
+    c, hh = fabric(k, k, [0.24, 0.20, 0.17], 611); put(3, 1, 1, 1, c, hh, .95)                # overcoat
+    im = Image.new("RGB", (2 * k, k), (16, 8, 7)); d = ImageDraw.Draw(im); d.text((k, k * .20), "NOW SERVING", font=font(50), fill=(190, 150, 120), anchor="mm"); d.text((k, k * .63), "46", font=font(170), fill=(255, 92, 40), anchor="mm", stroke_width=4, stroke_fill=(255, 92, 40))
+    a = np.asarray(im) / 255; put(0, 2, 2, 1, a, np.zeros((k, 2 * k)), .3, 0, a.max(2) ** 1.5)
+    im = Image.new("RGB", (k, k), (206, 190, 150)); d = ImageDraw.Draw(im)
+    for i, t in enumerate(["PLEASE", "DO NOT", "WAKE", "THE OTHERS"]): d.text((k / 2, 44 + i * 56), t, font=font(40), fill=(60, 30, 26), anchor="mm")
+    d.rectangle((8, 8, k - 9, k - 9), outline=(110, 40, 30), width=5); put(2, 2, 1, 1, np.asarray(im) / 255 * (.7 + .4 * noise(k, k, (5, 5), 4, 621)[..., None]), np.zeros((k, k)), .9)
+    put(3, 2, 1, 1, [.02, .02, .022], np.zeros((k, k)), .5); put(0, 3, 1, 1, [1., .97, .85], np.zeros((k, k)), .5, 0, 1.)
+    save("props", rgb, h, ro, me, em, 1.0)
+
+
+if __name__ == "__main__":
+    props()

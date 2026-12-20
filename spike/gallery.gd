@@ -41,7 +41,7 @@ func stage() -> void:
 	env.background_color = Color(0.03, 0.05, 0.045)
 	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
 	env.ambient_light_color = Color(0.45, 0.62, 0.55)
-	env.ambient_light_energy = 0.35
+	env.ambient_light_energy = 0.7
 	env.tonemap_mode = Environment.TONE_MAPPER_FILMIC
 	var we := WorldEnvironment.new()
 	we.environment = env

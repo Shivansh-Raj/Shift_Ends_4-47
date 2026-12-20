@@ -19,6 +19,7 @@ var _mat: ShaderMaterial
 func _ready() -> void:
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_to_group("pixel_view")
 
 	viewport = SubViewport.new()
 	viewport.name = "GameViewport"
@@ -31,6 +32,8 @@ func _ready() -> void:
 	_mat = ShaderMaterial.new()
 	_mat.shader = load("res://shaders/post_pixel.gdshader")
 	_mat.set_shader_parameter("screen_tex", viewport.get_texture())
+	if ResourceLoader.exists("res://assets/textures/paper.png"):
+		_mat.set_shader_parameter("paper_tex", load("res://assets/textures/paper.png"))
 	_rect = TextureRect.new()
 	_rect.texture = viewport.get_texture()
 	_rect.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
@@ -42,17 +45,38 @@ func _ready() -> void:
 	add_child(_rect)
 
 	Game.settings_changed.connect(func() -> void:
-		internal_height = Game.render_height
+		internal_height = _height()
 		_update_size())
-	internal_height = Game.render_height
+	internal_height = _height()
 	resized.connect(_update_size)
 	get_window().size_changed.connect(_update_size)
 	_update_size()
 	_update_size.call_deferred()
 
+	apply_grade()
 	if level_path != "":
 		level = (load(level_path) as PackedScene).instantiate()
 		viewport.add_child(level)
+
+
+## Forward+ art spike: the grade decides the resolution (pixel = 540p, ink / plain = 1080p). Old look: the saved setting.
+func _height() -> int:
+	if not _art():
+		return mini(Game.render_height, 540)
+	return 540 if Game.grade == 0 else 1080
+
+
+func _art() -> bool:
+	return Game.new_art and RenderingServer.get_rendering_device() != null
+
+
+func apply_grade() -> void:
+	internal_height = _height()
+	_mat.set_shader_parameter("ink_mode", 1.0 if _art() and Game.grade == 1 else 0.0)
+	_mat.set_shader_parameter("outline", 0.45 if internal_height <= 540 else 0.0)
+	_mat.set_shader_parameter("posterize", 28.0 if internal_height <= 540 else 255.0)
+	_mat.set_shader_parameter("dither", 0.5 if internal_height <= 540 else 0.0)
+	_update_size()
 
 
 func _process(_dt: float) -> void:

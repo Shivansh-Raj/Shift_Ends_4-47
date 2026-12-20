@@ -38,7 +38,7 @@ const PARRY_WAVE_RADIUS := 11.0
 func _ready() -> void:
 	if cfg == null:
 		cfg = load("res://config/combat.tres")
-	viewmodel = Viewmodel.new()
+	viewmodel = HandsView.new() if Game.new_art else Viewmodel.new()
 	viewmodel.name = "Viewmodel"
 	viewmodel.player = player
 	player.camera.add_child(viewmodel)
@@ -275,6 +275,9 @@ func _scan_heavy() -> void:
 
 func _on_melee_hit(c: Object, killed: bool, big: bool, stop: float) -> void:
 	_swing_hit = true
+	viewmodel.contact(big)
+	if killed and Game.run_mode:
+		viewmodel.finisher()
 	_weave_until = _now + cfg.weave_window
 	Juice.hitstop_on(c, stop * (1.4 if killed else 1.0))
 	Juice.shake(0.35 if big else 0.18)

@@ -287,7 +287,7 @@ static func kill(body: JumperBody, dir: Vector3, kind: String, frozen: bool, car
 			spray("ink", c + Vector3(0, 0.4, 0), base, 8.0, ink_color())
 			stain(c, Vector3(d.x - 0.5, -0.8, -0.9), 2.6)
 			stain(c, Vector3(d.x + 0.5, -0.8, -0.4), 1.8)
-		var off: Array[String] = []
+		var off := []
 		match kind:
 			"blast": off = ["head", "arm_L", "arm_R", "leg_L", "leg_R", "torso"]
 			"shot": off = ["head"]
@@ -295,7 +295,7 @@ static func kill(body: JumperBody, dir: Vector3, kind: String, frozen: bool, car
 			_: off = ["head", "arm_R"] if randf() < 0.5 else ["head", "arm_L"]
 		if t == 2 and kind != "shot" and off.size() < 4:
 			off = ["head", "arm_L", "arm_R", "leg_L"] if randf() < 0.5 else ["head", "arm_L", "arm_R", "leg_R"]
-		for nm in off:
+		for nm: String in off:
 			_tear(body, nm, base, 0.0)
 		if "torso" in off:
 			body.queue_free()

@@ -90,7 +90,7 @@ func _cast(kind: String) -> void:
 		freeze_cd = cfg.freeze_cooldown * Rules.mod("freeze_cd_mult")
 	else:
 		ignite_cd = cfg.ignite_cooldown * Rules.mod("ignite_cd_mult")
-	combat.viewmodel.play_shot()
+	combat.viewmodel.play_power(kind)
 	player.camera_rig.kick(deg_to_rad(1.0))
 	Juice.play(kind, -4.0)
 	Fx.tracer(muzzle, point)

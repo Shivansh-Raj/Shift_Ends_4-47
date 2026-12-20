@@ -18,6 +18,7 @@ var player: PlayerController
 var pursuer: Pursuer
 var usher: UsherFx
 var telemetry: RunTelemetry
+var look: SpikeLook              ## art spike: lighting, fog, breathing lamps, eyelids (null headless / old look)
 var chunks: Array[Dictionary] = []     # {id, mirror, z0, len, node, builder}
 var next_z0 := 0.0
 var _last_id := ""
@@ -70,6 +71,11 @@ func _ready() -> void:
 	usher.name = "UsherFx"
 	add_child(usher)
 	usher.setup(player, pursuer)
+	if Game.new_art and RenderingServer.get_rendering_device() != null:
+		look = SpikeLook.new()
+		look.name = "SpikeLook"
+		add_child(look)
+		look.setup(self)
 	telemetry = RunTelemetry.new()
 	telemetry.name = "Telemetry"
 	add_child(telemetry)
@@ -117,7 +123,8 @@ func _prewarm() -> void:
 	player.combat.viewmodel.play_shot()
 	_chair.visible = true
 	_chair.position = Vector3(0, -50, 0)
-	await _prewarm_chunks()
+	if not "prewarm" in SpikeLook.debug_off:
+		await _prewarm_chunks()
 	_chair.visible = false
 	prewarm_done = true
 	prewarmed.emit()
@@ -224,6 +231,9 @@ func end_run(reason: String) -> Dictionary:
 
 
 func _apply_house() -> void:
+	if look:
+		look.house = _house
+		return
 	_sun.light_energy = SUN_E * _house
 	(_world_env.environment as Environment).ambient_light_energy = AMB_E * _house
 
@@ -343,6 +353,8 @@ func _add_chunk(id: String, mirror: float) -> void:
 			telemetry.juice("near_miss"))
 	if OS.get_environment("RUN_TRACE") != "":
 		print("   chunk %s built in %.1f ms (nodes %d) + wiring %.1f ms" % [id, (t1 - t0) / 1000.0, holder.get_child_count(), (Time.get_ticks_usec() - t1) / 1000.0])
+	if look:
+		look.dress(b, holder, next_z0)
 	chunks.append({"id": id, "mirror": mirror, "z0": next_z0, "len": len, "node": holder, "builder": b})
 	_last_id = id
 	next_z0 -= len

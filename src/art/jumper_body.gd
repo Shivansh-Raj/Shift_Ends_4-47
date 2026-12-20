@@ -38,6 +38,7 @@ func _ready() -> void:
 		var head := String(mi.name).begins_with("head_")
 		mi.material_override = ArtLib.mat(String(mi.name) if head else "jumper_body", 1.0)
 		mi.extra_cull_margin = 1.0
+		mi.set_instance_shader_parameter("rim", 1.3)      # readability: warm edge against the cool room
 	_b_chest = skel.find_bone("chest")
 	_b_head = skel.find_bone("head")
 	set_face(Game.jumper_face)
@@ -91,7 +92,7 @@ func _process(dt: float) -> void:
 	for mi: MeshInstance3D in parts.values():
 		mi.set_instance_shader_parameter("impact", 1.0 if impact > 0.0 else 0.0)
 		mi.set_instance_shader_parameter("frost", frost)
-		mi.set_instance_shader_parameter("glow", Color(1.0, 0.13, 0.03, bib * 5.0))
+		mi.set_instance_shader_parameter("glow", Color(1.0, 0.13, 0.03, bib * 2.4))
 	if impact > 0.0:
 		impact -= dt / 0.034             # two frames at 60
 
@@ -162,7 +163,7 @@ func _layers(dt: float) -> void:
 	if host and host._player and not host.launched and host.frozen_t <= 0.0:
 		want = 1.0 if host.st in [Rusher.St.TELEGRAPH, Rusher.St.LUNGE] else 0.0
 	_look = move_toward(_look, want, dt / 0.06)
-	if _look > 0.0:
+	if _look > 0.0 and host and host._player:
 		var eye := host._player.camera.global_position
 		var h := skel.global_transform * skel.get_bone_global_pose(_b_head).origin
 		var to := global_basis.orthonormalized().inverse() * (eye - h)

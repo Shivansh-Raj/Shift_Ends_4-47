@@ -10,6 +10,7 @@ var debug_visible := false
 var tuning_open := false
 var new_art := true            ## art spike: modelled enemies/hands instead of the placeholder shapes
 var jumper_face := 0           ## index into ArtLib.FACES (0 mask, 1 doll, 2 clerk)
+var grade := 1                 ## 0 pixel/dither at 540p, 1 ink/paper at 1080p, 2 plain 1080p
 var brutality := 1             ## 0 off, 1 stylised (paper/ink/stuffing), 2 extreme (adds red ichor): looks only, never balance
 var force_boot := false  ## perf tools: show the staged loader even in test mode
 var is_test := false  ## set by headless tests to skip UI/mouse-capture logic
@@ -47,6 +48,9 @@ func _ready() -> void:
 		shake_scale = float(cf.get_value("feel", "shake_scale", 1.0))
 		shadows_on = bool(cf.get_value("video", "shadows", shadows_on))
 		render_height = int(cf.get_value("video", "render_height", 270))
+		jumper_face = int(cf.get_value("art", "face", 0))
+		grade = int(cf.get_value("art", "grade", 1))
+		brutality = int(cf.get_value("art", "brutality", 1))
 		run_mode = bool(cf.get_value("game", "run_mode", true))
 		if OS.get_cmdline_user_args().has("--gym") or OS.get_cmdline_args().has("--gym"):
 			run_mode = false
@@ -73,7 +77,7 @@ func set_shadows_on(v: bool) -> void:
 
 
 func set_render_height(v: int) -> void:
-	render_height = clampi(v, 144, 540)
+	render_height = clampi(v, 144, 1080)
 	settings_changed.emit()
 
 
@@ -85,6 +89,9 @@ func save_settings() -> void:
 	cf.set_value("video", "shadows", shadows_on)
 	cf.set_value("video", "render_height", render_height)
 	cf.set_value("game", "run_mode", run_mode)
+	cf.set_value("art", "face", jumper_face)
+	cf.set_value("art", "grade", grade)
+	cf.set_value("art", "brutality", brutality)
 	cf.save(SETTINGS_PATH)
 
 

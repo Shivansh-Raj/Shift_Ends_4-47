@@ -14,7 +14,7 @@ instance uniform float frost = 0.0;       // 0..1 ice creeping up the body
 instance uniform float burn = 0.0;
 instance uniform float dissolve = 0.0;    // 0..1 fade by dithered discard (no sorting, no second shader)
 instance uniform float rim = 0.35;        // warm rim so threats separate from the cool room
-instance uniform float viewmodel = 0.0;   // 1 = squeezed into the front of the depth range so hands never clip into walls
+instance uniform float viewmodel = 0.0;   // >0: first-person. The value re-scales x/y to the hands' own FOV; depth is squeezed so hands never clip into walls
 
 varying vec3 local_pos;
 
@@ -28,7 +28,8 @@ float vnoise(vec3 x) {
 void vertex() {
 	local_pos = VERTEX;
 	POSITION = PROJECTION_MATRIX * MODELVIEW_MATRIX * vec4(VERTEX, 1.0);
-	if (viewmodel > 0.5) {
+	if (viewmodel > 0.01) {
+		POSITION.xy *= viewmodel;
 		// reversed depth: 1 = near. Keep x/y/w, move z into the nearest tenth of the range
 		POSITION.z = mix(POSITION.w, POSITION.z, 0.1);
 	}
@@ -73,7 +74,7 @@ void fragment() {
 	}
 	ALBEDO = alb;
 	ROUGHNESS = rough;
-	METALLIC = metal;
+	METALLIC = metal * 0.45;     // no reflection probes in a streamed corridor: full metal would render black
 	SPECULAR = 0.45;
 	EMISSION = emis;
 }

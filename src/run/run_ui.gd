@@ -115,6 +115,7 @@ func _input(event: InputEvent) -> void:
 
 func _on_reach_broken() -> void:
 	_glove.knock = 1.0
+	level.player.combat.viewmodel.shove()
 	Juice.play("reach_break", -4.0)
 	Juice.flash(Color(1.0, 0.95, 0.8), 0.3)
 	Juice.shake(0.3)

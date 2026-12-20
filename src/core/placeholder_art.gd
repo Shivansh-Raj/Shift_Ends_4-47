@@ -16,10 +16,33 @@ extends RefCounted
 
 const TEX := 64
 static var _cache := {}
+static var debug_old := false     ## stress tool: old surfaces under the new look
+
+## Art spike: painted surfaces, all on shaders/world.gdshader. kind -> [texture, overrides]
+const KIT := {
+	"carpet": ["w_carpet", {}], "wall": ["w_wall", {"wainscot": 1.0}], "ceiling": ["w_ceiling", {"bow": 0.085}], "concrete": ["w_concrete", {}],
+	"hazard": ["w_vinyl", {"emission": Color(1.0, 0.42, 0.08), "emission_energy": 1.1}],
+}
 
 
-static func material(kind: String) -> StandardMaterial3D:
+static func _kit(kind: String) -> ShaderMaterial:
+	var m := ShaderMaterial.new()
+	m.shader = load("res://shaders/world.gdshader")
+	for k in ["albedo", "normal", "orm"]:
+		m.set_shader_parameter(k + "_tex", load("res://assets/textures/%s_%s.png" % [KIT[kind][0], k]))
+	m.set_shader_parameter("wood_tex", load("res://assets/textures/w_wood_albedo.png"))
+	m.set_shader_parameter("wood_nrm", load("res://assets/textures/w_wood_normal.png"))
+	for k: String in KIT[kind][1]:
+		m.set_shader_parameter(k, KIT[kind][1][k])
+	return m
+
+
+
+static func material(kind: String) -> Material:
 	if _cache.has(kind):
+		return _cache[kind]
+	if Game.new_art and not debug_old and KIT.has(kind) and RenderingServer.get_rendering_device() != null:
+		_cache[kind] = _kit(kind)
 		return _cache[kind]
 	var m := StandardMaterial3D.new()
 	m.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST_WITH_MIPMAPS
