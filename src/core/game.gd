@@ -6,6 +6,7 @@ extends Node
 signal gravity_changed(new_dir: Vector3)
 
 var gravity_dir := Vector3.DOWN : set = set_gravity_dir
+var comfort_roll := false      ## accessibility: slower, gentler gravity-rewrite roll (saved with settings)
 var debug_visible := false
 var tuning_open := false
 var is_test := false  ## set by headless tests to skip UI/mouse-capture logic
@@ -44,6 +45,7 @@ func _ready() -> void:
 		shadows_on = bool(cf.get_value("video", "shadows", shadows_on))
 		render_height = int(cf.get_value("video", "render_height", 270))
 		run_mode = bool(cf.get_value("game", "run_mode", true))
+		comfort_roll = bool(cf.get_value("game", "comfort_roll", false))
 		if OS.get_cmdline_user_args().has("--gym") or OS.get_cmdline_args().has("--gym"):
 			run_mode = false
 
@@ -81,6 +83,7 @@ func save_settings() -> void:
 	cf.set_value("video", "shadows", shadows_on)
 	cf.set_value("video", "render_height", render_height)
 	cf.set_value("game", "run_mode", run_mode)
+	cf.set_value("game", "comfort_roll", comfort_roll)
 	cf.save(SETTINGS_PATH)
 
 

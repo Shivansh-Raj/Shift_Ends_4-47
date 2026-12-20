@@ -110,7 +110,7 @@ func _move_tick(dt: float) -> void:
 			if c_t >= RATTLE_T:
 				_start_fall()
 		C.FALL:
-			velocity += Game.gravity_dir * FALL_G * dt
+			velocity += grav_dir() * FALL_G * dt
 			move_and_slide()
 			if is_on_floor() or global_position.y <= land_spot.y + 0.05:
 				_land()
@@ -119,7 +119,7 @@ func _move_tick(dt: float) -> void:
 			var dir := to.normalized() if to.length() > 0.1 else Vector3.ZERO
 			velocity.x = dir.x * 7.0
 			velocity.z = dir.z * 7.0
-			velocity += Game.gravity_dir * 30.0 * dt
+			velocity += grav_dir() * 30.0 * dt
 			move_and_slide()
 			if to.length() < 1.2 and _bite_cd <= 0.0:
 				_bite_cd = 1.4

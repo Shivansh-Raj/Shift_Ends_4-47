@@ -130,7 +130,7 @@ func _flash_tick(dt: float) -> void:
 func _move_tick(dt: float) -> void:
 	if _player == null:
 		_player = get_tree().get_first_node_in_group("player") as PlayerController
-	var up := -Game.gravity_dir
+	var up := -grav_dir()
 	up_direction = up
 	st_t += dt
 	var airborne := launched or not is_on_floor()
@@ -149,7 +149,7 @@ func _move_tick(dt: float) -> void:
 			dormant = false
 			Juice.play("telegraph", -10.0, 1.6)
 		else:
-			velocity = Vector3.ZERO if is_on_floor() else velocity + Game.gravity_dir * 30.0 * dt
+			velocity = Vector3.ZERO if is_on_floor() else velocity + grav_dir() * 30.0 * dt
 			move_and_slide()
 			return
 	if _player and not dormant and despawn_behind > 0.0 and to.dot(-_player.basis.z) < -despawn_behind:
@@ -211,7 +211,7 @@ func _move_tick(dt: float) -> void:
 
 	# physics: gravity + (AI velocity blended with knockback velocity)
 	var g := 30.0 * Rules.mod("gravity_scale") * (launch_gravity_scale if launched else 1.0)
-	velocity += Game.gravity_dir * g * dt
+	velocity += grav_dir() * g * dt
 	var v_up := velocity.dot(up)
 	var h := velocity - up * v_up
 	if airborne:

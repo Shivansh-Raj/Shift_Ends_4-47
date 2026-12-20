@@ -26,6 +26,7 @@ var _burn_dps := 9.0
 var _status_vis := false
 var _home := Vector3.ZERO
 var _flash := 0.0
+var surface_gravity := Vector3.ZERO   ## Run Mode: the gravity of the CHUNK this enemy lives in (a ceiling chunk pulls it up even while the player is still on the floor)
 var _hit_freeze := 0.0         ## enemy-local hit-stop: this enemy alone holds still for a beat
 var _body_mat: StandardMaterial3D
 var _head_mat: StandardMaterial3D
@@ -98,6 +99,10 @@ func _ready() -> void:
 	_hp_label.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST
 	add_child(_hp_label)
 	_update_label()
+
+
+func grav_dir() -> Vector3:
+	return surface_gravity if surface_gravity != Vector3.ZERO else Game.gravity_dir
 
 
 func aim_point() -> Vector3:
@@ -290,9 +295,9 @@ func _physics_process(dt: float) -> void:
 
 
 func _frozen_tick(dt: float) -> void:
-	var up := -Game.gravity_dir
+	var up := -grav_dir()
 	up_direction = up
-	velocity += Game.gravity_dir * 30.0 * Rules.mod("gravity_scale") * dt
+	velocity += grav_dir() * 30.0 * Rules.mod("gravity_scale") * dt
 	var v_up := velocity.dot(up)
 	velocity = up * v_up
 	move_and_slide()
@@ -315,10 +320,10 @@ func _flash_tick(dt: float) -> void:
 
 
 func _move_tick(dt: float) -> void:
-	var up := -Game.gravity_dir
+	var up := -grav_dir()
 	up_direction = up
 	var g := 30.0 * Rules.mod("gravity_scale") * (launch_gravity_scale if launched else 1.0)
-	velocity += Game.gravity_dir * g * dt
+	velocity += grav_dir() * g * dt
 	var v_up := velocity.dot(up)
 	var h := velocity - up * v_up
 	h *= exp(-(8.0 if is_on_floor() else 1.0) * dt)

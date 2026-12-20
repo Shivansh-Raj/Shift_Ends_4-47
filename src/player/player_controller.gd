@@ -30,6 +30,13 @@ const RADIUS := 0.4
 const EYE_BELOW_TOP := 0.18
 const GRAV_ALIGN_RATE := 9.0   # exp smoothing of "up" when gravity flips
 const GRAV_ALIGN_MIN := 3.0    # rad/s minimum so flips always finish
+## RUN MODE rewrite blend ("horizon roll"): a smoothstep roll about the FORWARD axis (not a loop-the-loop), so
+## you keep running the same way. SAFE-FRAME RULE: duration >= 0.4 s, so the peak roll rate is 1.5*pi/0.4 = 675 deg/s,
+## and the player is immune to hazards/damage during the blend + a short grace (`safe_t`).
+const BLEND_T := 0.4
+const BLEND_T_COMFORT := 0.9      ## comfort option: slower and gentler
+const SAFE_GRACE := 0.5
+const MAX_ROLL_RATE_DEG := 700.0   ## the rule the test asserts
 
 class Inp:
 	var move := Vector2.ZERO        # x = right, y = forward (clamped length 1)
@@ -52,6 +59,13 @@ var max_health := 100.0
 var health := 100.0
 
 var respawn_xform := Transform3D.IDENTITY
+var safe_t := 0.0                # > 0: just rewrote reality: no damage, no shutter slams
+var last_roll_rate_deg := 0.0   # deg/s of the last gravity blend step (tests, tuning)
+var _blend_t := -1.0            # >= 0 while a Run-Mode blend is running
+var _blend_dur := BLEND_T
+var _blend_axis := Vector3.FORWARD
+var _blend_total := 0.0
+var _blend_done := 0.0
 var kill_plane_y := -60.0       # world-space Y below which we respawn (set by the level)
 
 var _shape: CapsuleShape3D
@@ -167,7 +181,7 @@ func teleport(pos: Vector3, yaw_deg := 0.0, pitch_deg := 0.0) -> void:
 
 ## Apply damage. Returns false if the hit was avoided (dash i-frames).
 func take_damage(amount: float, from_pos: Vector3) -> bool:
-	if is_dash_invulnerable():
+	if is_dash_invulnerable() or safe_t > 0.0:
 		return false
 	if not Game.run_mode:
 		health -= amount * Rules.mod("dmg_to_player")   # Run Mode has no HP: the Pursuer listens to `damaged` and the Gap pays
@@ -307,7 +321,8 @@ func _physics_process(dt: float) -> void:
 	_pre_move_vvel = velocity.dot(up)
 	move_and_slide()
 
-	if global_position.y < kill_plane_y:
+	var below := global_position.y < kill_plane_y if Game.gravity_dir.y <= 0.5 else global_position.y > 7.0 - kill_plane_y
+	if below:
 		if Game.run_mode:
 			fell.emit()
 		else:
@@ -352,7 +367,44 @@ func _steer(h: Vector3, target_dir: Vector3, max_angle: float) -> Vector3:
 	return h.rotated(axis, minf(ang, max_angle))
 
 
+func _begin_blend(target: Vector3) -> void:
+	_blend_total = up.angle_to(target)
+	var axis := up.cross(target)
+	if axis.length() < 1e-4:
+		axis = -basis.z          # 180 deg flip: roll about the run direction so the horizon rolls and you keep going the same way
+	_blend_axis = axis.normalized()
+	_blend_dur = BLEND_T_COMFORT if Game.comfort_roll else BLEND_T
+	_blend_t = 0.0
+	_blend_done = 0.0
+	safe_t = _blend_dur + SAFE_GRACE
+
+
+func _blend_step(dt: float) -> bool:
+	## returns true while a Run-Mode blend is in charge of `up`
+	if _blend_t < 0.0:
+		return false
+	var t0 := _blend_t
+	_blend_t = minf(_blend_dur, _blend_t + dt)
+	var s0 := smoothstep(0.0, 1.0, t0 / _blend_dur)
+	var s1 := smoothstep(0.0, 1.0, _blend_t / _blend_dur)
+	var step := _blend_total * (s1 - s0)
+	last_roll_rate_deg = rad_to_deg(step) / maxf(dt, 1e-6)
+	basis = (Basis(Quaternion(_blend_axis, step)) * basis).orthonormalized()
+	up = basis.y.normalized()
+	if _blend_t >= _blend_dur:
+		_blend_t = -1.0
+		up = -Game.gravity_dir          # land exactly on the target
+		basis = Basis.looking_at(-basis.z - up * (-basis.z).dot(up), up).orthonormalized()
+	return true
+
+
 func _align_up(dt: float) -> void:
+	safe_t = maxf(0.0, safe_t - dt)
+	if Game.run_mode:
+		if _blend_t < 0.0 and not up.is_equal_approx(-Game.gravity_dir) and up.angle_to(-Game.gravity_dir) > 0.002:
+			_begin_blend(-Game.gravity_dir)
+		if _blend_step(dt):
+			return
 	var target := -Game.gravity_dir
 	var ang := up.angle_to(target)
 	if ang < 0.0002:

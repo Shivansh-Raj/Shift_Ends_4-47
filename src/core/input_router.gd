@@ -25,6 +25,7 @@ const BINDINGS := {
 	"debug_pin": [KEY_F7],
 	"mode_toggle": [KEY_F9],
 	"debug_chunk": [KEY_F10],
+	"comfort_roll": [KEY_F11],
 	"restart_run": [KEY_R],
 	"tuning_toggle": [KEY_F2],
 	"debug_gravity": [KEY_G],
