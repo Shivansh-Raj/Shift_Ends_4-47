@@ -1,7 +1,7 @@
 # Blockers and questions (most important first)
 
 0. **Rare GPU driver hang still possible on `nightly` (art + all milestones).**
-   - Measured: **1 in about 700 level rebuilds** in the stress test (`tools/stress.sh`; it rebuilds the run every 1.2 s, far more than real play).
+   - Measured: **1 in about 840 level rebuilds** (12 runs; the 8 later runs, 4 with SSAO on and 4 off, were all clean) in the stress test (`tools/stress.sh`; it rebuilds the run every 1.2 s, far more than real play).
    - Before the merge, art-spike plus M3 showed 0 in about 600. The sample is small, so I cannot say whether M4-M7 raised the rate.
    - Mitigated: if the game ever ends without closing cleanly, the next launch starts without fog and shadows and says so.
    - Not tried: other Macs; Godot updates; turning off the Usher's shadowed spot (the strongest suspect from the earlier bisect).
