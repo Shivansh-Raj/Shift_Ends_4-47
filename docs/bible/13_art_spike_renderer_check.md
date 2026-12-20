@@ -33,7 +33,7 @@ Heavier than doc 12: triplanar normal-mapped materials, 20 omni lights, and the 
 ## Pacing and stability
 - vsync on, 6 minutes, 21,602 frames: 60 fps, worst frame 18.5 ms, no dropped frame.
 - With vsync on the overlay reads ~12 ms GPU, not ~8. Likely the GPU lowering its clock when it has time to spare; not confirmed. Compare budgets with vsync off.
-- 17 of 17 FULL 1080p launches finished with no GPU timeout or device lost, including ten in a row.
+- 19 of 19 FULL 1080p launches finished with no GPU timeout or device lost, including ten in a row.
 - NOT retested: default-quality SSAO and 1440p, which crashed in doc 12. Both stay banned.
 
 ## Problems
