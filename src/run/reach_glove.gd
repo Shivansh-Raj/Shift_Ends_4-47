@@ -22,7 +22,7 @@ func _ready() -> void:
 func _process(dt: float) -> void:
 	_t += dt
 	knock = maxf(0.0, knock - dt * 2.2)
-	visible = amount > 0.0 or knock > 0.0
+	visible = (amount > 0.0 or knock > 0.0) and not (Game.new_art and RenderingServer.get_rendering_device() != null)   # the modelled arm replaces it
 	if visible:
 		queue_redraw()
 

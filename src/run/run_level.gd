@@ -5,6 +5,7 @@ extends Node3D
 ## fatal): you reappear past the pit with a Gap penalty. Gap 0 = SEATED.
 
 signal run_started
+signal prewarmed
 signal run_ended(summary: Dictionary)
 
 const AHEAD_CHUNKS := 4
@@ -23,6 +24,7 @@ var planned_flip := false
 var waiting_glyph: RuleGlyph = null
 var _since_glyph := 0
 var _glyph_every := 6
+var look: SpikeLook              ## art spike: lighting, fog, breathing lamps, eyelids (null headless / old look)
 var chunks: Array[Dictionary] = []     # {id, mirror, z0, len, node, builder}
 var next_z0 := 0.0
 var _last_id := ""
@@ -33,6 +35,7 @@ var _rng := RandomNumberGenerator.new()
 var seated := false
 var best := {}
 var run_count := 0
+var prewarm_done := false
 var _world_env: WorldEnvironment
 var _sun: DirectionalLight3D
 var _chair: Node3D
@@ -66,6 +69,7 @@ func _ready() -> void:
 	add_child(player)
 	player.fell.connect(_on_fell)
 	Fx.attach(self)
+	Gore.attach(self)
 	pursuer = Pursuer.new()
 	pursuer.name = "Pursuer"
 	add_child(pursuer)
@@ -78,6 +82,11 @@ func _ready() -> void:
 	dial.name = "Dial"
 	dial.level = self
 	add_child(dial)
+	if Game.new_art and RenderingServer.get_rendering_device() != null:
+		look = SpikeLook.new()
+		look.name = "SpikeLook"
+		add_child(look)
+		look.setup(self)
 	telemetry = RunTelemetry.new()
 	telemetry.name = "Telemetry"
 	add_child(telemetry)
@@ -120,12 +129,18 @@ func _build_chair() -> void:
 func _prewarm() -> void:
 	await get_tree().process_frame
 	Fx.prewarm(player.camera)
+	Gore.prewarm(player.camera.global_position - player.camera.global_basis.z * 3.0)
 	Juice.prewarm_audio()
 	player.combat.viewmodel.play_shot()
+	if look:
+		await look.prewarm()
 	_chair.visible = true
 	_chair.position = Vector3(0, -50, 0)
-	await _prewarm_chunks()
+	if not "prewarm" in SpikeLook.debug_off:
+		await _prewarm_chunks()
 	_chair.visible = false
+	prewarm_done = true
+	prewarmed.emit()
 
 
 ## Compile every chunk material/light/shader variant BEFORE play: build one of each chunk far away and render it
@@ -233,6 +248,9 @@ func end_run(reason: String) -> Dictionary:
 
 
 func _apply_house() -> void:
+	if look:
+		look.house = _house
+		return
 	_sun.light_energy = SUN_E * _house
 	(_world_env.environment as Environment).ambient_light_energy = AMB_E * _house
 
@@ -375,6 +393,8 @@ func _add_chunk(id: String, mirror: float) -> void:
 		waiting_glyph = b.glyph
 		b.glyph.next_color = Color("7affd9") if not flip else Color(1.0, 0.92, 0.65)
 		b.glyph.struck.connect(func(_g: RuleGlyph) -> void: dial.rewrite("glyph"))
+	if look:
+		look.dress(b, holder, next_z0)
 	chunks.append({"id": id, "mirror": mirror, "z0": next_z0, "len": len, "node": holder, "builder": b, "flip": flip})
 	_last_id = id
 	next_z0 -= len

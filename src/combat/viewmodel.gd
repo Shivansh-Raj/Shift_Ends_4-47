@@ -177,6 +177,23 @@ func play_shot() -> void:
 	_flash_mesh.rotation_degrees.z = randf() * 90.0
 
 
+func play_power(_kind: String) -> void:
+	play_shot()
+
+
+## hooks the modelled hands use; the placeholder ignores them
+func contact(_big: bool) -> void:
+	pass
+
+
+func finisher() -> void:
+	pass
+
+
+func shove() -> void:
+	pass
+
+
 func muzzle_position() -> Vector3:
 	return _muzzle.global_position
 

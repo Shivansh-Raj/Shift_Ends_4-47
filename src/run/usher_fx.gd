@@ -86,6 +86,22 @@ func _mk3d(id: String) -> AudioStreamPlayer3D:
 	return a
 
 
+## doc 11: the beam sweeps like a person scanning a row of seats, and now and then STOPS on you for exactly half a second
+var _aim_a := 0.0
+var _hold := 0.0
+var _next_hold := 5.0
+
+func _check_ticket(dt: float, _fwd: Vector3) -> void:
+	_next_hold -= dt
+	if _next_hold <= 0.0:
+		_hold = 0.5
+		_next_hold = randf_range(5.0, 9.0)
+	_hold -= dt
+	var c := pursuer.closeness()
+	var want := 0.0 if _hold > 0.0 else sin(_t * 0.9) * lerpf(0.12, 0.34, c)
+	_aim_a = lerpf(_aim_a, want, 1.0 - exp(-(16.0 if _hold > 0.0 else 4.0) * dt))
+
+
 func setup(p: PlayerController, pur: Pursuer) -> void:
 	player = p
 	pursuer = pur
@@ -121,6 +137,10 @@ func _process(dt: float) -> void:
 	var dist_back := clampf(pursuer.gap * 3.2, 4.0, 34.0)
 	_spot.global_position = base - fwd * dist_back + upv * 2.6
 	var aim := fwd.rotated(upv, sweep)
+	if Game.new_art:
+		_check_ticket(dt, fwd)
+		aim = fwd.rotated(upv, _aim_a)
+		sweep = _aim_a
 	_spot.look_at(_spot.global_position + aim - upv * 0.18, upv)
 	_spot.light_energy = (0.5 + 3.0 * c) if active else 0.0
 	# --- shadow: thrown ahead of you, along the beam direction
@@ -141,7 +161,7 @@ func _process(dt: float) -> void:
 	var presence := clampf((c - 0.12) / 0.88, 0.0, 1.0) if active else 0.0
 	for mm in UsherMirror.materials():
 		mm.set_shader_parameter("presence", presence)
-		mm.set_shader_parameter("figx", sin(_t * 0.9) * 0.6)
+		mm.set_shader_parameter("figx", 0.0 if Game.new_art else sin(_t * 0.9) * 0.6)   # new look: in the glass he is perfectly still, while you hear him walking
 	# --- edge glare: warm light from the borders once the Gap is under 4 s
 	var gt := clampf((4.0 - pursuer.gap) / 4.0, 0.0, 1.0) if active else 0.0
 	_glare = lerpf(_glare, gt, 1.0 - exp(-4.0 * dt))

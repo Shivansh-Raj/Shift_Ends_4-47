@@ -1,5 +1,6 @@
+; NOTE (art-spike): positional soft shadows above "hard" and SSAO above "very low" HANG the Radeon 5500M driver (doc 14). Do not raise them.
 ; Engine configuration file.
-; BAD OMEN - vertical slice. Godot 4.4+ (developed on 4.8), Compatibility renderer (WebGL 2).
+; BAD OMEN - vertical slice. Godot 4.4+ (developed on 4.8), art-spike branch: Forward+ renderer.
 
 config_version=5
 
@@ -8,7 +9,7 @@ config_version=5
 config/name="BAD OMEN"
 config/description="First-person supernatural action vertical slice."
 run/main_scene="res://scenes/main.tscn"
-config/features=PackedStringArray("4.4", "GL Compatibility")
+config/features=PackedStringArray("4.4", "Forward Plus")
 boot_splash/bg_color=Color(0.027, 0.016, 0.059, 1)
 boot_splash/show_image=false
 config/icon="res://icon.svg"
@@ -19,6 +20,10 @@ Game="*res://src/core/game.gd"
 InputRouter="*res://src/core/input_router.gd"
 Juice="*res://src/core/juice.gd"
 Rules="*res://src/rules/rules.gd"
+
+[debug]
+
+settings/stdout/print_gpu_profile=true
 
 [display]
 
@@ -35,8 +40,10 @@ common/max_physics_steps_per_frame=8
 
 [rendering]
 
-renderer/rendering_method="gl_compatibility"
-renderer/rendering_method.mobile="gl_compatibility"
+renderer/rendering_method="forward_plus"
+lights_and_shadows/positional_shadow/soft_shadow_filter_quality=0
+environment/ssao/quality=0
+environment/ssao/half_size=true
 textures/canvas_textures/default_texture_filter=0
 environment/defaults/default_clear_color=Color(0.027, 0.016, 0.059, 1)
 anti_aliasing/quality/msaa_3d=0
