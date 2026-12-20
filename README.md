@@ -10,6 +10,7 @@ Hits, falls and shutter slams shrink the **Gap** (no HP). Under 4 s the screen e
 Combat: gun/powers have a wide assist cone, the sword passes through at speed, hits freeze only the enemy, kills add speed, a parry sends a shockwave down the lane. New threats: Drop-Ceiling Crawler, Whistle-Blower, Parry Bell, Bounce Mattress. F10 (dev) forces one chunk type.
 Gap 0 = you are seated (chair, house lights fade, Space = again). R = run again. F9 = switch to the Movement Gym.
 **M3 (gravity Dial):** every 5-7 chunks a low-ceilinged hall holds a white-gold **Rule Glyph**. Strike it (sword, gun or Q/E) and reality rewrites: you roll onto the ceiling (+1.0 s Gap) and the corridor ahead is built upside down. Run past it and nothing changes. F11 = comfort roll (gentler 0.9 s roll).
+**M4-M7:** 14 Waiting Room chunks dealt by a Director in heat waves with breathers; the companions talk (and never over a decision); the muzak goes wrong as he closes in; the Seated screen credits **Stubs**, shows **memory fragments**, [I] saves an **Incident Report** PNG, [C] opens **the Counter**. The **first launch plays a 90-second tutorial** that ends with a catch (replay it from the Esc menu). Esc menu: sensitivity, volume, comfort roll, restart, replay tutorial, quit.
 Desktop: `tools/run_desktop.sh` (add `-- --nodev` to hide dev tools, `-- --gym` for the Gym).
 Web: `tools/build_web.sh && tools/serve_web.sh`, open http://127.0.0.1:8060/index.html (add `?dev` for dev tools).
 

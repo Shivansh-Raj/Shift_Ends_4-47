@@ -32,7 +32,7 @@ func _ready() -> void:
 func telegraph_time() -> float:
 	if body == null:
 		return super.telegraph_time()
-	return _tele
+	return _tele * tele_mult / 0.8           # the tutorial slows the first one down (tele_mult 2.7)
 
 
 var _tele := 0.8

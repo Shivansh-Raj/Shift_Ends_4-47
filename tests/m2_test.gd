@@ -293,6 +293,9 @@ func run() -> void:
 			if m == 1.0:
 				var plan := ThreatPlan.of(b)
 				print("   PLAN %-13s threats %d  weight %.1f  per100 %.1f  longest-empty %.0f m  first %.0f  last %.0f  %s" % [id, plan.count, plan.weight, plan.per100, plan.longest_empty_m, plan.first_m, plan.last_m, plan.classes])
+				if int(ChunkLib.META[id].heat) == 0:
+					check("breather has a long quiet window: %s" % id, plan.longest_empty_m >= 30.0)
+					continue
 				check("threat plan ok: %s" % id, plan.count >= 2 and plan.first_m >= 6.0 and plan.last_m >= 4.0 and plan.longest_empty_m <= 26.0,
 					"longest empty %.0f m" % plan.longest_empty_m)
 			holder.queue_free()

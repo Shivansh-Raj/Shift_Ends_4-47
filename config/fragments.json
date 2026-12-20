@@ -1,0 +1,17 @@
+{
+  "_doc": "Memory fragments (doc 05 5.3). Ordered by story; each unlocks when its condition is met AND every earlier one is already unlocked, so the story reads in order even if you skip things. Images are placeholder cards in the MPR.",
+  "fragments": [
+    {"id": "f_001", "title": "THE CORRIDOR SMELLS OF SOAP", "voiced_by": "azrael", "unlock": {"event": "seated"},
+     "text": ["A long corridor. Linoleum. The smell of hospital soap.", "Someone is holding your hand. It is not you.", "That one is yours."], "shape": "corridor"},
+    {"id": "f_002", "title": "A WOMAN, HUMMING", "voiced_by": "malice", "unlock": {"distance": 600},
+     "text": ["A woman humming in another room.", "The tune is half a step flat. You know the tune.", "Collect the feelings!"], "shape": "wave"},
+    {"id": "f_003", "title": "THE CLOCK WITH THIRTEEN FOURS", "voiced_by": "azrael", "unlock": {"kills_total": 10},
+     "text": ["A kitchen clock. Every number on it is a four.", "It was always about to be four o'clock.", "Nobody fixed it. Nobody minded."], "shape": "clock"},
+    {"id": "f_004", "title": "THE UPSIDE-DOWN ROOM", "voiced_by": "malice", "unlock": {"rewrites_total": 1},
+     "text": ["Lying on the floor of a room, looking up.", "If you stared long enough, the ceiling was the floor.", "You changed the sky, Boss. Like you used to."], "shape": "flip"},
+    {"id": "f_005", "title": "A TICKET, NUMBER 47", "voiced_by": "azrael", "unlock": {"distance": 1000},
+     "text": ["A paper ticket in a coat pocket. Number 47.", "They called 46. Then they called 48.", "You are still waiting to be called."], "shape": "ticket"},
+    {"id": "f_006", "title": "SOMEONE KIND AT THE DOOR", "voiced_by": "azrael", "unlock": {"runs": 5},
+     "text": ["A man in a long coat at the door, holding a lamp.", "He was very polite. He said there was no hurry.", "There was a hurry."], "shape": "lamp"}
+  ]
+}

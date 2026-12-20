@@ -30,6 +30,7 @@ var _idle_t := 0.0
 var _queue: Array = []     # [{who,text,delay}]
 var _cooldown_trigger := {}
 var _vote_idx := 0
+var _run_voice := false   ## M5: in Run Mode the LineDirector speaks; the old trigger() banter stays for the Gym
 
 # ui
 var _bubbles := {}         # who -> Label
@@ -66,6 +67,10 @@ func _connect_player() -> void:
 	if player == null:
 		return
 	combat = player.combat
+	var lvl := get_tree().get_first_node_in_group("run_level") as RunLevel
+	if lvl and lvl.voice:
+		lvl.voice.say_cb = func(who: String, text: String) -> void: _show_line(who, text)
+		_run_voice = true
 	combat.hit_landed.connect(_on_hit)
 	combat.parried.connect(func() -> void: trigger("parry"))
 	player.dodged.connect(func() -> void: trigger("dodge"))
@@ -125,6 +130,8 @@ func _refresh_buffs() -> void:
 # ------------------------------------------------------------------ banter
 
 func trigger(key: String, force := false) -> bool:
+	if _run_voice:
+		return false
 	var lines: Array = data.get("lines", {}).get(key, [])
 	if lines.is_empty():
 		return false

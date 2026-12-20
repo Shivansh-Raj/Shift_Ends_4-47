@@ -183,7 +183,7 @@ func run() -> void:
 	var n0 := level.chunks.size()
 	player.teleport(Vector3(0, 0.05, -600), 0.0, 0.0)
 	await step(10)
-	check("chunks stream ahead and free behind", level.chunks.size() <= AHEAD() + 3 and level.next_z0 < -600.0 - 100.0, "n=%d next_z0=%.0f" % [level.chunks.size(), level.next_z0])
+	check("chunks stream ahead and free behind", level.chunks.size() <= AHEAD() + 3 and (level.next_z0 - player.global_position.z < -100.0 or (level.waiting_glyph != null and level.waiting_glyph.global_position.z < player.global_position.z)), "n=%d next_z0=%.0f (origin shifted %.0f)" % [level.chunks.size(), level.next_z0, level.origin_shift])
 
 	# ---- M1b: Reach glove + break
 	await fresh()

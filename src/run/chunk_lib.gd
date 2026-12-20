@@ -7,19 +7,35 @@ extends RefCounted
 const LEN := 48.0
 
 const IDS := ["vault_row", "shutter_row", "wallrun_pit", "double_gap", "ambush_lane", "wet_shutters",
-	"crawler_drop", "whistle_line", "bell_lane", "mattress_gap"]
+	"crawler_drop", "whistle_line", "bell_lane", "mattress_gap", "pew_maze", "coat_rail", "turnstiles", "quiet_hall"]
+
+## M4 Director metadata. heat 0 = breather (quiet window for dialogue, safe place to rebase the origin), 3 = hardest.
+## skill = the main thing the chunk asks of you (the Director never deals the same skill three times in a row).
+## variants = how many enemy/layout variants the chunk has (built via ChunkBuilder.variant).
+const META := {
+	"vault_row": {"heat": 1, "skill": "vault", "variants": 2}, "pew_maze": {"heat": 1, "skill": "weave", "variants": 2},
+	"coat_rail": {"heat": 1, "skill": "slide", "variants": 1}, "double_gap": {"heat": 1, "skill": "gap", "variants": 1},
+	"shutter_row": {"heat": 2, "skill": "slide", "variants": 2}, "wallrun_pit": {"heat": 2, "skill": "wallrun", "variants": 1},
+	"ambush_lane": {"heat": 2, "skill": "fight", "variants": 2}, "wet_shutters": {"heat": 2, "skill": "slide", "variants": 1},
+	"mattress_gap": {"heat": 2, "skill": "gap", "variants": 1}, "bell_lane": {"heat": 2, "skill": "fight", "variants": 1},
+	"crawler_drop": {"heat": 3, "skill": "fight", "variants": 2}, "whistle_line": {"heat": 3, "skill": "fight", "variants": 1},
+	"turnstiles": {"heat": 3, "skill": "vault", "variants": 1}, "quiet_hall": {"heat": 0, "skill": "rest", "variants": 1},
+	"rewrite_hall": {"heat": 1, "skill": "rewrite", "variants": 1}, "records_threshold": {"heat": 0, "skill": "rest", "variants": 1},
+}
 
 
 ## M3: chunks that also work upside down (built in a holder rolled 180 deg about the run axis). Crawlers, Whistle-Blowers,
 ## wet floors, bells and mattresses still assume a floor below them, so those chunks only appear the right way up.
-const FLIP_OK := ["vault_row", "shutter_row", "wallrun_pit", "double_gap", "ambush_lane"]
+const FLIP_OK := ["vault_row", "shutter_row", "wallrun_pit", "double_gap", "ambush_lane", "quiet_hall"]
 const GLYPH_IDS := ["rewrite_hall"]
 ## height of the walkable surface in a flipped chunk: the glyph chunk's LOW ceiling, so a flip is a 3 m fall, not a 7 m one
 const FLIP_F := 3.2
 
 
-static func build(id: String, parent: Node3D, mirror: float) -> ChunkBuilder:
+static func build(id: String, parent: Node3D, mirror: float, variant := 0) -> ChunkBuilder:
 	var c := ChunkBuilder.new(parent, LEN, mirror)
+	c.variant = variant
+	c.id = id
 	match id:
 		"vault_row": _vault_row(c)
 		"shutter_row": _shutter_row(c)
@@ -33,6 +49,11 @@ static func build(id: String, parent: Node3D, mirror: float) -> ChunkBuilder:
 		"mattress_gap": _mattress_gap(c)
 		"start": _start(c)
 		"rewrite_hall": _rewrite_hall(c)
+		"pew_maze": _pew_maze(c)
+		"coat_rail": _coat_rail(c)
+		"turnstiles": _turnstiles(c)
+		"quiet_hall": _quiet_hall(c)
+		"records_threshold": _records_threshold(c)
 	c.lights()
 	return c
 
@@ -69,6 +90,68 @@ static func _rewrite_hall(c: ChunkBuilder) -> void:
 	c.sign("REALITY IS BEING REVISED.\nPLEASE MIND THE CEILING.", Vector3(-5.9, 3.0, -10.0), 90.0, 0.016, Color(0.75, 1.0, 0.9))
 
 
+## M4. Half-width benches alternate sides: you WEAVE (no jump needed), or jump them if you hold the lane.
+static func _pew_maze(c: ChunkBuilder) -> void:
+	c.floor_seg(0.0, -LEN)
+	c.walls()
+	var zs := [-10.0, -18.0, -26.0, -34.0] if c.variant == 0 else [-10.0, -16.0, -22.0, -28.0, -34.0]
+	for i in zs.size():
+		var left := i % 2 == 0
+		c.bench(zs[i], -6.0 if left else 0.5, -0.5 if left else 6.0)
+		c.step(zs[i] + 2.5, 3.2 if left else -3.2, "none")
+	c.window(-40.0, 1.0)
+	c.sign("PLEASE DO NOT\nSTAND IN THE AISLE.", Vector3(-5.9, 3.0, -4.0), 90.0, 0.015)
+
+
+## M4. A coat rail at chest height across the hall, twice: slide under it.
+static func _coat_rail(c: ChunkBuilder) -> void:
+	c.floor_seg(0.0, -LEN)
+	c.walls()
+	for z in [-16.0, -32.0]:
+		c.box(Vector3(0, 1.55, z), Vector3(ChunkBuilder.HALF_W * 2.0, 0.7, 0.5), "hazard")        # bottom at 1.2 m: standing hits it, sliding passes
+		c.threat(z, "rail", 1.0)
+		c.step(z, 0.0, "slide")
+	c.bench(-42.0, 1.0, 6.0)
+	c.step(-42.0, -3.5, "jump")
+	c.sign("COATS MAY NOT BE LEFT\nUNATTENDED.", Vector3(5.9, 3.0, -8.0), -90.0, 0.015)
+
+
+## M4 (heat 3). Turnstiles: two low shutters with a bench between them and a Queue Jumper behind the last.
+static func _turnstiles(c: ChunkBuilder) -> void:
+	c.floor_seg(0.0, -LEN)
+	c.walls()
+	c.shutter(-12.0, false, 0.0)
+	c.bench(-22.0, -6.0, 6.0)
+	c.shutter(-32.0, false, 0.6)
+	c.step(-12.0, 0.0, "jump")
+	c.step(-22.0, 0.0, "jump")
+	c.step(-32.0, 0.0, "jump")
+	c.queue_jumper(-40.0, -5.5, 18.0)
+	c.sign("ONE AT A TIME.", Vector3(5.9, 3.2, -6.0), -90.0, 0.018, Color(1.0, 0.7, 0.4))
+
+
+## M4 breather: nothing to do but run. The Director uses it to breathe, the dialogue to talk, the engine to rebase.
+static func _quiet_hall(c: ChunkBuilder) -> void:
+	c.floor_seg(0.0, -LEN)
+	c.walls()
+	c.window(-14.0, 1.0)
+	c.window(-30.0, -1.0)
+	c.sign("YOU ARE DOING VERY WELL.\nPLEASE KEEP GOING.", Vector3(-5.9, 3.0, -22.0), 90.0, 0.016, Color(0.85, 0.95, 0.85))
+	c.quiet = [6.0, 44.0]
+
+
+## M4 zone threshold STUB: the end of the Waiting Room. Later zones attach here; for now it is a doorway and a sign.
+static func _records_threshold(c: ChunkBuilder) -> void:
+	c.floor_seg(0.0, -LEN)
+	c.walls()
+	for x in [-4.0, 4.0]:
+		c.box(Vector3(x, 3.5, -24.0), Vector3(4.0, 7.0, 0.6), "wall")
+	c.box(Vector3(0, 6.0, -24.0), Vector3(4.0, 2.0, 0.6), "wall")
+	c.sign("RECORDS DEPARTMENT\n(CLOSED FOR REFURBISHMENT)", Vector3(0, 5.2, -23.6), 0.0, 0.02, Color(1.0, 0.9, 0.6))
+	c.step(-24.0, 0.0, "none")
+	c.quiet = [6.0, 44.0]
+
+
 static func _start(c: ChunkBuilder) -> void:
 	c.length = 30.0
 	c.floor_seg(0.0, -30.0)
@@ -84,6 +167,8 @@ static func _vault_row(c: ChunkBuilder) -> void:
 	c.bench(-12.0, -6.0, 1.0)
 	c.bench(-24.0, -1.0, 6.0)
 	c.bench(-36.0, -6.0, 1.5)
+	if c.variant == 1:
+		c.queue_jumper(-30.0, 5.5, 20.0)      # enemy variant: someone is waiting behind the last row
 	c.step(-12.0, 3.5, "jump")
 	c.step(-24.0, -3.5, "jump")
 	c.step(-36.0, 3.5, "jump")
@@ -96,7 +181,7 @@ static func _shutter_row(c: ChunkBuilder) -> void:
 	c.walls()
 	c.shutter(-12.0, true, 0.0)
 	c.shutter(-25.0, false, 0.5)
-	c.shutter(-38.0, true, 1.0)
+	c.shutter(-38.0, true, 1.0 if c.variant == 0 else 0.3)     # variant: the last one is out of phase
 	c.step(-12.0, 0.0, "slide")
 	c.step(-25.0, 0.0, "jump")
 	c.step(-38.0, 0.0, "slide")
@@ -137,6 +222,8 @@ static func _ambush_lane(c: ChunkBuilder) -> void:
 	c.box(Vector3(3.6, 0.5, -30.0), Vector3(2.8, 1.0, 12.0), "concrete")
 	c.queue_jumper(-14.0, -5.5, 20.0)
 	c.queue_jumper(-30.0, 5.5, 20.0)
+	if c.variant == 1:
+		c.queue_jumper(-22.0, 5.5, 22.0)      # enemy variant: three in the queue
 	c.bench(-42.0, -6.0, 1.0)
 	c.step(-42.0, 3.5, "jump")
 	c.step(-14.0, 0.0, "none")
@@ -162,6 +249,8 @@ static func _crawler_drop(c: ChunkBuilder) -> void:
 	c.window(-20.0, 1.0)
 	c.crawler(-14.0, 0.0)
 	c.crawler(-27.0, 2.5)
+	if c.variant == 1:
+		c.crawler(-33.0, -2.5)
 	c.bench(-40.0, -6.0, 1.0)
 	c.step(-40.0, 3.5, "jump")
 	c.sign("MIND THE CEILING.\nSTAFF ONLY ABOVE THIS POINT.", Vector3(-5.9, 3.2, -8.0), 90.0, 0.014)

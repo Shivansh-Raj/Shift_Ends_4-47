@@ -1,0 +1,73 @@
+class_name CounterView
+extends Control
+## THE COUNTER (M6, minimal): Mr. Dunmore's desk between runs. View the fragments you have; look at the Permits you
+## cannot buy yet (the shop is a shell until Phase 2). Opened with C on the Seated screen; C / Esc / Space closes it.
+
+const PERMITS := [
+	["MANTLE", "Grab ledges.", 120], ["SLIDE-KICK", "Kick through a low enemy.", 150], ["COYOTE VAULT", "A late jump still counts.", 90],
+	["AZRAEL'S BARRIER", "Absorbs one hit.", 200], ["MALICE'S ABSORB", "A parry refunds a dash.", 200], ["APPEAL (LONG)", "More reach, slower swings.", 180]]
+
+var _body: Label
+var _list: Label
+var _pick := 0
+
+
+func _ready() -> void:
+	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var bg := ColorRect.new()
+	bg.color = Color(0.05, 0.045, 0.04, 0.94)
+	bg.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	bg.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(bg)
+	_body = _mk(Vector2(80, 60), 22, Color(0.95, 0.88, 0.7))
+	_list = _mk(Vector2(80, 300), 18, Color(0.85, 0.85, 0.8))
+	visible = false
+
+
+func _mk(pos: Vector2, size: int, col: Color) -> Label:
+	var l := Label.new()
+	l.position = pos
+	l.add_theme_font_size_override("font_size", size)
+	l.add_theme_color_override("font_color", col)
+	l.autowrap_mode = TextServer.AUTOWRAP_WORD
+	l.size = Vector2(1100, 600)
+	add_child(l)
+	return l
+
+
+func open() -> void:
+	visible = true
+	_pick = 0
+	refresh()
+
+
+func refresh() -> void:
+	Progress.ensure()
+	var have: Array = Progress.data.fragments
+	_body.text = "THE COUNTER.\nMR. DUNMORE (stamp-rack, short sleeves, one straight eyebrow): \"Form 7-B. Please do not read it. Thank you.\"\n\nSTUBS: %d      BEST: %d m      RUNS: %d" % [int(Progress.data.stubs), int(Progress.data.best.distance), Progress.count("runs")]
+	var t := "MEMORY FRAGMENTS (Up/Down to read)\n"
+	var frs := Meta.load_fragments()
+	for i in frs.size():
+		var fr: Dictionary = frs[i]
+		var got := have.has(fr.id)
+		t += "%s %d. %s\n" % [">" if i == _pick else " ", i + 1, fr.title if got else "? ? ?"]
+	if _pick < frs.size() and have.has(frs[_pick].id):
+		t += "\n    " + "\n    ".join(frs[_pick].text) + "\n    (%s)\n" % String(frs[_pick].voiced_by).to_upper()
+	t += "\nPERMITS  (not yet issued: Phase 2)\n"
+	for p in PERMITS:
+		t += "   %-18s %-30s %4d stubs   %s\n" % [p[0], p[1], p[2], "AFFORDABLE" if int(Progress.data.stubs) >= p[2] else ""]
+	t += "\n[C] / [ESC] back to your seat"
+	_list.text = t
+
+
+func _unhandled_input(e: InputEvent) -> void:
+	if not visible or not (e is InputEventKey) or not e.pressed:
+		return
+	match (e as InputEventKey).keycode:
+		KEY_UP: _pick = maxi(0, _pick - 1)
+		KEY_DOWN: _pick = mini(Meta.load_fragments().size() - 1, _pick + 1)
+		KEY_C, KEY_ESCAPE:
+			visible = false
+	refresh()
+	get_viewport().set_input_as_handled()

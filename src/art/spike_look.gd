@@ -96,6 +96,7 @@ func setup(l: RunLevel) -> void:
 	sp.light_color = Color(1.0, 0.78, 0.44)
 	sp.spot_range = 60.0
 	_guard()
+	level.rebased.connect(_on_rebased)
 	arm = ReachArm.new()
 	arm.pursuer = level.pursuer
 	arm.cam = level.player.camera
@@ -194,6 +195,13 @@ func prewarm() -> void:
 func _frames(n: int) -> void:
 	for i in n:
 		await get_tree().process_frame
+
+
+## M4 origin rebase: the lamps follow the world
+func _on_rebased(dz: float) -> void:
+	for i in _lamp_z.size():
+		_lamp_z[i] += dz
+		_lamp_p[i].z += dz
 
 
 func _make_motes() -> void:
