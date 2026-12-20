@@ -178,13 +178,14 @@ func _traverse_test() -> void:
 	var n := 0
 	var stalled := false
 	var flipped_at_end := false
-	while player.global_position.z > end_z and n < 120 * 200:
+	var true_z := func() -> float: return player.global_position.z - level.origin_shift     # M4 rebases the origin
+	while true_z.call() > end_z and n < 120 * 200:
 		await get_tree().physics_frame
 		n += 1
 		if level.seated:
 			break
 		# the last glyph is skipped on purpose
-		if glyph_policy == "strike" and level.chunks.size() > 0 and player.global_position.z < -(30.0 + ChunkLib.LEN * (seq.size() - 3)):
+		if glyph_policy == "strike" and level.chunks.size() > 0 and true_z.call() < -(30.0 + ChunkLib.LEN * (seq.size() - 3)):
 			glyph_policy = "skip"
 		bot()
 		if _stall_t > 6.0:
@@ -192,7 +193,7 @@ func _traverse_test() -> void:
 			break
 	var flipped_chunks := level.chunks.filter(func(c: Dictionary) -> bool: return c.flip).size()
 	check("bot traverses the glyph chunk + all %d flippable chunks x 2 mirrors upside down, and back" % ChunkLib.FLIP_OK.size(),
-		not stalled and not level.seated and player.global_position.z <= end_z, "z=%.0f stalled=%s seated=%s t=%.0fs" % [player.global_position.z, stalled, level.seated, n / 120.0])
+		not stalled and not level.seated and true_z.call() <= end_z, "z=%.0f stalled=%s seated=%s t=%.0fs" % [true_z.call(), stalled, level.seated, n / 120.0])
 	check("two rewrites happened (down->up, up->down), the skipped glyph changed nothing", flips_box[0] == 2 and not level.dial.flipped, "flips %d flipped %s" % [flips_box[0], level.dial.flipped])
 	check("no falls while traversing", fall_count == f0, "falls %d" % (fall_count - f0))
-	print("TRAVERSE  %.0f m in %.0f s (avg %.1f m/s), %d rewrites" % [-player.global_position.z, n / 120.0, -player.global_position.z / maxf(n / 120.0, 0.1), flips_box[0]])
+	print("TRAVERSE  %.0f m in %.0f s (avg %.1f m/s), %d rewrites" % [-true_z.call(), n / 120.0, -true_z.call() / maxf(n / 120.0, 0.1), flips_box[0]])

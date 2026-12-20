@@ -95,3 +95,7 @@ func take_hit(info: DamageInfo) -> bool:
 			p.change(Pursuer.D_WHISTLE_KILL, "whistle_kill")
 		stopped.emit()
 	return killed
+
+
+func inhaling() -> bool:
+	return w == W.INHALE

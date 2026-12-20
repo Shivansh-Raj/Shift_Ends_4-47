@@ -7,7 +7,7 @@ extends Node3D
 signal run_started
 signal run_ended(summary: Dictionary)
 
-const AHEAD_CHUNKS := 4
+const AHEAD_CHUNKS := 5
 const KEEP_BEHIND := 70.0
 const START_LEN := 30.0
 const KILL_BOOST := 2.5
@@ -18,11 +18,27 @@ var pursuer: Pursuer
 var usher: UsherFx
 var telemetry: RunTelemetry
 var dial: DialSystem
+var voice: LineDirector         ## M5: run dialogue
+var music: RunMusic             ## M5: procedural muzak that goes wrong as he closes in
+var score: RunScore             ## M6: chains, kills, near-misses, highlights -> Stubs
+var last_meta := {}             ## M6: what the last run credited (stubs, pb, fragment)
 ## M3 Director state: how the NEXT chunk will be built, and the glyph we are waiting on (streaming pauses past it)
 var planned_flip := false
 var waiting_glyph: RuleGlyph = null
 var _since_glyph := 0
 var _glyph_every := 6
+## M4 DIRECTOR
+signal rebased(dz: float)
+const REBASE_AT := 600.0          ## when the player is this far from the origin, shift the world back (during a breather)
+const THRESHOLD_AT := 2400.0      ## zone threshold stub: the end of the Waiting Room
+var run_seed := 0
+var origin_shift := 0.0           ## metres the world has been shifted back so far (true distance = -z + origin_shift)
+var history: Array[Dictionary] = []   ## every chunk dealt: {id, heat, skill, variant, flip}
+var violations: Array[String] = []    ## Director rule breaches (should stay empty)
+var nudge_skill := ""             ## the skill you last failed at (fall/slam): dealt again soon, gently
+var _threshold_done := false
+var rebases := 0
+var _forced_variant := 0
 var chunks: Array[Dictionary] = []     # {id, mirror, z0, len, node, builder}
 var next_z0 := 0.0
 var _last_id := ""
@@ -70,6 +86,19 @@ func _ready() -> void:
 	pursuer.name = "Pursuer"
 	add_child(pursuer)
 	pursuer.seated.connect(_on_seated)
+	pursuer.gap_changed.connect(func(_d: float, r: String) -> void:
+		if r == "chain" or r == "near_miss":
+			voice.event(r)
+		if r == "near_miss":
+			score.style("near_miss")
+			if player.horizontal_speed() > 18.0:
+				score.highlight("a shutter missed you at %.0f m/s" % player.horizontal_speed(), 2.2)
+		elif r == "chain":
+			score.style("move"))
+	pursuer.reach_broken.connect(func() -> void:
+		voice.event("barely_escaped")
+		score.style("reach_break")
+		score.highlight("broke his grip with %.1f s to spare" % pursuer.gap, 3.5))
 	usher = UsherFx.new()
 	usher.name = "UsherFx"
 	add_child(usher)
@@ -78,6 +107,23 @@ func _ready() -> void:
 	dial.name = "Dial"
 	dial.level = self
 	add_child(dial)
+	voice = LineDirector.new()
+	voice.name = "Voice"
+	voice.level = self
+	add_child(voice)
+	music = RunMusic.new()
+	music.name = "Music"
+	music.level = self
+	music.voice = voice
+	add_child(music)
+	dial.rewritten.connect(func(_f: bool) -> void:
+		voice.on_rewrite()
+		score.style("rewrite")
+		score.highlight("rewrote reality at %d m" % int(-player.global_position.z + origin_shift), 2.5))
+	score = RunScore.new()
+	score.name = "Score"
+	score.level = self
+	add_child(score)
 	telemetry = RunTelemetry.new()
 	telemetry.name = "Telemetry"
 	add_child(telemetry)
@@ -164,15 +210,29 @@ func _prewarm_chunks() -> void:
 
 func _hook_juice_events() -> void:
 	var c := player.combat
-	c.hit_landed.connect(func(_k: String, _w: bool, killed: bool) -> void:
+	c.hit_landed.connect(func(k: String, _w: bool, killed: bool) -> void:
 		telemetry.juice("kill" if killed else "hit")
+		if k in ["melee", "heavy"]:
+			voice.run_ctx["sword_used"] = true
+		if killed:
+			voice.on_kill(k)
+			score.style("kill")
+			if k == "detonate":
+				score.highlight("a detonation that took several with it", 3.0)
+		elif k == "detonate":
+			voice.event("detonate")
 		if killed:
 			# KILLS ARE FUEL: every kill adds speed (and fills the gap a little via the Pursuer)
 			player.boost_speed(KILL_BOOST, 24.0)
 			Juice.shake(0.12))
-	c.parried.connect(func() -> void: telemetry.juice("parry"))
+	c.parried.connect(func() -> void:
+		telemetry.juice("parry")
+		score.style("parry")
+		voice.event("parry"))
 	c.detonated.connect(func(_n: int, _k: int) -> void: telemetry.juice("detonate"))
-	player.damaged.connect(func(_a: float) -> void: telemetry.juice("hurt"))
+	player.damaged.connect(func(_a: float) -> void:
+		telemetry.juice("hurt")
+		voice.on_hurt())
 	player.dodged.connect(func() -> void: telemetry.juice("dodge"))
 	player.dashed.connect(func() -> void: telemetry.juice("dash"))
 	player.landed.connect(func(i: float) -> void:
@@ -190,7 +250,17 @@ func juice_event(kind: String) -> void:
 
 # ------------------------------------------------------------------ run lifecycle
 
-func start_run() -> void:
+func start_run(seed := -1) -> void:
+	run_seed = seed if seed >= 0 else randi()
+	_rng.seed = run_seed
+	seed(run_seed)                        # the global RNG too (enemies, effects), so a seed replays a run exactly
+	if origin_shift != 0.0:
+		_unshift()
+	history.clear()
+	violations.clear()
+	nudge_skill = ""
+	_threshold_done = false
+	rebases = 0
 	seated = false
 	_chair.visible = false
 	_house = 1.0
@@ -224,6 +294,9 @@ func start_run() -> void:
 	while waiting_glyph == null and next_z0 > -(AHEAD_CHUNKS * ChunkLib.LEN + START_LEN):
 		_add_next()
 	run_count += 1
+	voice.begin_run()
+	score.begin()
+	music.start()
 	run_started.emit()
 
 
@@ -248,6 +321,7 @@ func _floor_under(p: Vector3) -> Vector3:
 
 
 func _on_seated() -> void:
+	var dist := -player.global_position.z + origin_shift
 	seated = true
 	seated_at_ms = Time.get_ticks_msec()
 	Juice.play("seated", -2.0)
@@ -261,8 +335,27 @@ func _on_seated() -> void:
 	usher.seated_mode = true
 	_house_target = 0.08
 	player.set_physics_process(false)
+	var hazard := _hazard_of(pursuer.last_reason)
 	var rec := end_run("seated")
+	var run := score.summary(dist, telemetry.t)
+	run["run_no"] = Progress.count("runs")
+	last_meta = Meta.close_run(run)
+	voice.on_seated(dist, hazard, last_meta.pb)
+	last_meta["quip"] = voice.quip({"distance": dist, "hazard": hazard})
+	last_meta["run"] = run
+	rec.merge({"stubs": last_meta.stubs, "pb": last_meta.pb, "best_chain": run.best_chain, "kills": run.kills, "fragment": last_meta.fragment.get("id", "")})
 	run_ended.emit(rec)
+
+
+## what got you, for the companions' memory ("That shutter again.")
+func _hazard_of(reason: String) -> String:
+	match reason:
+		"slam_high", "slam_low": return "shutter"
+		"fall": return "pit"
+		"whistle": return "whistle"
+		"hit": return "queue jumper"
+		"passive", "": return ""
+	return reason
 
 
 func _ledge_target(from: Vector3) -> Vector3:
@@ -285,9 +378,11 @@ func _on_fell() -> void:
 	# caught by the ledge beyond the pit: costs Gap, keeps the run alive
 	player.catch_at(_ledge_target(player.global_position), Vector3(0, 0, -12.0))
 	pursuer.change(Pursuer.D_FALL, "fall")
+	nudge_skill = ChunkLib.META.get(current_chunk().get("id", ""), {}).get("skill", "")
 	Juice.shake(0.5)
 	Juice.flash(Color(1.0, 0.3, 0.2), 0.3)
 	telemetry.juice("fall")
+	voice.event("fall")
 
 
 # ------------------------------------------------------------------ chunks / director (minimal in M1a)
@@ -321,17 +416,59 @@ func _pick() -> Array:
 	if dev_chunk != "":
 		_seq_i += 1
 		return [dev_chunk, 1.0 if _rng.randf() < 0.5 else -1.0]
-	var ids := ChunkLib.IDS.duplicate() if not planned_flip else ChunkLib.FLIP_OK.duplicate()
-	if _seq_i == 0:
-		ids = ["vault_row", "shutter_row"]          # an easy opener
-	ids.erase(_last_id)
-	var id: String = ids[_rng.randi() % ids.size()]
+	var id := _director_pick()
 	_seq_i += 1
 	return [id, 1.0 if _rng.randf() < 0.5 else -1.0]
 
 
+## HEAT CURVE: waves of rising heat with a breather after each wave; waves get hotter as the run goes on.
+##   wave n: [1, 2, 2+, 3] (capped by how far in you are), then a heat-0 breather.
+func target_heat() -> int:
+	var i := history.size()
+	var pos := i % 5
+	if pos == 4:
+		return 0
+	var wave := clampi(i / 5, 0, 2)                   # first wave gentle, second normal, later ones hot
+	return [[1, 1, 2, 2], [1, 2, 2, 3], [1, 2, 3, 3]][wave][pos]
+
+
+func _director_pick() -> String:
+	if _seq_i == 0:
+		return ["vault_row", "pew_maze"][_rng.randi() % 2]      # an easy opener
+	var dist := -player.global_position.z + origin_shift
+	if not _threshold_done and dist > THRESHOLD_AT - AHEAD_CHUNKS * ChunkLib.LEN:
+		_threshold_done = true
+		return "records_threshold"
+	var pool: Array = ChunkLib.FLIP_OK.duplicate() if planned_flip else ChunkLib.IDS.duplicate()
+	var want := target_heat()
+	var last2: Array = history.slice(-2).map(func(h: Dictionary) -> String: return h.skill)
+	var best := ""
+	var best_score := -1e9
+	for id: String in pool:
+		var m: Dictionary = ChunkLib.META[id]
+		var score := -absf(float(m.heat) - want) * 2.2 + _rng.randf() * 2.4
+		if id == _last_id:
+			score -= 10.0                                     # never the same chunk twice in a row
+		if last2.size() == 2 and last2[0] == m.skill and last2[1] == m.skill:
+			score -= 100.0                                    # NO SKILL TRIPLE
+		if nudge_skill != "" and m.skill == nudge_skill and m.heat <= 1:
+			score += 2.5                                      # SKILL NUDGE: another, gentler go at what just beat you
+		if want == 0 and m.heat == 0:
+			score += 5.0
+		for h in history.slice(-6):
+			if h.id == id:
+				score -= 1.2                                  # repetition fatigue
+		if score > best_score:
+			best_score = score
+			best = id
+	if nudge_skill != "" and ChunkLib.META[best].skill == nudge_skill:
+		nudge_skill = ""
+	return best
+
+
 func _add_next() -> void:
 	var p := _pick()
+	_forced_variant = int(p[3]) if p.size() > 3 else 0
 	if p.size() > 2:
 		planned_flip = p[2]                       # tests / validator: build this one for an explicit state
 	if planned_flip and not (p[0] in ChunkLib.FLIP_OK or p[0] in ChunkLib.GLYPH_IDS):
@@ -346,7 +483,9 @@ func _add_chunk(id: String, mirror: float) -> void:
 	holder.transform = Transform3D(Basis(Vector3(0, 0, 1), PI) if flip else Basis.IDENTITY, Vector3(0, ChunkLib.FLIP_F if flip else 0.0, next_z0))
 	add_child(holder)
 	var t0 := Time.get_ticks_usec()
-	var b := ChunkLib.build(id, holder, mirror)
+	var meta: Dictionary = ChunkLib.META.get(id, {"heat": 0, "skill": "rest", "variants": 1})
+	var variant := _rng.randi() % int(meta.variants) if history.size() >= 5 and _forced.is_empty() else _forced_variant      # enemy variants only after the first wave (tests: explicit)
+	var b := ChunkLib.build(id, holder, mirror, variant)
 	var t1 := Time.get_ticks_usec()
 	var len := b.length
 	for th in b.threats:
@@ -361,6 +500,7 @@ func _add_chunk(id: String, mirror: float) -> void:
 	for sh in holder.find_children("*", "Shutter", true, false):
 		sh.slammed.connect(func(high: bool, feet: float, spd: float) -> void:
 			pursuer.change(Pursuer.D_SLAM, "slam_high" if high else "slam_low")
+			nudge_skill = "slide" if high else "vault"
 			if OS.get_environment("BOT_TRACE") != "":
 				print("   SLAM high=%s feet=%.2f speed=%.1f state=%d" % [high, feet, spd, player.state])
 			Juice.shake(0.45)
@@ -375,6 +515,11 @@ func _add_chunk(id: String, mirror: float) -> void:
 		waiting_glyph = b.glyph
 		b.glyph.next_color = Color("7affd9") if not flip else Color(1.0, 0.92, 0.65)
 		b.glyph.struck.connect(func(_g: RuleGlyph) -> void: dial.rewrite("glyph"))
+	if id != "start":
+		var prev: Array = history.slice(-2).map(func(h: Dictionary) -> String: return h.skill)
+		if prev.size() == 2 and prev[0] == meta.skill and prev[1] == meta.skill and _forced.is_empty() and meta.skill != "rest":
+			violations.append("skill triple %s at chunk %d" % [meta.skill, history.size()])
+		history.append({"id": id, "heat": meta.heat, "skill": meta.skill, "variant": variant, "flip": flip, "z0": next_z0 - origin_shift})
 	chunks.append({"id": id, "mirror": mirror, "z0": next_z0, "len": len, "node": holder, "builder": b, "flip": flip})
 	_last_id = id
 	next_z0 -= len
@@ -402,9 +547,47 @@ func _physics_process(_dt: float) -> void:
 			waiting_glyph = null
 	while waiting_glyph == null and next_z0 > pz - AHEAD_CHUNKS * ChunkLib.LEN:
 		_add_next()
+	if pz < -REBASE_AT and _can_rebase():
+		_rebase()
+		pz = player.global_position.z
 	while chunks.size() > 2 and chunks[0].z0 - chunks[0].len > pz + KEEP_BEHIND:
 		var ch: Dictionary = chunks.pop_front()
 		(ch.node as Node).queue_free()
+
+
+## ORIGIN REBASE (doc 10 #9): a root translate, done only in a quiet moment: you are in a breather (or low-heat chunk), on the
+## ground, and nothing nearby is awake. Every node under the level moves +dz; z bookkeeping moves with it.
+func _can_rebase() -> bool:
+	var ch := current_chunk()
+	if ch.is_empty() or int(ChunkLib.META.get(ch.id, {"heat": 3}).heat) > 1 or not player.is_on_floor() or player._blend_t >= 0.0:
+		return false
+	for e in get_tree().get_nodes_in_group("enemy"):
+		if e is Rusher and not e.dormant and absf((e as Node3D).global_position.z - player.global_position.z) < 60.0:
+			return false
+	return true
+
+
+func _rebase() -> void:
+	var dz := -player.global_position.z
+	_shift(dz)
+	origin_shift += dz
+	rebases += 1
+	rebased.emit(dz)
+
+
+func _unshift() -> void:
+	_shift(-origin_shift)
+	origin_shift = 0.0
+
+
+func _shift(dz: float) -> void:
+	for c in get_children():
+		if c is Node3D and not (c is DirectionalLight3D) and not (c is WorldEnvironment):
+			(c as Node3D).global_position.z += dz
+	for ch in chunks:
+		ch.z0 += dz
+	next_z0 += dz
+	telemetry.shift(dz)
 
 
 func current_chunk() -> Dictionary:

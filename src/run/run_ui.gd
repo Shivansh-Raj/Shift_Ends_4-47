@@ -10,6 +10,10 @@ var _dev: Label
 var _banner: Label
 var _glove: ReachGlove
 var _was_reaching := false
+var _score: Label       ## M6: Stubs, best chain, personal best
+var _frag: Label        ## M6: the memory fragment you just earned
+var counter: CounterView
+var _report_note := ""
 var _seated: Control
 var _stats: Label
 var _prompt: Label
@@ -51,6 +55,16 @@ func _ready() -> void:
 	_head = _mk(_seated, 30, Color(1.0, 0.88, 0.6))
 	_stats = _mk(_seated, 20, Color(0.9, 0.9, 0.85))
 	_prompt = _mk(_seated, 26, Color(1.0, 0.95, 0.8))
+	_score = _mk(_seated, 22, Color(1.0, 0.85, 0.45))
+	_score.set_anchors_and_offsets_preset(Control.PRESET_CENTER)
+	_score.offset_left = -440; _score.offset_right = 440; _score.offset_top = 30; _score.offset_bottom = 110
+	_score.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_frag = _mk(_seated, 18, Color(0.85, 0.92, 1.0))
+	_frag.set_anchors_and_offsets_preset(Control.PRESET_CENTER_TOP)
+	_frag.offset_left = -420; _frag.offset_right = 420; _frag.offset_top = 40; _frag.offset_bottom = 170
+	_frag.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	counter = CounterView.new()
+	root.add_child(counter)
 	var y := [-170.0, -20.0, 120.0]
 	for i in 3:
 		var l: Label = [_head, _stats, _prompt][i]
@@ -87,7 +101,14 @@ func _on_ended(rec: Dictionary) -> void:
 	_head.text = "YOUR SEAT, PLEASE.\nTHE SHOW WILL BEGIN SHORTLY."
 	_stats.text = "%d m    %.0f s    avg %.1f m/s    peak %.1f m/s" % [
 		rec.get("distance_m", 0), rec.get("time_s", 0), rec.get("avg_speed", 0), rec.get("peak_speed", 0)]
-	_prompt.text = "AGAIN?   [SPACE]"
+	_prompt.text = "AGAIN?   [SPACE]          THE COUNTER  [C]          INCIDENT REPORT  [I]"
+	var m: Dictionary = level.last_meta
+	var r: Dictionary = m.get("run", {})
+	_score.text = "+%d STUBS   (total %d)     BEST CHAIN x%d     KILLS %d     NEAR-MISSES %d%s" % [m.get("stubs", 0), m.get("total_stubs", 0), r.get("best_chain", 0), r.get("kills", 0), r.get("near_misses", 0), "\nPERSONAL BEST" if m.get("pb", false) else ""]
+	var fr: Dictionary = m.get("fragment", {})
+	_frag.text = "" if fr.is_empty() else "MEMORY FRAGMENT: %s\n%s\n(%s)" % [fr.title, "\n".join(fr.text), String(fr.voiced_by).to_upper()]
+	_score.modulate.a = 0.0
+	_frag.modulate.a = 0.0
 	_head.modulate.a = 0.0
 	_stats.modulate.a = 0.0
 	_prompt.modulate.a = 0.0
@@ -120,6 +141,15 @@ func _input(event: InputEvent) -> void:
 		Game.assist_speed = ASSIST_STEPS[(i + 1) % ASSIST_STEPS.size()]
 
 
+func _write_report() -> void:
+	var m: Dictionary = level.last_meta
+	var run: Dictionary = m.get("run", {}).duplicate()
+	run["pb"] = m.get("pb", false)
+	var card := IncidentReport.compose(run, m.get("quip", []))
+	var path: String = await IncidentReport.render(self, card)
+	_prompt.text = "INCIDENT REPORT SAVED:  %s" % path
+
+
 func _on_reach_broken() -> void:
 	_glove.knock = 1.0
 	Juice.play("reach_break", -4.0)
@@ -128,6 +158,17 @@ func _on_reach_broken() -> void:
 
 
 func _unhandled_input(event: InputEvent) -> void:
+	if level.seated and counter.visible:
+		return
+	if level.seated and _seated_t > 0.4 and event is InputEventKey and event.pressed and not event.echo:
+		if (event as InputEventKey).keycode == KEY_C:
+			counter.open()
+			get_viewport().set_input_as_handled()
+			return
+		if (event as InputEventKey).keycode == KEY_I:
+			_write_report()
+			get_viewport().set_input_as_handled()
+			return
 	if level.seated and _seated_t > 0.4:
 		var go: bool = event.is_action_pressed("restart_run") or event.is_action_pressed("jump") \
 			or (event is InputEventMouseButton and event.pressed)
@@ -159,6 +200,8 @@ func _process(dt: float) -> void:
 		_head.modulate.a = clampf((_seated_t - 0.5) * 2.0, 0.0, 1.0)
 		_stats.modulate.a = clampf((_seated_t - 0.9) * 2.0, 0.0, 1.0)
 		_prompt.modulate.a = clampf((_seated_t - 1.3) * 2.0, 0.0, 1.0) * (0.75 + 0.25 * sin(_seated_t * 5.0))
+		_score.modulate.a = clampf((_seated_t - 1.0) * 2.0, 0.0, 1.0)
+		_frag.modulate.a = clampf((_seated_t - 1.6) * 1.5, 0.0, 1.0)
 	elif Input.is_action_just_pressed("restart_run") and Game.dev and false:
 		pass
 	_comfort_t -= dt

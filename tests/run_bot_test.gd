@@ -80,6 +80,8 @@ func bot() -> void:
 		var key := int(round(float(st.z) * 10.0))
 		if d < 16.0:
 			tx = st.x
+		if OS.get_environment("BOT_STEP") != "" and tick % 30 == 0:
+			print("   step d=%.1f act=%s x=%.1f tx=%.1f px=%.2f pz=%.1f" % [d, st.act, st.x, tx, px, pz])
 		match st.act:
 			"jump":
 				if d <= v * 0.2 + 0.8 and not _done.has(key):
@@ -148,6 +150,11 @@ func bot() -> void:
 	cur -= player.up * cur.dot(player.up)
 	if cur.length() > 0.1 and player._blend_t < 0.0:
 		player.rotate(player.up, cur.normalized().signed_angle_to(want, player.up) * 0.2)
+	# blocked on the ground for a second (a jump that did not take): try again, as a player would
+	if _stall_t > 1.0 and player.is_on_floor() and tick % 60 == 0:
+		if OS.get_environment("BOT_TRACE") != "" or OS.get_environment("SOAK") != "":
+			print("   RETRY-JUMP at z=%.1f x=%.1f flip=%s chunk=%s blend=%.2f" % [pz, px, level.current_chunk().get("flip", false), level.current_chunk().get("id", "?"), player._blend_t])
+		tap("jump")
 	# stall detection
 	if absf(pz - _last_z) > 0.5:
 		_stall_t = 0.0
@@ -205,7 +212,7 @@ func run_for(seconds: float, until_z := -1e9) -> Dictionary:
 		if _stall_t > 6.0:
 			stalled = true
 			break
-		if player.global_position.z < until_z:
+		if player.global_position.z - level.origin_shift < until_z:
 			break
 	return {"stalled": stalled, "falls": fall_count - falls0, "seated": seated_events, "z": player.global_position.z, "t": level.telemetry.t}
 
@@ -231,8 +238,11 @@ func run() -> void:
 	level.start_run()
 	await step(10)
 	_done.clear()
-	var r := await run_for(150.0, -(30.0 + ChunkLib.LEN * seq.size() - 8.0))
-	check("bot traverses every chunk x 2 mirrors (no soft-lock)", not r.stalled and player.global_position.z < -(30.0 + ChunkLib.LEN * seq.size() - 10.0), "z=%.0f stalled=%s falls=%d seated=%d t=%.0fs" % [r.z, r.stalled, r.falls, r.seated, r.t])
+	level.pursuer.dev_pin = 9.0          # coverage is about traversability, not the Gap (the chunk list is long since M4)
+	var r := await run_for(200.0, -(30.0 + ChunkLib.LEN * seq.size() - 8.0))
+	level.pursuer.dev_pin = 0.0
+	var tz: float = player.global_position.z - level.origin_shift
+	check("bot traverses every chunk x 2 mirrors (no soft-lock)", not r.stalled and tz < -(30.0 + ChunkLib.LEN * seq.size() - 10.0), "z=%.0f stalled=%s falls=%d seated=%d t=%.0fs" % [tz, r.stalled, r.falls, r.seated, r.t])
 	var cov := level.telemetry.finish("coverage")
 	print("COVERAGE  avg %.1f m/s  peak %.1f m/s  over %.0f m  (falls %d, seated %d)" % [cov.get("avg_speed", 0), cov.get("peak_speed", 0), cov.get("distance_m", 0), r.falls, r.seated])
 	check("bot reaches Cruise (>= 12 m/s average) with no assist", cov.get("avg_speed", 0) >= 12.0, "%.1f" % cov.get("avg_speed", 0))

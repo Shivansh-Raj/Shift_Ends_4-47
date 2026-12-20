@@ -15,6 +15,10 @@ var threats: Array[Dictionary] = []   # {z, kind, w}
 var route: Array[Dictionary] = []     # {z, x, act}   (local z, already mirrored x)
 var pits: Array[Vector2] = []         # [z_start, z_end] (z_start > z_end)
 var enemies: Array[Node] = []
+var variant := 0                ## M4: enemy/layout variant chosen by the Director
+var id := ""
+var quiet: Array = []            ## M4: [from_m, to_m] stretch reserved for dialogue (breathers)
+var floors: Array[Vector2] = []  ## M4: [z0, z1] floor segments (validator)
 var glyph: RuleGlyph            ## M3: the glyph chunk's glyph
 
 
@@ -35,6 +39,7 @@ func box(center: Vector3, size: Vector3, kind: String, wallrun := false, collide
 
 
 func floor_seg(z0: float, z1: float, kind := "carpet") -> void:
+	floors.append(Vector2(z0, z1))
 	box(Vector3(0, -0.5, (z0 + z1) * 0.5), Vector3(HALF_W * 2.0, 1.0, absf(z1 - z0)), kind)
 
 

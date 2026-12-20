@@ -45,6 +45,12 @@ func register_threat(world_z: float, kind: String, w: float) -> void:
 	threats.append({"z": world_z, "kind": kind, "w": w, "seen": false})
 
 
+func shift(dz: float) -> void:
+	for th in threats:
+		th.z += dz
+	_last_z += dz
+
+
 func juice(_what := "") -> void:
 	if running:
 		_w_juice += 1
