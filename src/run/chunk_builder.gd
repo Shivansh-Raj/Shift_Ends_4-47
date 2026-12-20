@@ -15,6 +15,7 @@ var threats: Array[Dictionary] = []   # {z, kind, w}
 var route: Array[Dictionary] = []     # {z, x, act}   (local z, already mirrored x)
 var pits: Array[Vector2] = []         # [z_start, z_end] (z_start > z_end)
 var enemies: Array[Node] = []
+var glyph: RuleGlyph            ## M3: the glyph chunk's glyph
 
 
 func _init(parent: Node3D, len: float, mir: float) -> void:
@@ -48,7 +49,7 @@ func pit(z0: float, z1: float) -> void:
 	box(Vector3(0, -0.5, z1 + 0.03), Vector3(HALF_W * 2.0, 1.0, 0.04), "light", false, false)
 
 
-func walls(runs: Array = []) -> void:
+func walls(runs: Array = [], ceiling := true) -> void:
 	## side walls for the whole chunk; `runs` = [[z0, z1], ...] stretches that are wall-runnable (violet)
 	var cuts: Array[float] = [0.0]
 	for r in runs:
@@ -67,7 +68,8 @@ func walls(runs: Array = []) -> void:
 			box(Vector3(side * (HALF_W + 0.5), WALL_H * 0.5 - 1.0, (za + zb) * 0.5), Vector3(1.0, WALL_H + 2.0, absf(zb - za)),
 				"wallrun" if is_run else "wall", is_run)
 		i += 1
-	box(Vector3(0, CEIL_Y + 0.5, -length * 0.5), Vector3(HALF_W * 2.0 + 2.0, 1.0, length), "ceiling")
+	if ceiling:
+		box(Vector3(0, CEIL_Y + 0.5, -length * 0.5), Vector3(HALF_W * 2.0 + 2.0, 1.0, length), "ceiling")
 
 
 ## (Lights are a FIXED rig owned by RunLevel: adding/removing lights at runtime forces shader recompiles = hitches.)

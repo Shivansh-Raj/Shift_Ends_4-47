@@ -38,6 +38,8 @@ func _fire() -> void:
 	var muzzle := combat.viewmodel.muzzle_position()
 	var level := player.get_parent()
 
+	if OS.get_environment("BOT_TRACE") != "":
+		print("   SHOT hit=%s at=%s" % [r.get("collider"), r.get("position")])
 	combat.viewmodel.play_shot()
 	player.camera_rig.kick(deg_to_rad(cfg.gun_kick_deg))
 	Juice.play("shot", -6.0)

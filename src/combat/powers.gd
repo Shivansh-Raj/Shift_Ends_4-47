@@ -36,6 +36,11 @@ func ignite_frac() -> float:
 
 ## Best target: nearest to the crosshair inside the assist cone with clear line of sight,
 ## falling back to whatever the ray hits.
+func cfg_cd(kind: String) -> float:
+	var cfg := combat.cfg
+	return cfg.freeze_cooldown * Rules.mod("freeze_cd_mult") if kind == "freeze" else cfg.ignite_cooldown * Rules.mod("ignite_cd_mult")
+
+
 func _pick_target() -> Dictionary:
 	var cfg := combat.cfg
 	var cam := combat.player.camera
@@ -47,6 +52,12 @@ func _pick_target() -> Dictionary:
 	if Game.run_mode:
 		assist = deg_to_rad(cfg.run_assist_cone)
 	var best_dot := cos(assist)
+	for g in get_tree().get_nodes_in_group("glyph"):
+		if (g as RuleGlyph).resolved:
+			continue
+		var gp := (g as Node3D).global_position
+		if (gp - eye).length() < cfg.power_range and look.dot((gp - eye).normalized()) > best_dot:
+			return {"glyph": g, "target": null, "point": gp}
 	for e in get_tree().get_nodes_in_group("enemy"):
 		if not (e is TrainingDummy) or e.dead:
 			continue
@@ -80,6 +91,18 @@ func _cast(kind: String) -> void:
 	var cfg := combat.cfg
 	var player := combat.player
 	var pick := _pick_target()
+	if pick.has("glyph"):
+		var gl: RuleGlyph = pick.glyph
+		combat.viewmodel.play_shot()
+		Fx.tracer(combat.viewmodel.muzzle_position(), gl.global_position)
+		Juice.play(kind, -4.0)
+		if kind == "freeze":
+			freeze_cd = cfg_cd("freeze")
+		else:
+			ignite_cd = cfg_cd("ignite")
+		power_used.emit(kind)
+		gl.strike()
+		return
 	var target: TrainingDummy = pick.target
 	var point: Vector3 = pick.point
 	var level := player.get_parent()

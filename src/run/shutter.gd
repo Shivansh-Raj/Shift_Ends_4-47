@@ -194,13 +194,14 @@ func _check_player(k: float) -> void:
 	var p := get_tree().get_first_node_in_group("player") as PlayerController
 	if p == null:
 		return
-	var dz := p.global_position.z - global_position.z      # + = in front of the shutter (player approaches from +z)
+	var lp := to_local(p.global_position)                  # works the same in a chunk built upside down
+	var dz := lp.z                                         # + = in front of the shutter (player approaches from +z)
 	var inside := dz > -0.7 and dz < 0.9
 	if k > 0.6 and inside and not _penalised:
-		var feet := p.global_position.y - global_position.y
+		var feet := lp.y
 		var head := feet + (PlayerController.SLIDE_HEIGHT if p.state == PlayerController.State.SLIDE else PlayerController.STAND_HEIGHT)
 		var hit := (head > 1.2 - 0.05) if high else (feet < 1.0 - 0.05)
-		if hit and absf(p.global_position.x - global_position.x) < WIDTH * 0.5:
+		if hit and absf(lp.x) < WIDTH * 0.5 and p.safe_t <= 0.0:
 			_penalised = true
 			slammed.emit(high, feet, p.horizontal_speed())
 	# near miss: it slammed shut right behind you (you were just past it)

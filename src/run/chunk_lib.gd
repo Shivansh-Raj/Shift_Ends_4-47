@@ -10,6 +10,14 @@ const IDS := ["vault_row", "shutter_row", "wallrun_pit", "double_gap", "ambush_l
 	"crawler_drop", "whistle_line", "bell_lane", "mattress_gap"]
 
 
+## M3: chunks that also work upside down (built in a holder rolled 180 deg about the run axis). Crawlers, Whistle-Blowers,
+## wet floors, bells and mattresses still assume a floor below them, so those chunks only appear the right way up.
+const FLIP_OK := ["vault_row", "shutter_row", "wallrun_pit", "double_gap", "ambush_lane"]
+const GLYPH_IDS := ["rewrite_hall"]
+## height of the walkable surface in a flipped chunk: the glyph chunk's LOW ceiling, so a flip is a 3 m fall, not a 7 m one
+const FLIP_F := 3.2
+
+
 static func build(id: String, parent: Node3D, mirror: float) -> ChunkBuilder:
 	var c := ChunkBuilder.new(parent, LEN, mirror)
 	match id:
@@ -24,8 +32,41 @@ static func build(id: String, parent: Node3D, mirror: float) -> ChunkBuilder:
 		"bell_lane": _bell_lane(c)
 		"mattress_gap": _mattress_gap(c)
 		"start": _start(c)
+		"rewrite_hall": _rewrite_hall(c)
 	c.lights()
 	return c
+
+
+## THE GLYPH CHUNK. First half: ordinary corridor with one easy vault. The glyph floats at z=-18, beside the lane.
+## The whole chunk has a LOW ceiling (3.2 m, FLIP_F) that is walkable: striking the glyph lifts you about 1.4 m onto it
+## instead of across a 7 m room. The glyph only arms once you are inside (under the low ceiling). Nothing after it is a threat
+## in either state (doc 02 2.6: no hazard within 1 s of a glyph). The next chunk is built for whichever state you chose.
+static func _rewrite_hall(c: ChunkBuilder) -> void:
+	c.floor_seg(0.0, -LEN)
+	c.walls([], false)
+	c.box(Vector3(0, FLIP_F + 0.5, -LEN * 0.5), Vector3(ChunkBuilder.HALF_W * 2.0 + 2.0, 1.0, LEN), "ceiling")
+	# entry header: the previous chunk is 7 m tall, this one is low all the way through
+	c.box(Vector3(0, (FLIP_F + 8.0) * 0.5 + 0.5, -0.15), Vector3(ChunkBuilder.HALF_W * 2.0, 8.0 - FLIP_F, 0.3), "wall", false, false)
+	c.box(Vector3(0, -2.75, -0.15), Vector3(ChunkBuilder.HALF_W * 2.0, 3.5, 0.3), "wall", false, false)
+	# bulkheads at the exit: the next chunk may be built for either state, so close off whatever lies outside this passage
+	c.box(Vector3(0, -2.75, -LEN + 0.2), Vector3(ChunkBuilder.HALF_W * 2.0, 3.5, 0.4), "wall", false, false)
+	c.box(Vector3(0, (FLIP_F + 1.0 + 8.0) * 0.5, -LEN + 0.2), Vector3(ChunkBuilder.HALF_W * 2.0, 8.0 - FLIP_F - 1.0, 0.4), "wall", false, false)
+	for z in [-8.0, -24.0, -40.0]:
+		c.box(Vector3(0, FLIP_F - 0.05, z), Vector3(3.0, 0.1, 1.4), "light", false, false)
+	c.bench(-6.0, -6.0, -1.0)
+	c.step(-6.0, 2.5, "none")
+	var g := RuleGlyph.new()
+	g.position = Vector3(c.mx(2.4), 1.9, -18.0)
+	g.arm_z = -2.0                         # it only listens once you are inside this chunk (under the low ceiling)
+	c.root.add_child(g)
+	c.glyph = g
+	# the GHOST of the next state: the strip of low ceiling you would land on, lit in the next state's colour
+	for x in [-1.2, 1.2]:
+		var s := c.box(Vector3(x, FLIP_F - 0.02, -30.0), Vector3(0.25, 0.04, 34.0), "marker", false, false)
+		g.ghosts.append(s)
+	c.step(-18.0, 1.4, "glyph")
+	c.threat(-18.0, "glyph", 1.0)
+	c.sign("REALITY IS BEING REVISED.\nPLEASE MIND THE CEILING.", Vector3(-5.9, 3.0, -10.0), 90.0, 0.016, Color(0.75, 1.0, 0.9))
 
 
 static func _start(c: ChunkBuilder) -> void:

@@ -67,6 +67,7 @@ var _blend_axis := Vector3.FORWARD
 var _blend_total := 0.0
 var _blend_done := 0.0
 var kill_plane_y := -60.0       # world-space Y below which we respawn (set by the level)
+var kill_plane_up := 67.0       # ...and ABOVE which we have fallen off the world while gravity points up
 
 var _shape: CapsuleShape3D
 var _col: CollisionShape3D
@@ -321,7 +322,7 @@ func _physics_process(dt: float) -> void:
 	_pre_move_vvel = velocity.dot(up)
 	move_and_slide()
 
-	var below := global_position.y < kill_plane_y if Game.gravity_dir.y <= 0.5 else global_position.y > 7.0 - kill_plane_y
+	var below := global_position.y < kill_plane_y if Game.gravity_dir.y <= 0.5 else global_position.y > kill_plane_up
 	if below:
 		if Game.run_mode:
 			fell.emit()
@@ -389,12 +390,18 @@ func _blend_step(dt: float) -> bool:
 	var s1 := smoothstep(0.0, 1.0, _blend_t / _blend_dur)
 	var step := _blend_total * (s1 - s0)
 	last_roll_rate_deg = rad_to_deg(step) / maxf(dt, 1e-6)
+	# roll about the BODY CENTRE, not the feet: pivoting on the feet would swing the body through the floor
+	var half := _shape.height * 0.5
+	var centre := global_position + up * half
 	basis = (Basis(Quaternion(_blend_axis, step)) * basis).orthonormalized()
 	up = basis.y.normalized()
 	if _blend_t >= _blend_dur:
 		_blend_t = -1.0
 		up = -Game.gravity_dir          # land exactly on the target
 		basis = Basis.looking_at(-basis.z - up * (-basis.z).dot(up), up).orthonormalized()
+	global_position = centre - up * half
+	# mid-roll the body lies sideways across the corridor: keep it clear of the side walls (Run Mode corridors are 12 m wide)
+	global_position.x = clampf(global_position.x, -(ChunkBuilder.HALF_W - half - RADIUS - 0.05), ChunkBuilder.HALF_W - half - RADIUS - 0.05)
 	return true
 
 

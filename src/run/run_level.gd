@@ -17,6 +17,12 @@ var player: PlayerController
 var pursuer: Pursuer
 var usher: UsherFx
 var telemetry: RunTelemetry
+var dial: DialSystem
+## M3 Director state: how the NEXT chunk will be built, and the glyph we are waiting on (streaming pauses past it)
+var planned_flip := false
+var waiting_glyph: RuleGlyph = null
+var _since_glyph := 0
+var _glyph_every := 6
 var chunks: Array[Dictionary] = []     # {id, mirror, z0, len, node, builder}
 var next_z0 := 0.0
 var _last_id := ""
@@ -56,6 +62,7 @@ func _ready() -> void:
 	player.cfg = (load("res://config/movement.tres") as MovementConfig).duplicate()
 	player.cfg.sprint_speed = CRUISE
 	player.kill_plane_y = -8.0
+	player.kill_plane_up = ChunkLib.FLIP_F + 8.0
 	add_child(player)
 	player.fell.connect(_on_fell)
 	Fx.attach(self)
@@ -67,6 +74,10 @@ func _ready() -> void:
 	usher.name = "UsherFx"
 	add_child(usher)
 	usher.setup(player, pursuer)
+	dial = DialSystem.new()
+	dial.name = "Dial"
+	dial.level = self
+	add_child(dial)
 	telemetry = RunTelemetry.new()
 	telemetry.name = "Telemetry"
 	add_child(telemetry)
@@ -202,11 +213,15 @@ func start_run() -> void:
 	player.set_process(true)
 	player.teleport(Vector3(0, 0.05, -3.0), 0.0, 0.0)
 	player.health = player.max_health
-	Game.reset_gravity()
+	dial.reset()
+	planned_flip = false
+	waiting_glyph = null
+	_since_glyph = 0
+	_glyph_every = _rng.randi_range(5, 7)
 	pursuer.begin(player)
 	telemetry.begin(player)
 	_add_chunk("start", 1.0)
-	while next_z0 > -(AHEAD_CHUNKS * ChunkLib.LEN + START_LEN):
+	while waiting_glyph == null and next_z0 > -(AHEAD_CHUNKS * ChunkLib.LEN + START_LEN):
 		_add_next()
 	run_count += 1
 	run_started.emit()
@@ -224,11 +239,12 @@ func _apply_house() -> void:
 
 ## where the player can stand again: under them, or past the pit if they are over one
 func _floor_under(p: Vector3) -> Vector3:
-	var q := PhysicsRayQueryParameters3D.create(p + Vector3(0, 1.0, 0), p + Vector3(0, -20.0, 0), 1)
+	var g := Game.gravity_dir
+	var q := PhysicsRayQueryParameters3D.create(p - g * 1.0, p + g * 20.0, 1)
 	var hit := get_world_3d().direct_space_state.intersect_ray(q)
 	if not hit.is_empty():
 		return hit.position
-	return _ledge_target(p) - Vector3(0, 0.35, 0)
+	return _ledge_target(p) + Game.gravity_dir * 0.35
 
 
 func _on_seated() -> void:
@@ -252,14 +268,17 @@ func _on_seated() -> void:
 func _ledge_target(from: Vector3) -> Vector3:
 	var pz := from.z
 	var target_z := pz - 3.0
+	var flip := false
 	for ch in chunks:
+		if pz <= ch.z0 and pz > ch.z0 - ch.len:
+			flip = ch.get("flip", false)
 		if pz <= ch.z0 and pz > ch.z0 - ch.len:
 			for pit in ch.builder.pits:
 				var za: float = ch.z0 + pit.x
 				var zb: float = ch.z0 + pit.y
 				if pz <= za + 2.0 and pz >= zb - 6.0:
 					target_z = zb - 2.0
-	return Vector3(clampf(from.x, -4.0, 4.0), 0.4, target_z)
+	return Vector3(clampf(from.x, -4.0, 4.0), ChunkLib.FLIP_F - 0.4 if flip else 0.4, target_z)
 
 
 func _on_fell() -> void:
@@ -292,10 +311,17 @@ func _pick() -> Array:
 		var s: Array = _forced[_seq_i % _forced.size()]
 		_seq_i += 1
 		return s
+	# M3: a glyph every 5-7 chunks (never the opener)
+	_since_glyph += 1
+	if _seq_i >= 2 and _since_glyph >= _glyph_every and dev_chunk == "":
+		_since_glyph = 0
+		_glyph_every = _rng.randi_range(5, 7)
+		_seq_i += 1
+		return ["rewrite_hall", 1.0 if _rng.randf() < 0.5 else -1.0]
 	if dev_chunk != "":
 		_seq_i += 1
 		return [dev_chunk, 1.0 if _rng.randf() < 0.5 else -1.0]
-	var ids := ChunkLib.IDS.duplicate()
+	var ids := ChunkLib.IDS.duplicate() if not planned_flip else ChunkLib.FLIP_OK.duplicate()
 	if _seq_i == 0:
 		ids = ["vault_row", "shutter_row"]          # an easy opener
 	ids.erase(_last_id)
@@ -306,13 +332,18 @@ func _pick() -> Array:
 
 func _add_next() -> void:
 	var p := _pick()
+	if p.size() > 2:
+		planned_flip = p[2]                       # tests / validator: build this one for an explicit state
+	if planned_flip and not (p[0] in ChunkLib.FLIP_OK or p[0] in ChunkLib.GLYPH_IDS):
+		p[0] = ChunkLib.FLIP_OK[_seq_i % ChunkLib.FLIP_OK.size()]
 	_add_chunk(p[0], p[1])
 
 
 func _add_chunk(id: String, mirror: float) -> void:
 	var holder := Node3D.new()
 	holder.name = "Chunk_" + id
-	holder.position = Vector3(0, 0, next_z0)
+	var flip := planned_flip and id != "start"
+	holder.transform = Transform3D(Basis(Vector3(0, 0, 1), PI) if flip else Basis.IDENTITY, Vector3(0, ChunkLib.FLIP_F if flip else 0.0, next_z0))
 	add_child(holder)
 	var t0 := Time.get_ticks_usec()
 	var b := ChunkLib.build(id, holder, mirror)
@@ -323,7 +354,10 @@ func _add_chunk(id: String, mirror: float) -> void:
 	for e in b.enemies:
 		holder.add_child(e)
 		var lp: Vector3 = e.get_meta("local_pos")
-		(e as Node3D).global_position = holder.global_position + lp
+		if flip and e is TrainingDummy:
+			e.surface_gravity = Vector3.UP                        # it lives on the ceiling of this chunk, whatever you are doing
+			(e as Node3D).basis = holder.basis
+		(e as Node3D).global_position = holder.global_transform * lp
 	for sh in holder.find_children("*", "Shutter", true, false):
 		sh.slammed.connect(func(high: bool, feet: float, spd: float) -> void:
 			pursuer.change(Pursuer.D_SLAM, "slam_high" if high else "slam_low")
@@ -337,7 +371,11 @@ func _add_chunk(id: String, mirror: float) -> void:
 			telemetry.juice("near_miss"))
 	if OS.get_environment("RUN_TRACE") != "":
 		print("   chunk %s built in %.1f ms (nodes %d) + wiring %.1f ms" % [id, (t1 - t0) / 1000.0, holder.get_child_count(), (Time.get_ticks_usec() - t1) / 1000.0])
-	chunks.append({"id": id, "mirror": mirror, "z0": next_z0, "len": len, "node": holder, "builder": b})
+	if b.glyph:
+		waiting_glyph = b.glyph
+		b.glyph.next_color = Color("7affd9") if not flip else Color(1.0, 0.92, 0.65)
+		b.glyph.struck.connect(func(_g: RuleGlyph) -> void: dial.rewrite("glyph"))
+	chunks.append({"id": id, "mirror": mirror, "z0": next_z0, "len": len, "node": holder, "builder": b, "flip": flip})
 	_last_id = id
 	next_z0 -= len
 
@@ -353,7 +391,16 @@ func _physics_process(_dt: float) -> void:
 	if player == null or seated:
 		return
 	var pz := player.global_position.z
-	while next_z0 > pz - AHEAD_CHUNKS * ChunkLib.LEN:
+	# DIRECTOR PAUSE: nothing is built past a glyph until it is resolved, so what comes next matches the state you chose
+	if waiting_glyph:
+		if not is_instance_valid(waiting_glyph):
+			waiting_glyph = null
+		elif not waiting_glyph.resolved and pz < waiting_glyph.global_position.z - 1.0:
+			waiting_glyph.miss()
+		if waiting_glyph and waiting_glyph.resolved:
+			planned_flip = dial.flipped
+			waiting_glyph = null
+	while waiting_glyph == null and next_z0 > pz - AHEAD_CHUNKS * ChunkLib.LEN:
 		_add_next()
 	while chunks.size() > 2 and chunks[0].z0 - chunks[0].len > pz + KEEP_BEHIND:
 		var ch: Dictionary = chunks.pop_front()
@@ -377,6 +424,6 @@ func next_step(pz: float) -> Dictionary:
 			var wz: float = ch.z0 + st.z
 			if wz < pz + 1.0 and wz > best_z:
 				best_z = wz
-				best_d = {"z": wz, "x": st.x, "act": st.act, "until": ch.z0 + st.get("until", st.z), "len": st.get("len", 0.0)}
+				best_d = {"z": wz, "x": -st.x if ch.get("flip", false) else st.x, "act": st.act, "until": ch.z0 + st.get("until", st.z), "len": st.get("len", 0.0)}
 	# we want the closest step still AHEAD (largest z that is < pz)
 	return best_d

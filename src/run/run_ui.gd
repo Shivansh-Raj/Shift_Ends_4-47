@@ -108,6 +108,13 @@ func _input(event: InputEvent) -> void:
 		var ids := [""] + ChunkLib.IDS
 		var k := ids.find(level.dev_chunk)
 		level.dev_force_chunk(ids[(k + 1) % ids.size()])
+	elif event.is_action_pressed("comfort_roll"):
+		Game.comfort_roll = not Game.comfort_roll
+		Game.save_settings()
+		Juice.play("dash_ready", -10.0)
+		_banner.visible = true
+		_banner.text = "COMFORT ROLL: %s (gravity rewrites roll %s)" % ["ON" if Game.comfort_roll else "OFF", "slowly over 0.9 s" if Game.comfort_roll else "in 0.4 s"]
+		_comfort_t = 2.5
 	elif event.is_action_pressed("debug_assist"):
 		var i := ASSIST_STEPS.find(Game.assist_speed)
 		Game.assist_speed = ASSIST_STEPS[(i + 1) % ASSIST_STEPS.size()]
@@ -130,6 +137,7 @@ func _unhandled_input(event: InputEvent) -> void:
 
 
 var _perf_t := 0.0
+var _comfort_t := 0.0
 
 
 func _process(dt: float) -> void:
@@ -153,6 +161,9 @@ func _process(dt: float) -> void:
 		_prompt.modulate.a = clampf((_seated_t - 1.3) * 2.0, 0.0, 1.0) * (0.75 + 0.25 * sin(_seated_t * 5.0))
 	elif Input.is_action_just_pressed("restart_run") and Game.dev and false:
 		pass
+	_comfort_t -= dt
+	if _comfort_t > 0.0:
+		return
 	_banner.visible = Game.dev and Game.assist_speed > 0.0
 	if _banner.visible:
 		_banner.text = "DEV TOOL: TAILWIND ASSIST %d m/s  (F8)" % int(Game.assist_speed)

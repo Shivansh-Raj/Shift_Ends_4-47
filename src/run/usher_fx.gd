@@ -111,28 +111,28 @@ func _process(dt: float) -> void:
 	var c := pursuer.closeness()
 	var active := pursuer.active
 	var base := player.global_position
+	var upv := player.up
 	var fwd := -player.global_basis.z
-	fwd.y = 0.0
+	fwd -= upv * fwd.dot(upv)
 	fwd = fwd.normalized() if fwd.length() > 0.01 else Vector3.FORWARD
 	# sweep: slow, widening with closeness
 	var sweep := sin(_t * 0.9) * lerpf(0.12, 0.34, c)
 	# --- beam: a spotlight behind the player, aimed forward and swinging
 	var dist_back := clampf(pursuer.gap * 3.2, 4.0, 34.0)
-	_spot.global_position = base - fwd * dist_back + Vector3(0, 2.6, 0)
-	var aim := fwd.rotated(Vector3.UP, sweep)
-	_spot.look_at(_spot.global_position + aim + Vector3(0, -0.18, 0), Vector3.UP)
+	_spot.global_position = base - fwd * dist_back + upv * 2.6
+	var aim := fwd.rotated(upv, sweep)
+	_spot.look_at(_spot.global_position + aim - upv * 0.18, upv)
 	_spot.light_energy = (0.5 + 3.0 * c) if active else 0.0
 	# --- shadow: thrown ahead of you, along the beam direction
 	var len_ahead := lerpf(3.5, 9.5, c)
-	var sdir := fwd.rotated(Vector3.UP, sweep * 0.8)
+	var sdir := fwd.rotated(upv, sweep * 0.8)
 	var airborne := player.state == PlayerController.State.AIR or player.state == PlayerController.State.WALLRUN
 	var a := (clampf(c * 0.85 + 0.08, 0.0, 0.8)) * (0.35 if airborne else 1.0) if active else 0.0
 	_shadow_mat.set_shader_parameter("alpha", a)
-	_shadow.global_position = Vector3(base.x, 0.03, base.z) + sdir * (len_ahead * 0.5 + 0.6)
 	if not airborne:
-		_floor_y = base.y
-	_shadow.global_position.y = _floor_y + 0.05
-	_shadow.look_at(_shadow.global_position + sdir, Vector3.UP)
+		_floor_y = base.dot(upv)
+	_shadow.global_position = base - upv * (base.dot(upv) - _floor_y - 0.05) + sdir * (len_ahead * 0.5 + 0.6)
+	_shadow.look_at(_shadow.global_position + sdir, upv)
 	_shadow.rotate_object_local(Vector3.RIGHT, 0.0)
 	var m := _shadow.mesh as QuadMesh
 	m.size = Vector2(1.9 + c * 0.8, len_ahead)
@@ -151,7 +151,7 @@ func _process(dt: float) -> void:
 	side = sweep_n
 	var back := 3.0 + pursuer.gap * 1.5
 	var lateral := lerpf(1.5, 4.0, c)
-	var bp := base - fwd * back + fwd.cross(Vector3.UP) * sweep_n * lateral + Vector3(0, 1.0, 0)
+	var bp := base - fwd * back + fwd.cross(upv) * sweep_n * lateral + upv * 1.0
 	for src in [_hum, _keys, _cough]:
 		(src as Node3D).global_position = bp
 	var db := lerpf(-34.0, -8.0, pow(c, 1.1))
@@ -169,7 +169,7 @@ func _process(dt: float) -> void:
 		_step_t = interval
 		_step_side = not _step_side
 		var sp := _steps[1 if _step_side else 0]
-		sp.global_position = bp + fwd.cross(Vector3.UP) * (0.5 if _step_side else -0.5)
+		sp.global_position = bp + fwd.cross(upv) * (0.5 if _step_side else -0.5)
 		sp.volume_db = db
 		sp.pitch_scale = (0.9 if _step_side else 1.0) * randf_range(0.95, 1.05)
 		sp.play()

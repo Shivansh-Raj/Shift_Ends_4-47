@@ -106,7 +106,7 @@ func grav_dir() -> Vector3:
 
 
 func aim_point() -> Vector3:
-	return global_position + Vector3(0, 1.0, 0)
+	return global_position - grav_dir() * 1.0
 
 
 func weak_point() -> Vector3:
@@ -127,14 +127,15 @@ func take_hit(info: DamageInfo) -> bool:
 	_flash = 0.09
 	_popup(info)
 	if not immobile:
-		var push := info.direction
-		push.y = 0.0
+		var up := -grav_dir()
+		var push := info.direction - up * info.direction.dot(up)
 		velocity += push.normalized() * info.knockback if push.length() > 0.01 else Vector3.ZERO
+		var vu := velocity.dot(up)
 		if info.launch > 0.0:
-			velocity.y = maxf(velocity.y, info.launch)
+			velocity += up * (maxf(vu, info.launch) - vu)
 			launched = true
 		elif launched or not is_on_floor():
-			velocity.y = maxf(velocity.y, juggle_pop)   # juggle: keep them airborne on follow-up hits
+			velocity += up * (maxf(vu, juggle_pop) - vu)   # juggle: keep them airborne on follow-up hits
 	_update_label()
 	if hp <= 0.0:
 		_die()

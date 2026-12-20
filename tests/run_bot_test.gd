@@ -20,6 +20,21 @@ var fight := false           ## the combat bot shoots, slashes and parries (pass
 var kills := 0
 var _shoot_cd := 0
 var _swing_cd := 0
+var glyph_policy := "skip"      ## M3: "strike" = shoot every glyph, "skip" = run past
+
+
+func _glyph_ahead() -> RuleGlyph:
+	for g in get_tree().get_nodes_in_group("glyph"):
+		var d: float = player.global_position.z - (g as Node3D).global_position.z
+		if d > 0.0 and d < 20.0:
+			return g
+	return null
+
+
+## look at a point (pitch only; the steering owns the yaw)
+func _aim_at(p: Vector3) -> void:
+	var to := player.camera.global_transform.affine_inverse() * p
+	player.head.rotation.x = clampf(player.head.rotation.x + atan2(to.y, -to.z), -1.2, 1.2)
 
 
 func check(name: String, ok: bool, detail := "") -> void:
@@ -80,6 +95,16 @@ func bot() -> void:
 					_done[key] = true
 					InputRouter.sim_press("slide")
 					_hold_slide_until = float(st.until)
+			"glyph":
+				# M3: strike it from range with the gun (aim assist), as a player would at speed
+				if glyph_policy == "strike" and d < 13.0 and d > 3.0 and tick % 8 == 0:
+					var gl: RuleGlyph = _glyph_ahead()
+					if OS.get_environment("BOT_TRACE") != "":
+						var a := AimAssist.pick(player, player.combat.cfg.run_assist_cone, 120.0)
+						print("   glyph act d=%.1f armed=%s pick=%s cd=%.2f can=%s look=%s to=%s" % [d, gl.armed if gl else false, a.get("target"), player.combat.revolver._cooldown, player.combat.can_shoot(), -player.camera.global_basis.z, (gl.global_position - player.camera.global_position).normalized() if gl else Vector3.ZERO])
+					if gl and not gl.resolved:
+						_aim_at(gl.global_position)
+						tap("shoot")
 			"gap":
 				if d <= 0.35 and not _done.has(key):
 					_done[key] = true
@@ -114,9 +139,15 @@ func bot() -> void:
 				_dash_cd = 120
 				break
 	# steer
-	var dx := tx - px
-	var yaw := atan2(-dx, 9.0)
-	player.rotation.y = lerp_angle(player.rotation.y, clampf(yaw, -0.45, 0.45), 0.2)
+	# (M3) steer about the player's own UP, so it works on the ceiling too
+	var want := Vector3(tx - px, 0.0, -9.0).normalized()
+	var lim := 0.45
+	var yaw := atan2(want.x, -want.z)
+	want = Vector3(sin(clampf(yaw, -lim, lim)), 0.0, -cos(clampf(yaw, -lim, lim)))
+	var cur := -player.global_basis.z
+	cur -= player.up * cur.dot(player.up)
+	if cur.length() > 0.1 and player._blend_t < 0.0:
+		player.rotate(player.up, cur.normalized().signed_angle_to(want, player.up) * 0.2)
 	# stall detection
 	if absf(pz - _last_z) > 0.5:
 		_stall_t = 0.0
@@ -162,6 +193,8 @@ func run_for(seconds: float, until_z := -1e9) -> Dictionary:
 	for i in n:
 		await get_tree().physics_frame
 		if level.seated:
+			if OS.get_environment("BOT_TRACE") != "":
+				print("   SEATED at z=%.0f chunk=%s flipped=%s up=%s y=%.1f state=%d" % [player.global_position.z, level.current_chunk().get("id", "?"), level.dial.flipped, player.up, player.global_position.y, player.state])
 			seated_events += 1
 			level.start_run()
 			_done.clear()

@@ -9,6 +9,7 @@ parry or dash the Queue Jumpers. The Usher is behind you: watch your shadow, lis
 Hits, falls and shutter slams shrink the **Gap** (no HP). Under 4 s the screen edges glow warm; windows and wet floors show a tall silhouette; under 1.5 s a white glove reaches in (dash or slide to break it).
 Combat: gun/powers have a wide assist cone, the sword passes through at speed, hits freeze only the enemy, kills add speed, a parry sends a shockwave down the lane. New threats: Drop-Ceiling Crawler, Whistle-Blower, Parry Bell, Bounce Mattress. F10 (dev) forces one chunk type.
 Gap 0 = you are seated (chair, house lights fade, Space = again). R = run again. F9 = switch to the Movement Gym.
+**M3 (gravity Dial):** every 5-7 chunks a low-ceilinged hall holds a white-gold **Rule Glyph**. Strike it (sword, gun or Q/E) and reality rewrites: you roll onto the ceiling (+1.0 s Gap) and the corridor ahead is built upside down. Run past it and nothing changes. F11 = comfort roll (gentler 0.9 s roll).
 Desktop: `tools/run_desktop.sh` (add `-- --nodev` to hide dev tools, `-- --gym` for the Gym).
 Web: `tools/build_web.sh && tools/serve_web.sh`, open http://127.0.0.1:8060/index.html (add `?dev` for dev tools).
 
