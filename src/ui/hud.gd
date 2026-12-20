@@ -236,6 +236,28 @@ func _build_overlay(root: Control) -> void:
 	_setting_row(box, "Hit-stop", 0.0, 1.5, 0.05, func() -> float: return Game.hitstop_scale, func(v: float) -> void: Game.hitstop_scale = v, "%.2f")
 	_setting_row(box, "Screen shake", 0.0, 1.5, 0.05, func() -> float: return Game.shake_scale, func(v: float) -> void: Game.shake_scale = v, "%.2f")
 	_setting_row(box, "Pixel grid (internal height)", 180.0, 450.0, 45.0, func() -> float: return float(Game.render_height), func(v: float) -> void: Game.render_height = int(v), "%dp")
+	_setting_row(box, "Volume", 0.0, 1.0, 0.05, func() -> float: return Game.volume, func(v: float) -> void:
+		Game.volume = v
+		AudioServer.set_bus_volume_db(0, linear_to_db(maxf(v, 0.001))), "%.2f")
+	var cr := CheckBox.new()
+	cr.text = "Comfort roll (gentler 0.9 s gravity rewrite)   [F11]"
+	cr.button_pressed = Game.comfort_roll
+	cr.add_theme_font_size_override("font_size", 18)
+	cr.toggled.connect(func(on: bool) -> void:
+		Game.comfort_roll = on
+		Game.save_settings())
+	box.add_child(cr)
+	if Game.run_mode:
+		var brow := HBoxContainer.new()
+		brow.alignment = BoxContainer.ALIGNMENT_CENTER
+		box.add_child(brow)
+		for b in [["Restart run", "restart"], ["Replay the tutorial", "tutorial"], ["Quit", "quit"]]:
+			var bt := Button.new()
+			bt.text = b[0]
+			bt.add_theme_font_size_override("font_size", 18)
+			var what: String = b[1]
+			bt.pressed.connect(func() -> void: _menu(what))
+			brow.add_child(bt)
 	var sh := CheckBox.new()
 	sh.text = "Shadows (turn OFF if the game is choppy)"
 	sh.button_pressed = Game.shadows_on
@@ -244,6 +266,20 @@ func _build_overlay(root: Control) -> void:
 		Game.shadows_on = on
 		Game.save_settings())
 	box.add_child(sh)
+
+
+## pause menu buttons (Run Mode)
+func _menu(what: String) -> void:
+	if what == "quit":
+		Game.save_settings()
+		get_tree().quit()
+		return
+	var lvl := get_tree().get_first_node_in_group("run_level") as RunLevel
+	if lvl == null:
+		return
+	lvl.want_tutorial = what == "tutorial"
+	lvl.start_run()
+	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 
 
 func _setting_row(parent: Control, title: String, lo: float, hi: float, step: float, getter: Callable, setter: Callable, fmt: String) -> void:

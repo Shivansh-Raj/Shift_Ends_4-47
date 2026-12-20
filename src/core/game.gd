@@ -6,6 +6,7 @@ extends Node
 signal gravity_changed(new_dir: Vector3)
 
 var gravity_dir := Vector3.DOWN : set = set_gravity_dir
+var volume := 0.8              ## master volume 0..1 (saved)
 var comfort_roll := false      ## accessibility: slower, gentler gravity-rewrite roll (saved with settings)
 var debug_visible := false
 var tuning_open := false
@@ -46,8 +47,10 @@ func _ready() -> void:
 		render_height = int(cf.get_value("video", "render_height", 270))
 		run_mode = bool(cf.get_value("game", "run_mode", true))
 		comfort_roll = bool(cf.get_value("game", "comfort_roll", false))
+		volume = float(cf.get_value("audio", "volume", 0.8))
 		if OS.get_cmdline_user_args().has("--gym") or OS.get_cmdline_args().has("--gym"):
 			run_mode = false
+	AudioServer.set_bus_volume_db(0, linear_to_db(maxf(volume, 0.001)))
 
 
 func set_mouse_sens(v: float) -> void:
@@ -84,6 +87,7 @@ func save_settings() -> void:
 	cf.set_value("video", "render_height", render_height)
 	cf.set_value("game", "run_mode", run_mode)
 	cf.set_value("game", "comfort_roll", comfort_roll)
+	cf.set_value("audio", "volume", volume)
 	cf.save(SETTINGS_PATH)
 
 

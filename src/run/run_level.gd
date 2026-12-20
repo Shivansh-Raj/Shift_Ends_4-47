@@ -22,6 +22,8 @@ var voice: LineDirector         ## M5: run dialogue
 var music: RunMusic             ## M5: procedural muzak that goes wrong as he closes in
 var score: RunScore             ## M6: chains, kills, near-misses, highlights -> Stubs
 var last_meta := {}             ## M6: what the last run credited (stubs, pb, fragment)
+var tutorial: Tutorial          ## M7: the first run
+var want_tutorial := false      ## start the next run as the tutorial
 ## M3 Director state: how the NEXT chunk will be built, and the glyph we are waiting on (streaming pauses past it)
 var planned_flip := false
 var waiting_glyph: RuleGlyph = null
@@ -120,6 +122,10 @@ func _ready() -> void:
 		voice.on_rewrite()
 		score.style("rewrite")
 		score.highlight("rewrote reality at %d m" % int(-player.global_position.z + origin_shift), 2.5))
+	tutorial = Tutorial.new()
+	tutorial.name = "Tutorial"
+	tutorial.level = self
+	add_child(tutorial)
 	score = RunScore.new()
 	score.name = "Score"
 	score.level = self
@@ -251,6 +257,17 @@ func juice_event(kind: String) -> void:
 # ------------------------------------------------------------------ run lifecycle
 
 func start_run(seed := -1) -> void:
+	tutorial.active = false
+	usher.visible = true
+	Progress.ensure()
+	var tut := want_tutorial or (not Game.is_test and not Progress.flag("tutorial_done"))
+	want_tutorial = false
+	if tut:
+		seed = 600                          # the tutorial is always the same run
+		force_sequence(Tutorial.SEQ.duplicate(true))
+	elif _forced == Tutorial.SEQ:
+		_forced = []                        # the run after the tutorial is a real one
+	usher.set_process(true)
 	run_seed = seed if seed >= 0 else randi()
 	_rng.seed = run_seed
 	seed(run_seed)                        # the global RNG too (enemies, effects), so a seed replays a run exactly
@@ -296,6 +313,8 @@ func start_run(seed := -1) -> void:
 	run_count += 1
 	voice.begin_run()
 	score.begin()
+	if tut:
+		tutorial.begin()
 	music.start()
 	run_started.emit()
 
@@ -342,6 +361,8 @@ func _on_seated() -> void:
 	last_meta = Meta.close_run(run)
 	voice.on_seated(dist, hazard, last_meta.pb)
 	last_meta["quip"] = voice.quip({"distance": dist, "hazard": hazard})
+	last_meta["tutorial"] = tutorial.active
+	tutorial.finish()
 	last_meta["run"] = run
 	rec.merge({"stubs": last_meta.stubs, "pb": last_meta.pb, "best_chain": run.best_chain, "kills": run.kills, "fragment": last_meta.fragment.get("id", "")})
 	run_ended.emit(rec)
@@ -378,6 +399,7 @@ func _on_fell() -> void:
 	# caught by the ledge beyond the pit: costs Gap, keeps the run alive
 	player.catch_at(_ledge_target(player.global_position), Vector3(0, 0, -12.0))
 	pursuer.change(Pursuer.D_FALL, "fall")
+	tutorial.fail(ChunkLib.META.get(current_chunk().get("id", ""), {}).get("skill", ""))
 	nudge_skill = ChunkLib.META.get(current_chunk().get("id", ""), {}).get("skill", "")
 	Juice.shake(0.5)
 	Juice.flash(Color(1.0, 0.3, 0.2), 0.3)
@@ -403,7 +425,7 @@ func force_sequence(seq: Array) -> void:
 
 func _pick() -> Array:
 	if not _forced.is_empty():
-		var s: Array = _forced[_seq_i % _forced.size()]
+		var s: Array = (_forced[_seq_i % _forced.size()] as Array).duplicate()
 		_seq_i += 1
 		return s
 	# M3: a glyph every 5-7 chunks (never the opener)
@@ -492,6 +514,7 @@ func _add_chunk(id: String, mirror: float) -> void:
 		telemetry.register_threat(next_z0 + th.z, th.kind, th.w)
 	for e in b.enemies:
 		holder.add_child(e)
+		tutorial.soften(e)                 # after _ready, which sets the normal tuning
 		var lp: Vector3 = e.get_meta("local_pos")
 		if flip and e is TrainingDummy:
 			e.surface_gravity = Vector3.UP                        # it lives on the ceiling of this chunk, whatever you are doing
@@ -501,6 +524,7 @@ func _add_chunk(id: String, mirror: float) -> void:
 		sh.slammed.connect(func(high: bool, feet: float, spd: float) -> void:
 			pursuer.change(Pursuer.D_SLAM, "slam_high" if high else "slam_low")
 			nudge_skill = "slide" if high else "vault"
+			tutorial.fail("slide" if high else "vault")
 			if OS.get_environment("BOT_TRACE") != "":
 				print("   SLAM high=%s feet=%.2f speed=%.1f state=%d" % [high, feet, spd, player.state])
 			Juice.shake(0.45)

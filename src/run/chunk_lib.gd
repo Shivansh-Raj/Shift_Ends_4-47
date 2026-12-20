@@ -26,7 +26,7 @@ const META := {
 
 ## M3: chunks that also work upside down (built in a holder rolled 180 deg about the run axis). Crawlers, Whistle-Blowers,
 ## wet floors, bells and mattresses still assume a floor below them, so those chunks only appear the right way up.
-const FLIP_OK := ["vault_row", "shutter_row", "wallrun_pit", "double_gap", "ambush_lane"]
+const FLIP_OK := ["vault_row", "shutter_row", "wallrun_pit", "double_gap", "ambush_lane", "quiet_hall"]
 const GLYPH_IDS := ["rewrite_hall"]
 ## height of the walkable surface in a flipped chunk: the glyph chunk's LOW ceiling, so a flip is a 3 m fall, not a 7 m one
 const FLIP_F := 3.2

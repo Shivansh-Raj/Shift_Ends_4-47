@@ -1,68 +1,728 @@
 {
-  "_doc": "Run dialogue (doc 03 3.8). priority 4 critical, 3 danger callout (<= 6 words), 2 reaction, 1 banter, 0 ambient. Run lines <= 8 words. 'when.counter' gates on memory (Progress.memory); 'once' = once ever; 'cooldown_runs' = runs before it may play again; 'callback' = only after 3+ unrelated lines.",
-  "lines": [
-    {"id": "start_a", "who": "azrael", "priority": 1, "when": {"event": "run_start"}, "text": "Proceed. Quickly."},
-    {"id": "start_m", "who": "malice", "priority": 1, "when": {"event": "run_start"}, "text": "Ladies, gentlemen, Boss. Run.", "reply": {"who": "azrael", "text": "There are no ladies here."}},
-    {"id": "start_after_pb", "who": "azrael", "priority": 1, "when": {"event": "run_start", "flag": "last_was_pb"}, "text": "Beat it. We checked.", "callback": true},
-    {"id": "start_shutter_history", "who": "azrael", "priority": 1, "when": {"event": "run_start", "counter": {"deaths_by.shutter": ">=3"}}, "text": "That shutter and you have a history.", "reply": {"who": "malice", "text": "Divorce it."}, "once": true, "callback": true},
-    {"id": "start_no_sword", "who": "malice", "priority": 1, "when": {"event": "run_start", "counter": {"runs": ">=4", "sword_unused_runs": ">=3"}}, "text": "It's a lovely letter-opener. Open something.", "once": true, "callback": true},
-    {"id": "start_many_runs", "who": "malice", "priority": 1, "when": {"event": "run_start", "counter": {"runs": ">=20"}}, "text": "Run twenty-something. Still funny.", "cooldown_runs": 15},
-    {"id": "chain_a", "who": "azrael", "priority": 2, "when": {"event": "chain"}, "text": "Tidy."},
-    {"id": "chain_m", "who": "malice", "priority": 2, "when": {"event": "chain"}, "text": "Look at those hands!"},
-    {"id": "chain_m2", "who": "malice", "priority": 2, "when": {"event": "chain"}, "text": "Keep it going, keep it going!"},
-    {"id": "near_a", "who": "azrael", "priority": 2, "when": {"event": "near_miss"}, "text": "Noted. Do not repeat."},
-    {"id": "near_m", "who": "malice", "priority": 2, "when": {"event": "near_miss"}, "text": "Another inch, you'd be a rug."},
-    {"id": "first_kill_a", "who": "azrael", "priority": 2, "when": {"event": "first_kill"}, "text": "Efficient."},
-    {"id": "first_kill_m", "who": "malice", "priority": 2, "when": {"event": "first_kill"}, "text": "Ooh, messy!"},
-    {"id": "kill_m", "who": "malice", "priority": 2, "when": {"event": "kill"}, "text": "Again! Again!"},
-    {"id": "kill_a", "who": "azrael", "priority": 2, "when": {"event": "kill"}, "text": "One fewer in the queue."},
-    {"id": "detonate_a", "who": "azrael", "priority": 2, "when": {"event": "detonate"}, "text": "...Structurally rude."},
-    {"id": "detonate_m", "who": "malice", "priority": 2, "when": {"event": "detonate"}, "text": "I would like that framed."},
-    {"id": "parry_a", "who": "azrael", "priority": 2, "when": {"event": "parry"}, "text": "Correct."},
-    {"id": "parry_m", "who": "malice", "priority": 2, "when": {"event": "parry"}, "text": "Send it back with a card!"},
-    {"id": "hit_a", "who": "azrael", "priority": 2, "when": {"event": "hit"}, "text": "That counted."},
-    {"id": "hit_m", "who": "malice", "priority": 2, "when": {"event": "hit"}, "text": "Ow! Is that mine?"},
-    {"id": "gap_low_a", "who": "azrael", "priority": 3, "when": {"event": "gap_low"}, "text": "He is close."},
-    {"id": "gap_low_m", "who": "malice", "priority": 3, "when": {"event": "gap_low"}, "text": "Don't look. Okay, look."},
-    {"id": "glare_a", "who": "azrael", "priority": 2, "when": {"event": "glare"}, "text": "Light. Behind you."},
-    {"id": "glare_m", "who": "malice", "priority": 2, "when": {"event": "glare"}, "text": "Is that a flashlight? Cute."},
-    {"id": "zone_a", "who": "azrael", "priority": 1, "when": {"event": "zone_change"}, "text": "New jurisdiction.", "reply": {"who": "malice", "text": "New decor! I hate it."}},
-    {"id": "rewrite_good_a", "who": "azrael", "priority": 2, "when": {"event": "rewrite_good"}, "text": "Elegant edit."},
-    {"id": "rewrite_good_m", "who": "malice", "priority": 2, "when": {"event": "rewrite_good"}, "text": "You just changed the sky."},
-    {"id": "rewrite_bad_a", "who": "azrael", "priority": 2, "when": {"event": "rewrite_bad"}, "text": "That was optional."},
-    {"id": "rewrite_bad_m", "who": "malice", "priority": 2, "when": {"event": "rewrite_bad"}, "text": "Bold. Wrong. Bold."},
-    {"id": "fall_a", "who": "azrael", "priority": 2, "when": {"event": "fall"}, "text": "Up. Up."},
-    {"id": "fall_m", "who": "malice", "priority": 2, "when": {"event": "fall"}, "text": "Gravity: undefeated."},
-    {"id": "seated_early_a", "who": "azrael", "priority": 4, "when": {"event": "seated", "max_distance": 600}, "text": "Seated. As predicted."},
-    {"id": "seated_early_m", "who": "malice", "priority": 4, "when": {"event": "seated", "max_distance": 600}, "text": "Aw, he got you."},
-    {"id": "seated_after_pb_a", "who": "azrael", "priority": 4, "when": {"event": "seated", "flag": "pb_this_run"}, "text": "Respectable."},
-    {"id": "seated_after_pb_m", "who": "malice", "priority": 4, "when": {"event": "seated", "flag": "pb_this_run"}, "text": "Still bragging rights."},
-    {"id": "seated_late_a", "who": "azrael", "priority": 4, "when": {"event": "seated", "min_distance": 600}, "text": "He was polite about it."},
-    {"id": "pb_a", "who": "azrael", "priority": 2, "when": {"event": "personal_best"}, "text": "A new record. Provisionally."},
-    {"id": "pb_m", "who": "malice", "priority": 2, "when": {"event": "personal_best"}, "text": "STANDING OVATION."},
-    {"id": "repeat_death_a", "who": "azrael", "priority": 4, "when": {"event": "seated", "counter": {"deaths_by.$hazard": ">=3"}}, "text": "That $hazard again.", "reply": {"who": "malice", "text": "Marry it already."}, "callback": true},
-    {"id": "slow_a", "who": "azrael", "priority": 1, "when": {"event": "slow"}, "text": "Momentum, please."},
-    {"id": "slow_m", "who": "malice", "priority": 1, "when": {"event": "slow"}, "text": "Is this a picnic?"},
-    {"id": "echo_a", "who": "azrael", "priority": 2, "when": {"event": "echo"}, "text": "It is learning you."},
-    {"id": "echo_m", "who": "malice", "priority": 2, "when": {"event": "echo"}, "text": "Try something new, Boss."},
-    {"id": "fragment_a", "who": "azrael", "priority": 2, "when": {"event": "fragment"}, "text": "That one is yours."},
-    {"id": "fragment_m", "who": "malice", "priority": 2, "when": {"event": "fragment"}, "text": "Collect the feelings!"},
-    {"id": "m1000_a", "who": "azrael", "priority": 1, "when": {"event": "milestone_1000"}, "text": "Distance acknowledged."},
-    {"id": "m1000_m", "who": "malice", "priority": 1, "when": {"event": "milestone_1000"}, "text": "A thousand! Absurd."},
-    {"id": "vote_a", "who": "azrael", "priority": 2, "when": {"event": "vote_open"}, "text": "A moment. We differ."},
-    {"id": "vote_m", "who": "malice", "priority": 2, "when": {"event": "vote_open"}, "text": "Pick me, pick me."},
-    {"id": "boss_a", "who": "azrael", "priority": 4, "when": {"event": "boss_intro"}, "text": "Prepare."},
-    {"id": "boss_m", "who": "malice", "priority": 4, "when": {"event": "boss_intro"}, "text": "Oh, he's big."},
-    {"id": "escape_a", "who": "azrael", "priority": 2, "when": {"event": "barely_escaped"}, "text": "...I did not breathe."},
-    {"id": "escape_m", "who": "malice", "priority": 2, "when": {"event": "barely_escaped"}, "text": "I SAW GOD. Rude."},
-    {"id": "danger_crawler", "who": "azrael", "priority": 3, "when": {"event": "danger_crawler"}, "text": "Ceiling!"},
-    {"id": "danger_whistle", "who": "malice", "priority": 3, "when": {"event": "danger_whistle"}, "text": "Whistle! Stop him!"},
-    {"id": "danger_jumper", "who": "azrael", "priority": 3, "when": {"event": "danger_jumper"}, "text": "Queue jumper. Left."},
-    {"id": "glyph_ahead_a", "who": "azrael", "priority": 4, "when": {"event": "glyph_ahead"}, "text": "Rule glyph ahead. Your choice."},
-    {"id": "glyph_ahead_m", "who": "malice", "priority": 4, "when": {"event": "glyph_ahead"}, "text": "Glyph! Hit it, hit it!"},
-    {"id": "breather_a", "who": "azrael", "priority": 0, "when": {"event": "breather"}, "text": "Breathe. He does not."},
-    {"id": "breather_m", "who": "malice", "priority": 0, "when": {"event": "breather"}, "text": "Nice hallway. Bit long."},
-    {"id": "breather_m2", "who": "malice", "priority": 1, "when": {"event": "breather", "counter": {"runs": ">=3"}}, "text": "Have we been here before?", "reply": {"who": "azrael", "text": "Every time."}},
-    {"id": "banter_score", "who": "malice", "priority": 1, "when": {"event": "breather", "counter": {"kills_total": ">=50"}}, "text": "Fifty kills. I'm keeping score.", "reply": {"who": "azrael", "text": "Please stop keeping score."}, "cooldown_runs": 5}
-  ]
+ "_doc": "Run dialogue (doc 03 3.8). priority 4 critical, 3 danger callout (<= 6 words), 2 reaction, 1 banter, 0 ambient. Run lines <= 8 words. 'when.counter' gates on memory (Progress.memory); 'once' = once ever; 'cooldown_runs' = runs before it may play again; 'callback' = only after 3+ unrelated lines.",
+ "lines": [
+  {
+   "id": "start_a",
+   "who": "azrael",
+   "priority": 1,
+   "when": {
+    "event": "run_start"
+   },
+   "text": "Proceed. Quickly."
+  },
+  {
+   "id": "start_m",
+   "who": "malice",
+   "priority": 1,
+   "when": {
+    "event": "run_start"
+   },
+   "text": "Ladies, gentlemen, Boss. Run.",
+   "reply": {
+    "who": "azrael",
+    "text": "There are no ladies here."
+   }
+  },
+  {
+   "id": "start_after_pb",
+   "who": "azrael",
+   "priority": 1,
+   "when": {
+    "event": "run_start",
+    "flag": "last_was_pb"
+   },
+   "text": "Beat it. We checked.",
+   "callback": true
+  },
+  {
+   "id": "start_shutter_history",
+   "who": "azrael",
+   "priority": 1,
+   "when": {
+    "event": "run_start",
+    "counter": {
+     "deaths_by.shutter": ">=3"
+    }
+   },
+   "text": "That shutter and you have a history.",
+   "reply": {
+    "who": "malice",
+    "text": "Divorce it."
+   },
+   "once": true,
+   "callback": true
+  },
+  {
+   "id": "start_no_sword",
+   "who": "malice",
+   "priority": 1,
+   "when": {
+    "event": "run_start",
+    "counter": {
+     "runs": ">=4",
+     "sword_unused_runs": ">=3"
+    }
+   },
+   "text": "It's a lovely letter-opener. Open something.",
+   "once": true,
+   "callback": true
+  },
+  {
+   "id": "start_many_runs",
+   "who": "malice",
+   "priority": 1,
+   "when": {
+    "event": "run_start",
+    "counter": {
+     "runs": ">=20"
+    }
+   },
+   "text": "Run twenty-something. Still funny.",
+   "cooldown_runs": 15
+  },
+  {
+   "id": "chain_a",
+   "who": "azrael",
+   "priority": 2,
+   "when": {
+    "event": "chain"
+   },
+   "text": "Tidy."
+  },
+  {
+   "id": "chain_m",
+   "who": "malice",
+   "priority": 2,
+   "when": {
+    "event": "chain"
+   },
+   "text": "Look at those hands!"
+  },
+  {
+   "id": "chain_m2",
+   "who": "malice",
+   "priority": 2,
+   "when": {
+    "event": "chain"
+   },
+   "text": "Keep it going, keep it going!"
+  },
+  {
+   "id": "near_a",
+   "who": "azrael",
+   "priority": 2,
+   "when": {
+    "event": "near_miss"
+   },
+   "text": "Noted. Do not repeat."
+  },
+  {
+   "id": "near_m",
+   "who": "malice",
+   "priority": 2,
+   "when": {
+    "event": "near_miss"
+   },
+   "text": "Another inch, you'd be a rug."
+  },
+  {
+   "id": "first_kill_a",
+   "who": "azrael",
+   "priority": 2,
+   "when": {
+    "event": "first_kill"
+   },
+   "text": "Efficient."
+  },
+  {
+   "id": "first_kill_m",
+   "who": "malice",
+   "priority": 2,
+   "when": {
+    "event": "first_kill"
+   },
+   "text": "Ooh, messy!"
+  },
+  {
+   "id": "kill_m",
+   "who": "malice",
+   "priority": 2,
+   "when": {
+    "event": "kill"
+   },
+   "text": "Again! Again!"
+  },
+  {
+   "id": "kill_a",
+   "who": "azrael",
+   "priority": 2,
+   "when": {
+    "event": "kill"
+   },
+   "text": "One fewer in the queue."
+  },
+  {
+   "id": "detonate_a",
+   "who": "azrael",
+   "priority": 2,
+   "when": {
+    "event": "detonate"
+   },
+   "text": "...Structurally rude."
+  },
+  {
+   "id": "detonate_m",
+   "who": "malice",
+   "priority": 2,
+   "when": {
+    "event": "detonate"
+   },
+   "text": "I would like that framed."
+  },
+  {
+   "id": "parry_a",
+   "who": "azrael",
+   "priority": 2,
+   "when": {
+    "event": "parry"
+   },
+   "text": "Correct."
+  },
+  {
+   "id": "parry_m",
+   "who": "malice",
+   "priority": 2,
+   "when": {
+    "event": "parry"
+   },
+   "text": "Send it back with a card!"
+  },
+  {
+   "id": "hit_a",
+   "who": "azrael",
+   "priority": 2,
+   "when": {
+    "event": "hit"
+   },
+   "text": "That counted."
+  },
+  {
+   "id": "hit_m",
+   "who": "malice",
+   "priority": 2,
+   "when": {
+    "event": "hit"
+   },
+   "text": "Ow! Is that mine?"
+  },
+  {
+   "id": "gap_low_a",
+   "who": "azrael",
+   "priority": 3,
+   "when": {
+    "event": "gap_low"
+   },
+   "text": "He is close."
+  },
+  {
+   "id": "gap_low_m",
+   "who": "malice",
+   "priority": 3,
+   "when": {
+    "event": "gap_low"
+   },
+   "text": "Don't look. Okay, look."
+  },
+  {
+   "id": "glare_a",
+   "who": "azrael",
+   "priority": 2,
+   "when": {
+    "event": "glare"
+   },
+   "text": "Light. Behind you."
+  },
+  {
+   "id": "glare_m",
+   "who": "malice",
+   "priority": 2,
+   "when": {
+    "event": "glare"
+   },
+   "text": "Is that a flashlight? Cute."
+  },
+  {
+   "id": "zone_a",
+   "who": "azrael",
+   "priority": 1,
+   "when": {
+    "event": "zone_change"
+   },
+   "text": "New jurisdiction.",
+   "reply": {
+    "who": "malice",
+    "text": "New decor! I hate it."
+   }
+  },
+  {
+   "id": "rewrite_good_a",
+   "who": "azrael",
+   "priority": 2,
+   "when": {
+    "event": "rewrite_good"
+   },
+   "text": "Elegant edit."
+  },
+  {
+   "id": "rewrite_good_m",
+   "who": "malice",
+   "priority": 2,
+   "when": {
+    "event": "rewrite_good"
+   },
+   "text": "You just changed the sky."
+  },
+  {
+   "id": "rewrite_bad_a",
+   "who": "azrael",
+   "priority": 2,
+   "when": {
+    "event": "rewrite_bad"
+   },
+   "text": "That was optional."
+  },
+  {
+   "id": "rewrite_bad_m",
+   "who": "malice",
+   "priority": 2,
+   "when": {
+    "event": "rewrite_bad"
+   },
+   "text": "Bold. Wrong. Bold."
+  },
+  {
+   "id": "fall_a",
+   "who": "azrael",
+   "priority": 2,
+   "when": {
+    "event": "fall"
+   },
+   "text": "Up. Up."
+  },
+  {
+   "id": "fall_m",
+   "who": "malice",
+   "priority": 2,
+   "when": {
+    "event": "fall"
+   },
+   "text": "Gravity: undefeated."
+  },
+  {
+   "id": "seated_early_a",
+   "who": "azrael",
+   "priority": 4,
+   "when": {
+    "event": "seated",
+    "max_distance": 600
+   },
+   "text": "Seated. As predicted."
+  },
+  {
+   "id": "seated_early_m",
+   "who": "malice",
+   "priority": 4,
+   "when": {
+    "event": "seated",
+    "max_distance": 600
+   },
+   "text": "Aw, he got you."
+  },
+  {
+   "id": "seated_after_pb_a",
+   "who": "azrael",
+   "priority": 4,
+   "when": {
+    "event": "seated",
+    "flag": "pb_this_run"
+   },
+   "text": "Respectable."
+  },
+  {
+   "id": "seated_after_pb_m",
+   "who": "malice",
+   "priority": 4,
+   "when": {
+    "event": "seated",
+    "flag": "pb_this_run"
+   },
+   "text": "Still bragging rights."
+  },
+  {
+   "id": "seated_late_a",
+   "who": "azrael",
+   "priority": 4,
+   "when": {
+    "event": "seated",
+    "min_distance": 600
+   },
+   "text": "He was polite about it."
+  },
+  {
+   "id": "pb_a",
+   "who": "azrael",
+   "priority": 2,
+   "when": {
+    "event": "personal_best"
+   },
+   "text": "A new record. Provisionally."
+  },
+  {
+   "id": "pb_m",
+   "who": "malice",
+   "priority": 2,
+   "when": {
+    "event": "personal_best"
+   },
+   "text": "STANDING OVATION."
+  },
+  {
+   "id": "repeat_death_a",
+   "who": "azrael",
+   "priority": 4,
+   "when": {
+    "event": "seated",
+    "counter": {
+     "deaths_by.$hazard": ">=3"
+    }
+   },
+   "text": "That $hazard again.",
+   "reply": {
+    "who": "malice",
+    "text": "Marry it already."
+   },
+   "callback": true
+  },
+  {
+   "id": "slow_a",
+   "who": "azrael",
+   "priority": 1,
+   "when": {
+    "event": "slow"
+   },
+   "text": "Momentum, please."
+  },
+  {
+   "id": "slow_m",
+   "who": "malice",
+   "priority": 1,
+   "when": {
+    "event": "slow"
+   },
+   "text": "Is this a picnic?"
+  },
+  {
+   "id": "echo_a",
+   "who": "azrael",
+   "priority": 2,
+   "when": {
+    "event": "echo"
+   },
+   "text": "It is learning you."
+  },
+  {
+   "id": "echo_m",
+   "who": "malice",
+   "priority": 2,
+   "when": {
+    "event": "echo"
+   },
+   "text": "Try something new, Boss."
+  },
+  {
+   "id": "fragment_a",
+   "who": "azrael",
+   "priority": 2,
+   "when": {
+    "event": "fragment"
+   },
+   "text": "That one is yours."
+  },
+  {
+   "id": "fragment_m",
+   "who": "malice",
+   "priority": 2,
+   "when": {
+    "event": "fragment"
+   },
+   "text": "Collect the feelings!"
+  },
+  {
+   "id": "m1000_a",
+   "who": "azrael",
+   "priority": 1,
+   "when": {
+    "event": "milestone_1000"
+   },
+   "text": "Distance acknowledged."
+  },
+  {
+   "id": "m1000_m",
+   "who": "malice",
+   "priority": 1,
+   "when": {
+    "event": "milestone_1000"
+   },
+   "text": "A thousand! Absurd."
+  },
+  {
+   "id": "vote_a",
+   "who": "azrael",
+   "priority": 2,
+   "when": {
+    "event": "vote_open"
+   },
+   "text": "A moment. We differ."
+  },
+  {
+   "id": "vote_m",
+   "who": "malice",
+   "priority": 2,
+   "when": {
+    "event": "vote_open"
+   },
+   "text": "Pick me, pick me."
+  },
+  {
+   "id": "boss_a",
+   "who": "azrael",
+   "priority": 4,
+   "when": {
+    "event": "boss_intro"
+   },
+   "text": "Prepare."
+  },
+  {
+   "id": "boss_m",
+   "who": "malice",
+   "priority": 4,
+   "when": {
+    "event": "boss_intro"
+   },
+   "text": "Oh, he's big."
+  },
+  {
+   "id": "escape_a",
+   "who": "azrael",
+   "priority": 2,
+   "when": {
+    "event": "barely_escaped"
+   },
+   "text": "...I did not breathe."
+  },
+  {
+   "id": "escape_m",
+   "who": "malice",
+   "priority": 2,
+   "when": {
+    "event": "barely_escaped"
+   },
+   "text": "I SAW GOD. Rude."
+  },
+  {
+   "id": "danger_crawler",
+   "who": "azrael",
+   "priority": 3,
+   "when": {
+    "event": "danger_crawler"
+   },
+   "text": "Ceiling!"
+  },
+  {
+   "id": "danger_whistle",
+   "who": "malice",
+   "priority": 3,
+   "when": {
+    "event": "danger_whistle"
+   },
+   "text": "Whistle! Stop him!"
+  },
+  {
+   "id": "danger_jumper",
+   "who": "azrael",
+   "priority": 3,
+   "when": {
+    "event": "danger_jumper"
+   },
+   "text": "Queue jumper. Left."
+  },
+  {
+   "id": "glyph_ahead_a",
+   "who": "azrael",
+   "priority": 4,
+   "when": {
+    "event": "glyph_ahead"
+   },
+   "text": "Rule glyph ahead. Your choice."
+  },
+  {
+   "id": "glyph_ahead_m",
+   "who": "malice",
+   "priority": 4,
+   "when": {
+    "event": "glyph_ahead"
+   },
+   "text": "Glyph! Hit it, hit it!"
+  },
+  {
+   "id": "breather_a",
+   "who": "azrael",
+   "priority": 0,
+   "when": {
+    "event": "breather"
+   },
+   "text": "Breathe. He does not."
+  },
+  {
+   "id": "breather_m",
+   "who": "malice",
+   "priority": 0,
+   "when": {
+    "event": "breather"
+   },
+   "text": "Nice hallway. Bit long."
+  },
+  {
+   "id": "breather_m2",
+   "who": "malice",
+   "priority": 1,
+   "when": {
+    "event": "breather",
+    "counter": {
+     "runs": ">=3"
+    }
+   },
+   "text": "Have we been here before?",
+   "reply": {
+    "who": "azrael",
+    "text": "Every time."
+   }
+  },
+  {
+   "id": "banter_score",
+   "who": "malice",
+   "priority": 1,
+   "when": {
+    "event": "breather",
+    "counter": {
+     "kills_total": ">=50"
+    }
+   },
+   "text": "Fifty kills. I'm keeping score.",
+   "reply": {
+    "who": "azrael",
+    "text": "Please stop keeping score."
+   },
+   "cooldown_runs": 5
+  },
+  {
+   "id": "tut_wake",
+   "who": "azrael",
+   "priority": 4,
+   "when": {
+    "event": "tut_wake"
+   },
+   "text": "Up. Run. Do not look back."
+  },
+  {
+   "id": "tut_jump",
+   "who": "malice",
+   "priority": 4,
+   "when": {
+    "event": "tut_jump"
+   },
+   "text": "Chairs! Hop them, Boss. SPACE."
+  },
+  {
+   "id": "tut_slide",
+   "who": "azrael",
+   "priority": 4,
+   "when": {
+    "event": "tut_slide"
+   },
+   "text": "Tall shutter. Under. C."
+  },
+  {
+   "id": "tut_wall",
+   "who": "malice",
+   "priority": 4,
+   "when": {
+    "event": "tut_wall"
+   },
+   "text": "Use the violet walls, Boss."
+  },
+  {
+   "id": "tut_gap",
+   "who": "azrael",
+   "priority": 4,
+   "when": {
+    "event": "tut_gap"
+   },
+   "text": "Gap. Jump twice, or dash. F."
+  },
+  {
+   "id": "tut_parry",
+   "who": "azrael",
+   "priority": 4,
+   "when": {
+    "event": "tut_parry"
+   },
+   "text": "Red number: he lunges. Parry. V."
+  },
+  {
+   "id": "tut_shoot",
+   "who": "malice",
+   "priority": 4,
+   "when": {
+    "event": "tut_shoot"
+   },
+   "text": "Or shoot him. Right click!"
+  },
+  {
+   "id": "tut_glyph",
+   "who": "azrael",
+   "priority": 4,
+   "when": {
+    "event": "tut_glyph"
+   },
+   "text": "The glyph. Strike it. Change the rules."
+  },
+  {
+   "id": "tut_usher",
+   "who": "malice",
+   "priority": 4,
+   "when": {
+    "event": "tut_usher"
+   },
+   "text": "...Boss. Behind you. Light."
+  },
+  {
+   "id": "tut_usher2",
+   "who": "azrael",
+   "priority": 4,
+   "when": {
+    "event": "tut_usher2"
+   },
+   "text": "Faster. He is very polite."
+  },
+  {
+   "id": "tut_again",
+   "who": "malice",
+   "priority": 4,
+   "when": {
+    "event": "tut_again"
+   },
+   "text": "That's not death. Again?"
+  }
+ ]
 }
