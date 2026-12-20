@@ -1,0 +1,42 @@
+; Engine configuration file.
+; BAD OMEN - vertical slice. Godot 4.4+ (developed on 4.8), Compatibility renderer (WebGL 2).
+
+config_version=5
+
+[application]
+
+config/name="BAD OMEN"
+config/description="First-person supernatural action vertical slice."
+run/main_scene="res://scenes/main.tscn"
+config/features=PackedStringArray("4.4", "GL Compatibility")
+boot_splash/bg_color=Color(0.027, 0.016, 0.059, 1)
+boot_splash/show_image=false
+config/icon="res://icon.svg"
+
+[autoload]
+
+Game="*res://src/core/game.gd"
+InputRouter="*res://src/core/input_router.gd"
+Juice="*res://src/core/juice.gd"
+Rules="*res://src/rules/rules.gd"
+
+[display]
+
+window/size/viewport_width=1280
+window/size/viewport_height=720
+window/stretch/mode="canvas_items"
+window/stretch/aspect="expand"
+window/vsync/vsync_mode=1
+
+[physics]
+
+common/physics_ticks_per_second=120
+common/max_physics_steps_per_frame=8
+
+[rendering]
+
+renderer/rendering_method="gl_compatibility"
+renderer/rendering_method.mobile="gl_compatibility"
+textures/canvas_textures/default_texture_filter=0
+environment/defaults/default_clear_color=Color(0.027, 0.016, 0.059, 1)
+anti_aliasing/quality/msaa_3d=0

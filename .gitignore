@@ -1,0 +1,14 @@
+.engine/
+.godot/
+build/
+*.translation
+.DS_Store
+
+# editor / OS / logs
+*.log
+*.tmp
+*.import~
+.vscode/
+.idea/
+/tmp/
+*.swp

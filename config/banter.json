@@ -1,0 +1,86 @@
+{
+  "global_cooldown": 3.5,
+  "idle_after": 22.0,
+  "companions": {
+    "azrael": {"name": "AZRAEL", "color": "9ec8ff", "side": "left"},
+    "malice": {"name": "MALICE", "color": "ff6a8a", "side": "right"}
+  },
+  "lines": {
+    "kill": [
+      {"who": "malice", "text": "Ooh, that one popped.", "reply": {"who": "azrael", "text": "Please do not narrate the dead."}},
+      {"who": "azrael", "text": "Efficient. Barely.", "reply": {"who": "malice", "text": "Barely?! I loved it."}},
+      {"who": "malice", "text": "Again! Again!"}
+    ],
+    "detonate": [
+      {"who": "malice", "text": "BOOM! Marry me.", "reply": {"who": "azrael", "text": "...Structural damage noted. Impressive."}},
+      {"who": "azrael", "text": "Freeze, then fire. Textbook.", "reply": {"who": "malice", "text": "Textbook? That was poetry."}}
+    ],
+    "parry": [
+      {"who": "azrael", "text": "Well timed."},
+      {"who": "malice", "text": "Send it back with interest!"}
+    ],
+    "dodge": [
+      {"who": "malice", "text": "Too slow, meat-puppets!"},
+      {"who": "azrael", "text": "Acceptable footwork."}
+    ],
+    "hurt": [
+      {"who": "azrael", "text": "You are bleeding. Stop it."},
+      {"who": "malice", "text": "Ow! ...wait, that was you. Hehe."}
+    ],
+    "low_hp": [
+      {"who": "azrael", "text": "Retreat. Or dash. Anything.", "reply": {"who": "malice", "text": "Or die spectacularly. Your call!"}}
+    ],
+    "freeze": [
+      {"who": "azrael", "text": "Hold them there."},
+      {"who": "malice", "text": "Now set it on FIRE."}
+    ],
+    "rule": [
+      {"who": "azrael", "text": "The rules have been amended.", "reply": {"who": "malice", "text": "Without a hearing! Delicious."}},
+      {"who": "malice", "text": "New rule! Try to keep up."}
+    ],
+    "rule_low_gravity": [
+      {"who": "malice", "text": "Wheeee! Launch them higher!", "reply": {"who": "azrael", "text": "Mind the ceiling."}}
+    ],
+    "rule_glass": [
+      {"who": "azrael", "text": "Everything is fragile now. Including you.", "reply": {"who": "malice", "text": "Finally, some honesty."}}
+    ],
+    "rule_gunslinger": [
+      {"who": "malice", "text": "Swords? Never heard of them.", "reply": {"who": "azrael", "text": "Draw."}}
+    ],
+    "rule_wildfire": [
+      {"who": "malice", "text": "Spread it. Spread it!", "reply": {"who": "azrael", "text": "Responsibly. Please."}}
+    ],
+    "vote_open": [
+      {"who": "azrael", "text": "A moment. We have opinions."},
+      {"who": "malice", "text": "Pick me. Pick me."}
+    ],
+    "vote_win_azrael": [
+      {"who": "azrael", "text": "Wise.", "reply": {"who": "malice", "text": "Boooring."}}
+    ],
+    "vote_win_malice": [
+      {"who": "malice", "text": "Yes! I knew you had taste.", "reply": {"who": "azrael", "text": "I withdraw all confidence."}}
+    ],
+    "vote_ignored": [
+      {"who": "azrael", "text": "Indecision is also a decision."},
+      {"who": "malice", "text": "Boo. Fine. Ignore us."}
+    ],
+    "idle": [
+      {"who": "malice", "text": "Is something going to happen?", "reply": {"who": "azrael", "text": "Patience. It always does."}},
+      {"who": "azrael", "text": "The waiting room is aptly named."}
+    ]
+  },
+  "votes": [
+    {"id": "rule_a", "type": "rule", "prompt": "Rewrite the rules?",
+     "a": {"who": "azrael", "label": "GLASS - everyone hits harder", "effect": {"rule": "glass"}},
+     "b": {"who": "malice", "label": "LOW GRAVITY - float, juggle", "effect": {"rule": "low_gravity"}}},
+    {"id": "rule_b", "type": "rule", "prompt": "Rewrite the rules?",
+     "a": {"who": "azrael", "label": "OVERCLOCK - faster foes, harder hits", "effect": {"rule": "overclock"}},
+     "b": {"who": "malice", "label": "WILDFIRE - fire spreads", "effect": {"rule": "wildfire"}}},
+    {"id": "tactic", "type": "tactic", "prompt": "Which power gets the hurry-up?",
+     "a": {"who": "azrael", "label": "COLD HANDS - freeze recharges 3x faster (15s)", "effect": {"buff": {"name": "COLD HANDS", "dur": 15, "mods": {"freeze_cd_mult": 0.33}}}},
+     "b": {"who": "malice", "label": "HOT HEAD - ignite recharges 3x faster (15s)", "effect": {"buff": {"name": "HOT HEAD", "dur": 15, "mods": {"ignite_cd_mult": 0.33}}}}},
+    {"id": "risk", "type": "risk", "prompt": "Make a deal?",
+     "a": {"who": "azrael", "label": "DECLINE - restore 30 HP", "effect": {"heal": 30}},
+     "b": {"who": "malice", "label": "DEAL - 1.6x damage dealt AND taken (15s)", "effect": {"buff": {"name": "BAD DEAL", "dur": 15, "mods": {"dmg_to_enemy": 1.6, "dmg_to_player": 1.6}}}}}
+  ]
+}
