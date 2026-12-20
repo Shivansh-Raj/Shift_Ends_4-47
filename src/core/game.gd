@@ -11,6 +11,7 @@ var tuning_open := false
 var new_art := true            ## art spike: modelled enemies/hands instead of the placeholder shapes
 var jumper_face := 0           ## index into ArtLib.FACES (0 mask, 1 doll, 2 clerk)
 var grade := 1                 ## 0 pixel/dither at 540p, 1 ink/paper at 1080p, 2 plain 1080p
+var damage_numbers := false    ## arcade numbers over enemies: off with the new art (they kill the dread)
 var brutality := 1             ## 0 off, 1 stylised (paper/ink/stuffing), 2 extreme (adds red ichor): looks only, never balance
 var force_boot := false  ## perf tools: show the staged loader even in test mode
 var is_test := false  ## set by headless tests to skip UI/mouse-capture logic

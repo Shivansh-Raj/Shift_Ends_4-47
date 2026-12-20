@@ -121,6 +121,8 @@ func _prewarm() -> void:
 	Gore.prewarm(player.camera.global_position - player.camera.global_basis.z * 3.0)
 	Juice.prewarm_audio()
 	player.combat.viewmodel.play_shot()
+	if look:
+		await look.prewarm()
 	_chair.visible = true
 	_chair.position = Vector3(0, -50, 0)
 	if not "prewarm" in SpikeLook.debug_off:

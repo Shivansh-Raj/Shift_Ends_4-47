@@ -23,6 +23,7 @@ for s in (1, -1):
     cushion(p, (0, -s * .40, .44), .56, .50, .09, VINYL); M = Matrix.Translation((0, -s * .115, .70)) @ Matrix.Rotation(math.radians(-s * 9), 4, "X"); cushion(p, (0, 0, 0), .56, .075, .46, VINYL, M)
     for x in (-.26, .26): rod(p, [(x, -s * .62, .0), (x, -s * .60, .40), (x, -s * .14, .40), (x, -s * .07, .92)], .014, METAL, 7)
     rod(p, [(-.285, -s * .18, .62), (-.285, -s * .58, .62), (-.285, -s * .60, .42)], .016, METAL, 7); p.box((-.285, -s * .40, .645), (.045, .34, .025), WOOD, "x")
+for s in (1, -1): cushion(p, (0, -s * .64, .215), .595, .045, .37, VINYL)        # solid front: you can jump it, you cannot slide under it
 rod(p, [(-.30, 0, .36), (.30, 0, .36)], .025, METAL); p.to_object(MAT)
 p = Part("Coat"); P, UV, W = [], [], []                                                     # an overcoat sitting in a chair with nobody in it
 for i in range(11):

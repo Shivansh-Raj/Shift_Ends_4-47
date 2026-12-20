@@ -11,3 +11,5 @@ Newest at the bottom. Times are local.
 
 ## Timeline
 - 21 Dec 00:41 Tools installed in `.engine`: Blender 4.5.18 LTS (checksum and notarisation verified), Python venv (numpy, pillow). Script: `tools/setup_art_tools.sh`.
+- 21 Dec 01:42 GPU driver hang found by stress test and fixed: soft positional shadow filter off. 398 rebuilds, 8 min, no hang. (`tools/stress.sh`)
+- 21 Dec 02:08 **Art spike checkpoints 2 and 3 complete** (doc 14). The Queue Jumper, hands, Usher arm, dressed run, grades, gore, governor and overlay all work in the real run. 9/9 suites green. Readability re-measured.

@@ -38,6 +38,8 @@ func _ready() -> void:
 		var head := String(mi.name).begins_with("head_")
 		mi.material_override = ArtLib.mat(String(mi.name) if head else "jumper_body", 1.0)
 		mi.extra_cull_margin = 1.0
+		if String(mi.name) == "ticket" or head:
+			mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF      # tiny shadows, one draw call each per light
 		mi.set_instance_shader_parameter("rim", 1.3)      # readability: warm edge against the cool room
 	_b_chest = skel.find_bone("chest")
 	_b_head = skel.find_bone("head")
@@ -89,20 +91,29 @@ func _process(dt: float) -> void:
 	if host == null or host._hit_freeze <= 0.0:
 		anim.advance(dt * freeze_speed)
 	_layers(dt)
-	for mi: MeshInstance3D in parts.values():
-		mi.set_instance_shader_parameter("impact", 1.0 if impact > 0.0 else 0.0)
-		mi.set_instance_shader_parameter("frost", frost)
-		mi.set_instance_shader_parameter("glow", Color(1.0, 0.13, 0.03, bib * 2.4))
+	_param("impact", 1.0 if impact > 0.0 else 0.0)
+	_param("frost", frost)
+	_param("glow", Color(1.0, 0.13, 0.03, snappedf(bib * 2.4, 0.05)))
 	if impact > 0.0:
 		impact -= dt / 0.034             # two frames at 60
+
+
+var _sent := {}
+
+## only talk to the renderer when a value changed (12 enemies x 9 pieces x 4 values per frame adds up)
+func _param(k: String, v: Variant) -> void:
+	if _sent.get(k) == v:
+		return
+	_sent[k] = v
+	for mi: MeshInstance3D in parts.values():
+		mi.set_instance_shader_parameter(k, v)
 
 
 func _follow(dt: float) -> void:
 	var frozen := host.frozen_t > 0.0
 	freeze_speed = move_toward(freeze_speed, 0.0 if frozen else 1.0, dt / 0.05)
 	frost = move_toward(frost, 1.0 if frozen else 0.0, dt / (0.25 if frozen else 0.12))
-	for mi: MeshInstance3D in parts.values():
-		mi.set_instance_shader_parameter("burn", 1.0 if host.burn_t > 0.0 else 0.0)
+	_param("burn", 1.0 if host.burn_t > 0.0 else 0.0)
 	if frozen:
 		bib = 0.0
 		return

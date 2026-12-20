@@ -46,6 +46,7 @@ void fragment() {
 	float rough = orm.g;
 	float metal = orm.b;
 	vec3 emis = glow.rgb * glow.a * orm.r;
+	emis += glow.rgb * max(glow.a - 1.0, 0.0) * 0.42;        // a strong glow (the tell) sets the WHOLE silhouette alight, not just the bib
 	NORMAL_MAP = texture(normal_tex, UV).rgb;
 	NORMAL_MAP_DEPTH = normal_depth;
 	float fres = pow(1.0 - clamp(dot(NORMAL, VIEW), 0.0, 1.0), 3.0);
@@ -58,7 +59,7 @@ void fragment() {
 		alb = mix(alb, mix(vec3(0.50, 0.74, 0.86), vec3(0.93, 0.98, 1.0), n), f * 0.86);
 		rough = mix(rough, 0.12 + 0.3 * n, f);
 		metal *= 1.0 - f;
-		emis = mix(emis, vec3(0.05, 0.20, 0.28) + vec3(0.25, 0.6, 0.75) * fres, f);
+		emis = mix(emis, vec3(0.01, 0.05, 0.08) + vec3(0.25, 0.6, 0.75) * fres * 0.8, f);
 	}
 	if (burn > 0.0) {
 		float n = vnoise(local_pos * 14.0 + vec3(0.0, -TIME * 3.0, 0.0));

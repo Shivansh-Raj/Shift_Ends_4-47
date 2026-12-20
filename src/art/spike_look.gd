@@ -41,6 +41,7 @@ var _toast: Label
 var _toast_t := 0.0
 var _motes: GPUParticles3D
 var _chair_seed := 0
+var _bib_light: OmniLight3D      ## one lamp, lent to whichever Queue Jumper is in its tell: the number lights the face from below
 
 
 func setup(l: RunLevel) -> void:
@@ -82,11 +83,18 @@ func setup(l: RunLevel) -> void:
 		o.light_volumetric_fog_energy = 0.6
 		add_child(o)
 		lamps.append(o)
+	_bib_light = OmniLight3D.new()
+	_bib_light.light_color = Color(1.0, 0.34, 0.12)
+	_bib_light.omni_range = 3.2
+	_bib_light.light_energy = 0.0
+	_bib_light.light_volumetric_fog_energy = 2.0
+	add_child(_bib_light)
 	var sp := level.usher._spot
 	sp.shadow_enabled = true
 	sp.light_volumetric_fog_energy = 3.0
 	sp.light_color = Color(1.0, 0.78, 0.44)
 	sp.spot_range = 60.0
+	_guard()
 	arm = ReachArm.new()
 	arm.pursuer = level.pursuer
 	arm.cam = level.player.camera
@@ -111,6 +119,80 @@ func setup(l: RunLevel) -> void:
 	perf = SpikePerf.new()
 	perf.visible = false
 	add_child(perf)
+
+
+const GUARD := "user://gpu_guard"
+var safe_mode := false
+
+## If the last session never closed properly (a GPU hang ends the process), start this one in a plainer, safer look.
+func _guard() -> void:
+	if Game.is_test:
+		return
+	safe_mode = FileAccess.file_exists(GUARD)
+	var f := FileAccess.open(GUARD, FileAccess.WRITE)
+	if f:
+		f.store_string("running")
+		f.close()
+	if safe_mode:
+		env.volumetric_fog_enabled = false
+		env.ssao_enabled = false
+		level.usher._spot.shadow_enabled = false
+		level._sun.shadow_enabled = false
+		call_deferred("_safe_note")
+
+
+func _safe_note() -> void:
+	toast("THE LAST SESSION ENDED ABRUPTLY: STARTED WITHOUT FOG AND SHADOWS. CLOSE NORMALLY AND REOPEN TO RESTORE THEM.")
+	_toast_t = 8.0
+
+
+func _exit_tree() -> void:
+	if not Game.is_test and FileAccess.file_exists(GUARD):
+		DirAccess.remove_absolute(ProjectSettings.globalize_path(GUARD))
+
+
+## first use of everything that normally appears only mid-run, one family per few frames, behind the loading screen
+func prewarm() -> void:
+	var cam := level.player.camera
+	var front := cam.global_position - cam.global_basis.z * 3.0
+	var eye := Node3D.new()
+	add_child(eye)
+	eye.global_position = front
+	_eye(eye, Vector3.ZERO, 0.0, 1.0)
+	await _frames(3)
+	arm._vis = 1.0
+	arm.amount = 1.0
+	await _frames(3)
+	var vm := level.player.combat.viewmodel
+	for i in 3:
+		vm.play_melee(i, 0.05, 0.09, 0.1)
+		await _frames(5)
+	for k in ["freeze", "ignite"]:
+		vm.play_power(k)
+		await _frames(3)
+	vm.play_shot()
+	var e := QueueJumper.new()
+	e.trigger_dist = 0.0
+	level.add_child(e)
+	e.global_position = front + Vector3(0, -1.5, -2.0)
+	await _frames(4)
+	if is_instance_valid(e) and e.body:
+		e.body.impact = 1.0
+		e.body.frost = 1.0
+		e.body.bib = 1.0
+		await _frames(3)
+		Gore.kill(e.body, Vector3(0, 0, -1), "heavy", false, Vector3.ZERO, level)
+		e.body = null
+		e.queue_free()
+	await _frames(6)
+	Fx.shockwave(front, Color.WHITE, 2.0, 0.2)
+	await _frames(4)
+	eye.queue_free()
+
+
+func _frames(n: int) -> void:
+	for i in n:
+		await get_tree().process_frame
 
 
 func _make_motes() -> void:
@@ -197,10 +279,19 @@ func dress(b: ChunkBuilder, holder: Node3D, z0: float) -> void:
 			var n := maxi(1, roundi(bm.size.x / 0.6))
 			var coat := rng.randi() % n
 			_chair_seed += 1
+			var mm := MultiMesh.new()               # the whole row is one draw call
+			mm.transform_format = MultiMesh.TRANSFORM_3D
+			mm.mesh = _prop("ChairPair")
+			mm.instance_count = n
+			var row := MultiMeshInstance3D.new()
+			row.multimesh = mm
+			row.material_override = ArtLib.mat("props")
+			holder.add_child(row)
+			row.set_instance_shader_parameter("glow", Color(1.0, 0.55, 0.22, 2.6))
+			row.set_instance_shader_parameter("rim", 0.5)
 			for i in n:
 				var x := at.x - bm.size.x * 0.5 + (i + 0.5) * bm.size.x / n
-				var c := _put(holder, "ChairPair", Vector3(x, at.y - bm.size.y * 0.5, at.z), 0.0, 0.9)
-				c.scale = Vector3(bm.size.x / n / 0.6, bm.size.y / 0.95, 1.0)
+				mm.set_instance_transform(i, Transform3D(Basis.from_scale(Vector3(bm.size.x / n / 0.6, bm.size.y / 0.95, 1.0)), Vector3(x, at.y - bm.size.y * 0.5, at.z)))
 				if i == coat and _chair_seed % 2 == 0:
 					_put(holder, "Coat", Vector3(x, at.y - bm.size.y * 0.5, at.z + 0.14), 0.0)
 	# wall furniture: never orange, never in the lane, always within 0.25 m of the wall
@@ -215,7 +306,7 @@ func dress(b: ChunkBuilder, holder: Node3D, z0: float) -> void:
 				2: _put(holder, "Notice", Vector3(s * 5.99, 2.5, z), yaw)
 				_: _eye(holder, Vector3(s * 5.97, rng.randf_range(2.4, 4.6), z), yaw, rng.randf_range(0.8, 1.7))
 		z -= rng.randf_range(4.5, 9.0)
-	if b.length > 40.0:
+	if b.length > 40.0 and _chair_seed % 2 == 0:
 		_put(holder, "NowServing", Vector3(0, 5.9, -b.length + 0.8), 0.0, 2.0)
 
 
@@ -273,7 +364,7 @@ func _process(dt: float) -> void:
 			continue
 		var z := _lamp_z[i]
 		o.global_position = Vector3(0, 6.0, z)
-		o.light_energy = (1.25 + 0.75 * breath(z)) * house
+		o.light_energy = (1.5 + 0.6 * breath(z)) * house
 	for tr: MeshInstance3D in get_tree().get_nodes_in_group("troffer"):
 		tr.set_instance_shader_parameter("glow", Color(0.82, 1.0, 0.86, (1.4 + 1.8 * breath(tr.global_position.z)) * house))
 	level._sun.light_energy = 0.30 * house
@@ -294,6 +385,13 @@ func _process(dt: float) -> void:
 		e.set_instance_shader_parameter("look", clampf(-d * signf(e.global_position.x) * 0.4, -1.0, 1.0))
 	for h: Node3D in get_tree().get_nodes_in_group("clock_hand"):
 		h.rotation.z = TAU * fmod(floorf(_t * 1.0) / 60.0, 1.0)      # ticks backwards
+	var near: QueueJumper = null
+	for q in get_tree().get_nodes_in_group("enemy"):
+		if q is QueueJumper and q.body and (near == null or absf(q.global_position.z - pz) < absf(near.global_position.z - pz)) and q.body.bib > 0.2:
+			near = q
+	_bib_light.light_energy = near.body.bib * 3.0 if near else 0.0
+	if near:
+		_bib_light.global_position = near.global_position + near.global_basis.z.normalized() * 0.75 + Vector3(0, 1.05, 0)
 	_motes.global_position = level.player.global_position + Vector3(0, 2.6, -13.0)
 	_toast_t -= dt
 	_toast.modulate.a = clampf(_toast_t, 0.0, 1.0)

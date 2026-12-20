@@ -16,7 +16,7 @@ static var gibs: Array[RigidBody3D] = []
 static var decals: Array[Decal] = []
 static var pools := {}
 static var next := {}
-static var corpses: Array[Node3D] = []
+static var corpses := []
 static var governor := 0                 ## 0 full, 1 reduced, 2 minimal
 static var avg_ms := 8.0
 static var _born := {}
@@ -217,7 +217,7 @@ static func live_decals() -> int:
 
 
 static func tick(dt: float) -> void:
-	for k: Node3D in _born.keys():
+	for k in _born.keys():               # untyped on purpose: a corpse may have been freed with its chunk
 		if not is_instance_valid(k):
 			_born.erase(k)
 			continue
@@ -227,10 +227,11 @@ static func tick(dt: float) -> void:
 		if k is Decal:
 			(k as Decal).albedo_mix = clampf(left / 1.5, 0.0, 1.0)
 		elif k is RigidBody3D:
-			(k.get_child(1) as MeshInstance3D).set_instance_shader_parameter("dissolve", clampf(1.0 - left / 0.4, 0.0, 1.0))
+			if left < 0.4:
+				(k.get_child(1) as MeshInstance3D).set_instance_shader_parameter("dissolve", clampf(1.0 - left / 0.4, 0.0, 1.0))
 		else:
-			for mi: MeshInstance3D in k.find_children("*", "MeshInstance3D", true, false):
-				mi.set_instance_shader_parameter("dissolve", clampf(1.0 - left / 0.5, 0.0, 1.0))
+			if left < 0.5:
+				(k as JumperBody)._param("dissolve", clampf(1.0 - left / 0.5, 0.0, 1.0))
 		if left <= 0.0:
 			_born.erase(k)
 			if k is RigidBody3D:
@@ -309,9 +310,10 @@ static func kill(body: JumperBody, dir: Vector3, kind: String, frozen: bool, car
 	corpses.append(body)
 	_born[body] = [0.0, 2.4]
 	while corpses.size() > MAX_CORPSES:
-		var old: Node3D = corpses.pop_front()
+		var old = corpses.pop_front()
 		_born.erase(old)
-		old.queue_free()
+		if is_instance_valid(old):
+			old.queue_free()
 
 
 const BONE := {"head": "head", "arm_L": "uarm.L", "arm_R": "uarm.R", "leg_L": "thigh.L", "leg_R": "thigh.R", "torso": "chest"}

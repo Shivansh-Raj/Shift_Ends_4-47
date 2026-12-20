@@ -132,6 +132,9 @@ static func _make_burst(amount: int, mesh: Mesh) -> CPUParticles3D:
 static func burst(parent: Node, pos: Vector3, color: Color, count := 12, speed := 5.0, life := 0.35, size := 0.08) -> void:
 	if _root == null:
 		return
+	if Gore.active():                      # art spike: torn paper instead of coloured cubes
+		Gore.spray("paper", pos, Vector3.ZERO, speed * 0.7, color.lerp(Color(0.92, 0.84, 0.66), 0.45), clampf(count / 40.0, 0.12, 0.7))
+		return
 	var p: CPUParticles3D
 	if count > 14:
 		p = _big[_i_big]
@@ -200,7 +203,7 @@ static func shockwave(pos: Vector3, color: Color, radius := 10.0, dur := 0.4) ->
 
 
 static func popup(text: String, pos: Vector3, color: Color, big := false) -> void:
-	if _root == null:
+	if _root == null or (Gore.active() and not Game.damage_numbers):
 		return
 	var l := _popups[_i_popup]
 	_i_popup = (_i_popup + 1) % _popups.size()

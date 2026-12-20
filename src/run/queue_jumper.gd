@@ -38,6 +38,10 @@ func telegraph_time() -> float:
 var _tele := 0.8
 
 
+func _own_death() -> bool:
+	return Game.new_art and Gore.active()
+
+
 func _early_tell() -> bool:
 	return body != null
 

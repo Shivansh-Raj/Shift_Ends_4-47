@@ -137,12 +137,18 @@ func take_hit(info: DamageInfo) -> bool:
 	return false
 
 
+## true = this enemy draws its own death (no placeholder burst/ring)
+func _own_death() -> bool:
+	return false
+
+
 func _die() -> void:
 	dead = true
 	died.emit()
 	Juice.play("enemy_die", -6.0)
-	Fx.burst(get_parent(), aim_point(), Color(0.8, 0.5, 1.0), 24, 7.0, 0.5, 0.12)
-	if Game.run_mode:
+	if not _own_death():
+		Fx.burst(get_parent(), aim_point(), Color(0.8, 0.5, 1.0), 24, 7.0, 0.5, 0.12)
+	if Game.run_mode and not _own_death():
 		Fx.shockwave(aim_point(), Color(0.9, 0.7, 1.0), 4.5, 0.3)
 	visible = false
 	_col.set_deferred("disabled", true)

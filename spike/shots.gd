@@ -55,10 +55,11 @@ func _spawn(z: float, x := 0.0) -> QueueJumper:
 	return e
 
 func _jumper() -> void:
-	await _at(["bell_lane", -6.0, 9.0])
+	await _at(["vault_row", 27.0, 9.0])
 	for q in get_tree().get_nodes_in_group("enemy"): q.queue_free()
 	var e := _spawn(12.0)
 	e.process_mode = Node.PROCESS_MODE_DISABLED
+	await get_tree().create_timer(2.0).timeout
 	for d in [12.0, 6.0, 2.6]:
 		e.global_position.z = level.player.global_position.z - d
 		e.body.play("telegraph", 0.0, 0.0, true); e.body.anim.seek(0.5, true); e.body.bib = 1.0; e.body.freeze_speed = 0.0
@@ -69,7 +70,7 @@ func _jumper() -> void:
 
 func _gore() -> void:
 	for k in ["melee", "heavy", "blast", "ice"]:
-		await _at(["bell_lane", -6.0, 9.0])
+		await _at(["vault_row", 27.0, 9.0])
 		for q in get_tree().get_nodes_in_group("enemy"): q.queue_free()
 		var e := _spawn(3.6)
 		for i in 20: await get_tree().physics_frame
