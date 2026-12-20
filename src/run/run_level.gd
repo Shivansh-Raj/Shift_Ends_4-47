@@ -5,6 +5,7 @@ extends Node3D
 ## fatal): you reappear past the pit with a Gap penalty. Gap 0 = SEATED.
 
 signal run_started
+signal prewarmed
 signal run_ended(summary: Dictionary)
 
 const AHEAD_CHUNKS := 4
@@ -27,6 +28,7 @@ var _rng := RandomNumberGenerator.new()
 var seated := false
 var best := {}
 var run_count := 0
+var prewarm_done := false
 var _world_env: WorldEnvironment
 var _sun: DirectionalLight3D
 var _chair: Node3D
@@ -115,6 +117,8 @@ func _prewarm() -> void:
 	_chair.position = Vector3(0, -50, 0)
 	await _prewarm_chunks()
 	_chair.visible = false
+	prewarm_done = true
+	prewarmed.emit()
 
 
 ## Compile every chunk material/light/shader variant BEFORE play: build one of each chunk far away and render it

@@ -8,6 +8,7 @@ signal gravity_changed(new_dir: Vector3)
 var gravity_dir := Vector3.DOWN : set = set_gravity_dir
 var debug_visible := false
 var tuning_open := false
+var force_boot := false  ## perf tools: show the staged loader even in test mode
 var is_test := false  ## set by headless tests to skip UI/mouse-capture logic
 
 ## --- Run Mode (endless run) vs Gym (the original movement/combat sandbox) ---

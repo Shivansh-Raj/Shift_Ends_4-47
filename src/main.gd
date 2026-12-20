@@ -8,10 +8,17 @@ var companions: Companions
 var run_ui: RunUi
 var hud: Hud
 var tuning: TuningPanel
+var ready_to_play := false
 
 
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
+	var loader: BootLoader = null
+	if (not Game.is_test or Game.force_boot) and RenderingServer.get_rendering_device() != null:
+		loader = BootLoader.new()
+		loader.name = "BootLoader"
+		add_child(loader)
+		await loader.run()          # staged shader warm-up, before the level exists
 	view = PixelView.new()
 	view.name = "PixelView"
 	if Game.run_mode:
@@ -37,6 +44,13 @@ func _ready() -> void:
 		tuning.setup([player.cfg, player.combat.cfg, load("res://config/enemies.tres")], ["movement", "combat", "enemies"])
 		tuning.visible = false
 		hud.add_child(tuning)
+	if view.level is RunLevel and not view.level.prewarm_done:
+		await view.level.prewarmed  # chunks, enemies and effects compile behind the same screen
+	if loader:
+		if OS.is_debug_build():
+			loader.print_report()
+		loader.queue_free()
+	ready_to_play = true
 
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -48,6 +62,8 @@ func _unhandled_input(event: InputEvent) -> void:
 
 
 func _input(event: InputEvent) -> void:
+	if hud == null:
+		return
 	if event.is_action_pressed("debug_toggle"):
 		hud.toggle_debug()
 	elif event.is_action_pressed("tuning_toggle") and tuning:
@@ -76,6 +92,8 @@ func _input(event: InputEvent) -> void:
 
 
 func _process(_dt: float) -> void:
+	if view == null or hud == null:
+		return      # still behind the loading screen
 	var need_click := Input.mouse_mode != Input.MOUSE_MODE_CAPTURED and not Game.tuning_open and not Game.is_test
 	hud.set_overlay_visible(need_click)
 	get_tree().paused = need_click
