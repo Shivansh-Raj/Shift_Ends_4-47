@@ -161,14 +161,14 @@ func _move_tick(dt: float) -> void:
 		match st:
 			St.CHASE, St.CIRCLE:
 				_face(dir, up, dt)
-				if dist > cfg.circle_distance:
+				if dist > maxf(cfg.circle_distance, _tell_distance() if _early_tell() else 0.0):
 					st = St.CHASE
 					want = dir * cfg.rusher_speed * speed_mult * Rules.mod("enemy_speed")
 				elif _try_token():
 					want = dir * cfg.rusher_speed * speed_mult * Rules.mod("enemy_speed")
-					if dist <= cfg.rusher_attack_range * range_mult:
+					if dist <= _tell_distance():
 						_begin_telegraph()
-					elif dist > cfg.rusher_attack_range * range_mult:
+					else:
 						want = dir * cfg.rusher_speed * speed_mult * Rules.mod("enemy_speed")
 				else:
 					st = St.CIRCLE
@@ -180,7 +180,7 @@ func _move_tick(dt: float) -> void:
 				_face(dir, up, dt)
 				want = Vector3.ZERO
 				_bang.visible = true
-				if st_t >= cfg.rusher_telegraph * tele_mult:
+				if st_t >= telegraph_time():
 					_lock_dir = dir
 					if lead > 0.0 and _player:
 						var pv := _player.velocity - up * _player.velocity.dot(up)
@@ -236,11 +236,29 @@ func _try_token() -> bool:
 	return false
 
 
+## true = may begin its tell from beyond the circling distance
+func _early_tell() -> bool:
+	return false
+
+
+func _tell_distance() -> float:
+	return cfg.rusher_attack_range * range_mult
+
+
+func telegraph_time() -> float:
+	return cfg.rusher_telegraph * tele_mult
+
+
 func _begin_telegraph() -> void:
 	_go(St.TELEGRAPH)
 	Juice.play("telegraph", -7.0, 1.25)
+	_crouch()
+
+
+## placeholder body language (a modelled body plays a clip instead)
+func _crouch() -> void:
 	var tw := create_tween()
-	tw.tween_property(self, "scale", Vector3(1.1, 0.8, 1.1), cfg.rusher_telegraph * tele_mult * 0.8)   # crouch: reads as "about to spring"
+	tw.tween_property(self, "scale", Vector3(1.1, 0.8, 1.1), telegraph_time() * 0.8)   # crouch: reads as "about to spring"
 	tw.tween_property(self, "scale", Vector3.ONE, 0.1)
 
 

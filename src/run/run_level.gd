@@ -61,6 +61,7 @@ func _ready() -> void:
 	add_child(player)
 	player.fell.connect(_on_fell)
 	Fx.attach(self)
+	Gore.attach(self)
 	pursuer = Pursuer.new()
 	pursuer.name = "Pursuer"
 	add_child(pursuer)
@@ -111,6 +112,7 @@ func _build_chair() -> void:
 func _prewarm() -> void:
 	await get_tree().process_frame
 	Fx.prewarm(player.camera)
+	Gore.prewarm(player.camera.global_position - player.camera.global_basis.z * 3.0)
 	Juice.prewarm_audio()
 	player.combat.viewmodel.play_shot()
 	_chair.visible = true
