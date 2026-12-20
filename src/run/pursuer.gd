@@ -8,6 +8,7 @@ extends Node
 signal gap_changed(delta: float, reason: String)
 signal phase_changed(phase: int)
 signal seated
+signal reach_broken
 
 enum Phase { SHADOWING, CLOSING, REACHING, SEATED }
 
@@ -25,6 +26,9 @@ const D_CHAIN := 0.4
 const D_KILL := 0.3
 const D_NEAR_MISS := 0.2
 const D_REWRITE := 1.0
+const D_REACH_BREAK := 1.6       ## a dash or slide while his glove is on you knocks it away (pushes the Gap back above 1.5)
+const REACH_COOLDOWN := 2.5
+const REACH_AT := 1.5
 
 var gap := START_GAP
 var phase := Phase.SHADOWING
@@ -35,6 +39,7 @@ var avg_speed := 12.0
 var elapsed := 0.0
 var min_gap := START_GAP
 var last_reason := ""
+var reach_cd := 0.0           ## > 0: the glove was just broken; it cannot grab again / be broken again yet
 var _speed_hist: Array[float] = []
 var _hist_t := 0.0
 var _chain := 0
@@ -53,14 +58,34 @@ func begin(p: PlayerController) -> void:
 	phase = Phase.SHADOWING
 	active = true
 	last_reason = ""
+	reach_cd = 0.0
 	if not player.damaged.is_connected(_on_damaged):
 		player.damaged.connect(_on_damaged)
 		player.dodged.connect(func() -> void: change(D_NEAR_MISS, "dodge"))
 		player.combat.hit_landed.connect(_on_hit)
 		player.combat.parried.connect(func() -> void: _chain_action("parry"))
 		player.jumped.connect(func(_k: String) -> void: _chain_action("jump"))
-		player.dashed.connect(func() -> void: _chain_action("dash"))
+		player.dashed.connect(func() -> void:
+			_chain_action("dash")
+			try_break_reach())
 		player.state_changed.connect(_on_state)
+
+
+## 0 = no glove, 1 = fingers on your collar (Gap 1.5 -> 0). Hidden while the break cooldown runs.
+func reach_amount() -> float:
+	if not active or reach_cd > 0.0 or gap >= REACH_AT:
+		return 0.0
+	return clampf(1.0 - gap / REACH_AT, 0.05, 1.0)
+
+
+## Dash or slide while REACHING: knocks the glove back. Returns true if it broke.
+func try_break_reach() -> bool:
+	if not active or reach_cd > 0.0 or gap >= REACH_AT:
+		return false
+	reach_cd = REACH_COOLDOWN
+	change(D_REACH_BREAK, "reach_break")
+	reach_broken.emit()
+	return true
 
 
 func closeness() -> float:
@@ -106,7 +131,9 @@ func _on_hit(_kind: String, _weak: bool, killed: bool) -> void:
 
 func _on_state(_old: int, new: int) -> void:
 	match new:
-		PlayerController.State.SLIDE: _chain_action("slide")
+		PlayerController.State.SLIDE:
+			_chain_action("slide")
+			try_break_reach()
 		PlayerController.State.WALLRUN: _chain_action("wallrun")
 
 
@@ -125,6 +152,7 @@ func _physics_process(dt: float) -> void:
 	if not active or player == null:
 		return
 	elapsed += dt
+	reach_cd = maxf(0.0, reach_cd - dt)
 	if dev_pin > 0.0 and Game.dev:
 		gap = dev_pin
 		_update_phase()

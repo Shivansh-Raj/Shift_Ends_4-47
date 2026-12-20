@@ -41,8 +41,11 @@ func pit(z0: float, z1: float) -> void:
 	pits.append(Vector2(z0, z1))
 	box(Vector3(0, -7.6, (z0 + z1) * 0.5), Vector3(HALF_W * 2.0, 0.4, absf(z1 - z0)), "void", false, false)
 	# bright rim on both edges so a gap reads from far away
-	for z in [z0, z1]:
-		box(Vector3(0, 0.03, z + (-0.15 if z == z0 else 0.15)), Vector3(HALF_W * 2.0, 0.06, 0.3), "hazard", false, false)
+	# (1 m deep, painted on the SOLID floor beside each edge, plus a lit face on the far edge: that face is
+	# what you see from a distance, since the void itself is dark)
+	box(Vector3(0, 0.03, z0 + 0.5), Vector3(HALF_W * 2.0, 0.06, 1.0), "hazard", false, false)
+	box(Vector3(0, 0.03, z1 - 0.5), Vector3(HALF_W * 2.0, 0.06, 1.0), "hazard", false, false)
+	box(Vector3(0, -0.5, z1 + 0.03), Vector3(HALF_W * 2.0, 1.0, 0.04), "light", false, false)
 
 
 func walls(runs: Array = []) -> void:
@@ -113,9 +116,15 @@ func wet(z0: float, z1: float, x0: float, x1: float) -> void:
 	w.size = Vector3(absf(x1 - x0), 3.0, absf(z1 - z0))
 	w.position = Vector3(mx((x0 + x1) * 0.5), 0.0, (z0 + z1) * 0.5)
 	root.add_child(w)
+	UsherMirror.floor_sheen(root, mx((x0 + x1) * 0.5), z0, z1, absf(x1 - x0))
 	# yellow "wet floor" signs at the entry
 	box(Vector3(x0 + 0.3, 0.45, z0 - 0.6), Vector3(0.6, 0.9, 0.12), "trim", false, false)
 	box(Vector3(x1 - 0.3, 0.45, z0 - 0.6), Vector3(0.6, 0.9, 0.12), "trim", false, false)
+
+
+## Reflective props: a dark window on a side wall (side -1/+1 BEFORE mirroring)
+func window(z: float, side: float) -> void:
+	UsherMirror.window(root, z, side * mirror)
 
 
 func queue_jumper(z: float, x: float, trigger := 20.0) -> QueueJumper:

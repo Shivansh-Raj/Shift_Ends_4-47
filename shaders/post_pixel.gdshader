@@ -16,6 +16,7 @@ uniform float distortion : hint_range(0.0, 1.0) = 0.0;
 uniform float speed_fx : hint_range(0.0, 1.0) = 0.0;
 uniform vec4 flash : source_color = vec4(1.0, 1.0, 1.0, 0.0);  // rgb colour, a amount
 uniform vec3 tint = vec3(1.0, 1.0, 1.0);
+uniform float glare : hint_range(0.0, 1.0) = 0.0;   // Run Mode: the Usher's lamp, warm light creeping in from the screen borders
 
 float bayer4(vec2 p) {
 	int x = int(mod(p.x, 4.0));
@@ -76,6 +77,12 @@ void fragment() {
 	// vignette + speed darkening at the edges
 	float v = smoothstep(0.35, 0.95, length(c) * 1.25);
 	col *= 1.0 - v * (vignette + speed_fx * 0.35);
+
+	// edge glare: warm, additive, strongest at the borders, with a slow flicker (the projector lamp)
+	float g = smoothstep(0.32, 0.8, length(c) * 1.3) * glare;
+	g *= 0.9 + 0.1 * sin(TIME * 24.0 + c.x * 6.0);
+	vec3 warm = mix(vec3(1.0, 0.62, 0.22), vec3(1.0, 0.95, 0.78), g * g);
+	col = mix(col * (1.0 - 0.3 * g), warm, clamp(g * 0.85, 0.0, 1.0));
 
 	col = mix(col, flash.rgb, flash.a);
 	COLOR = vec4(col, 1.0);

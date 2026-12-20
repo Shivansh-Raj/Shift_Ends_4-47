@@ -47,6 +47,10 @@ static func get_sfx(id: String) -> AudioStreamWAV:
 		"usher_keys": s = _mix(_mix(_tone(0.09, 2600.0, 2400.0, 0.28, 0.1), _tone(0.12, 3300.0, 3000.0, 0.22, 0.08), 1.0), _noise(0.14, 0.18, 0.9, true), 1.0)
 		"shutter_warn": s = _mix(_tone(0.35, 300.0, 520.0, 0.35, 0.3), _noise(0.35, 0.3, 0.4, false, 0.5), 1.0)
 		"shutter_slam": s = _mix(_tone(0.25, 140.0, 40.0, 0.9, 0.3), _noise(0.22, 0.7, 0.5, true), 1.0)
+		"usher_hum": s = _hum()
+		"usher_cough": s = _mix(_noise(0.16, 0.5, 0.25, true, 0.05, 0.1), _tone(0.14, 150.0, 90.0, 0.4, 0.5), 1.0)
+		"reach_in": s = _noise(0.5, 0.35, 0.2, false, 0.9, 0.7)
+		"reach_break": s = _mix(_tone(0.2, 900.0, 300.0, 0.5, 0.2), _noise(0.15, 0.5, 0.6, true), 1.0)
 		"seated": s = _mix(_tone(1.0, 330.0, 110.0, 0.4, 0.0), _noise(0.9, 0.2, 0.15, true), 1.0)
 		"freeze": s = _mix(_tone(0.35, 2200.0, 700.0, 0.35, 0.05), _noise(0.3, 0.35, 0.8, true, 0.0, 0.2), 1.0)
 		"ignite": s = _mix(_noise(0.4, 0.5, 0.3, true, 0.1, 0.8), _tone(0.3, 200.0, 520.0, 0.35, 0.3), 1.0)
@@ -80,6 +84,17 @@ static func _make(samples: PackedFloat32Array, loop: bool) -> AudioStreamWAV:
 		w.loop_begin = 0
 		w.loop_end = samples.size()
 	return w
+
+
+## The Usher's hum: two sines a half-step apart (110 and 104 Hz, flat), 1 s of whole cycles so it loops without a click.
+static func _hum() -> AudioStreamWAV:
+	var n := RATE
+	var out := PackedFloat32Array()
+	out.resize(n)
+	for i in n:
+		var t := float(i) / RATE
+		out[i] = (sin(TAU * 110.0 * t) * 0.5 + sin(TAU * 104.0 * t) * 0.5 + sin(TAU * 220.0 * t) * 0.12) * 0.5
+	return _make(out, true)
 
 
 ## Frequency-swept sine with exponential decay and optional grit.

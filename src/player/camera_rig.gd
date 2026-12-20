@@ -8,6 +8,7 @@ var player: PlayerController
 var camera: Camera3D
 
 var _eye_y := 1.62
+var sit_drop := 0.0          ## Run Mode SEATED scene: metres the eye sinks into the chair
 var _bob_phase := 0.0
 var _bob := Vector2.ZERO
 var _dip := 0.0
@@ -60,7 +61,7 @@ func _process(dt: float) -> void:
 
 	# eye height (smooth drop into slide)
 	_eye_y = lerpf(_eye_y, player.eye_height(), k)
-	player.head.position.y = _eye_y
+	player.head.position.y = _eye_y - sit_drop
 
 	# head-bob
 	var speed := player.horizontal_speed()

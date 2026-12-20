@@ -60,6 +60,7 @@ func _process(_dt: float) -> void:
 	_mat.set_shader_parameter("flash", Color(c.r, c.g, c.b, Juice.flash_amount))
 	_mat.set_shader_parameter("distortion", Juice.distortion)
 	_mat.set_shader_parameter("aberration", Juice.aberration)
+	_mat.set_shader_parameter("glare", Juice.glare)
 
 
 func set_fx(param: String, value: Variant) -> void:

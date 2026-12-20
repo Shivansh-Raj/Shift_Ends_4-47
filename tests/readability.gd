@@ -1,0 +1,239 @@
+extends Node
+## READABILITY CAPTURE TABLE (windowed). usage:
+##   Godot --path . res://tests/readability.tscn -- <out.md>
+## For each hazard class, stands the camera at 10..60 m and measures, in the 270p internal render:
+##   size = sqrt(w*h) of the hazard's projected bounding box (px)       threshold >= 10 px
+##   contrast = luminance ratio of the box vs a ring around it           threshold >= 3:1
+## "first readable" = the largest distance from which every closer sample also passes both. The lead time it
+## gives at 12 / 16 / 22 m/s is d/v; we want >= 0.8 s (a reaction ~0.25 s + room to act).
+## Shutters are measured in their worst case: OPEN (only the orange housing is visible, no warning ghost yet).
+
+const DIST := [10.0, 15.0, 20.0, 25.0, 30.0, 40.0, 50.0, 60.0]
+const SHOW := [15.0, 25.0, 40.0]
+const SPEEDS := [12.0, 16.0, 22.0]
+const NEED_LEAD := 0.8
+const MIN_PX := 10.0
+const MIN_CONTRAST := 3.0
+const MIN_DRGB := 0.30          ## informational "hue-aware" pass: mean sRGB colour distance (0..1.7) box vs ring
+
+## [label, chunk id, gap pin, finder name]
+const CLASSES := [
+	["bench (vault)", "vault_row", 9.0, "bench"],
+	["shutter HIGH housing (open)", "shutter_row", 9.0, "shutter_high"],
+	["shutter LOW housing (open)", "shutter_row", 9.0, "shutter_low"],
+	["shutter LOW marker bar (hung)", "shutter_row", 9.0, "shutter_low_marker"],
+	["pit (lit far face; distance to near edge)", "wallrun_pit", 9.0, "pit"],
+	["wet floor lane", "wet_shutters", 9.0, "wet"],
+	["Queue Jumper (dormant)", "ambush_lane", 9.0, "jumper"],
+	["Usher window (gap 2 s)", "vault_row", 2.0, "window"],
+]
+
+var main: Node
+var level: RunLevel
+var player: PlayerController
+var vp: SubViewport
+var rows: Array[Dictionary] = []
+
+
+func _ready() -> void:
+	Game.is_test = true
+	Game.dev = true
+	main = load("res://scenes/main.tscn").instantiate()
+	add_child(main)
+	await get_tree().create_timer(1.5).timeout
+	level = main.get("view").level
+	vp = main.get("view").viewport
+	player = level.player
+	InputRouter.sim = true
+	for c in CLASSES:
+		await _measure_class(c)
+	_write()
+	get_tree().quit()
+
+
+func _aabb_of(nodes: Array) -> AABB:
+	var out := AABB()
+	var first := true
+	for n in nodes:
+		var m := n as MeshInstance3D
+		var bb: AABB = m.global_transform * m.get_aabb()
+		out = bb if first else out.merge(bb)
+		first = false
+	return out
+
+
+## returns [AABB, front_z] for a hazard in the chunk placed at z0
+func _find(kind: String, holder: Node3D, z0: float) -> Array:
+	match kind:
+		"bench":
+			var bb := AABB(Vector3(-6.0, 0.0, z0 - 12.7), Vector3(7.0, 0.95, 1.4))
+			return [bb, bb.end.z]
+		"shutter_high", "shutter_low":
+			var shs := holder.find_children("*", "Shutter", true, false)
+			for s in shs:
+				if s.high == (kind == "shutter_high"):
+					var bb := _aabb_of([s._housing])
+					return [bb, bb.end.z]
+		"shutter_low_marker":
+			for s in holder.find_children("*", "Shutter", true, false):
+				if not s.high:
+					var bb := _aabb_of([s._marker])
+					return [bb, bb.end.z]
+		"pit":
+			## what you actually see across the gap: the lit far-edge face; distance counted to the NEAR edge (where you jump)
+			var bb := AABB(Vector3(-6.0, -1.0, z0 - 30.2), Vector3(12.0, 1.06, 1.2))
+			return [bb, z0 - 14.0]
+		"wet":
+			var bb := AABB(Vector3(-3.0, 0.0, z0 - 30.0), Vector3(6.0, 0.05, 24.0))
+			return [bb, bb.end.z]
+		"jumper":
+			var meshes: Array = []
+			for j in get_tree().get_nodes_in_group("enemy"):
+				var jz: float = (j as Node3D).global_position.z
+				if jz > z0 - 20.0 and jz < z0 - 8.0:
+					j.process_mode = Node.PROCESS_MODE_DISABLED    # hold it where it waits
+					meshes.append_array(j.find_children("*", "MeshInstance3D", true, false))
+			if not meshes.is_empty():
+				var bb := _aabb_of(meshes)
+				return [bb, bb.end.z]
+		"window":
+			var bb := AABB(Vector3(5.9, 1.5, z0 - 32.0), Vector3(0.1, 3.4, 4.0))
+			return [bb, bb.end.z]
+	return []
+
+
+func _project(bb: AABB, cam: Camera3D) -> Rect2:
+	var mn := Vector2(1e9, 1e9)
+	var mx := Vector2(-1e9, -1e9)
+	for i in 8:
+		var p := bb.get_endpoint(i)
+		if cam.is_position_behind(p):
+			continue
+		var s := cam.unproject_position(p)
+		mn = mn.min(s)
+		mx = mx.max(s)
+	return Rect2(mn, mx - mn)
+
+
+func _lin(c: Color) -> float:
+	var l := c.srgb_to_linear()
+	return 0.2126 * l.r + 0.7152 * l.g + 0.0722 * l.b
+
+
+func _measure_class(c: Array) -> void:
+	level.force_sequence([[c[1], 1.0]])
+	level.start_run()
+	await get_tree().physics_frame
+	await get_tree().physics_frame
+	var holder: Node3D = null
+	var z0 := -30.0
+	for ch in level.chunks:
+		if ch.id == c[1] and holder == null:
+			holder = ch.node
+			z0 = ch.z0
+	level.pursuer.dev_pin = c[2]
+	var found := _find(c[3], holder, z0)
+	if found.is_empty():
+		print("NOT FOUND ", c[0])
+		return
+	var bb: AABB = found[0]
+	var front: float = found[1]
+	var samples: Array[Dictionary] = []
+	for d in DIST:
+		player.teleport(Vector3(0, 0.05, front + d), 0.0, 0.0)
+		for i in 12:
+			await get_tree().physics_frame
+		await RenderingServer.frame_post_draw
+		bb = _find(c[3], holder, z0)[0]          # re-read (shutters / enemies move)
+		var cam := player.camera
+		var r := _project(bb, cam)
+		var img := vp.get_texture().get_image()
+		var W := img.get_width()
+		var H := img.get_height()
+		var inner := r.intersection(Rect2(0, 0, W, H))
+		var size := sqrt(maxf(r.size.x, 0.0) * maxf(r.size.y, 0.0))
+		var contrast := 1.0
+		var drgb := 0.0
+		if inner.size.x >= 1.0 and inner.size.y >= 1.0:
+			var pad := maxf(4.0, 0.35 * maxf(r.size.x, r.size.y))
+			var outer := Rect2(r.position - Vector2(pad, pad), r.size + Vector2(pad, pad) * 2.0).intersection(Rect2(0, 0, W, H))
+			var si := 0.0
+			var ni := 0
+			var so := 0.0
+			var no := 0
+			var ci := Vector3.ZERO
+			var co := Vector3.ZERO
+			for y in range(int(outer.position.y), int(outer.end.y)):
+				for x in range(int(outer.position.x), int(outer.end.x)):
+					var px := img.get_pixel(x, y)
+					var l := _lin(px)
+					if inner.has_point(Vector2(x, y)):
+						si += l
+						ni += 1
+						ci += Vector3(px.r, px.g, px.b)
+					else:
+						so += l
+						no += 1
+						co += Vector3(px.r, px.g, px.b)
+			if ni > 0 and no > 0:
+				var a := si / ni
+				var b := so / no
+				contrast = (maxf(a, b) + 0.05) / (minf(a, b) + 0.05)
+				drgb = (ci / ni).distance_to(co / no)
+		samples.append({"d": d, "w": r.size.x, "h": r.size.y, "size": size, "contrast": contrast, "drgb": drgb,
+			"ok": size >= MIN_PX and contrast >= MIN_CONTRAST,
+			"ok_hue": size >= MIN_PX and (contrast >= MIN_CONTRAST or drgb >= MIN_DRGB)})
+	# first readable distance: all samples at or below it pass
+	var first := 0.0
+	var first_hue := 0.0
+	for s in samples:
+		if s.ok:
+			first = s.d
+		else:
+			break
+	for s in samples:
+		if s.ok_hue:
+			first_hue = s.d
+		else:
+			break
+	rows.append({"label": c[0], "samples": samples, "first": first, "first_hue": first_hue})
+	print("measured ", c[0], " first_readable=", first, " hue-aware=", first_hue)
+
+
+func _write() -> void:
+	var out := "docs/readability_m1b.md"
+	var args := OS.get_cmdline_user_args()
+	if args.size() > 0:
+		out = args[0]
+	var t := "# Readability capture (M1b)\n\nGenerated by `tests/readability.tscn` at the 270p internal resolution (480x270, ~90 deg FOV).\n"
+	t += "Pass = size >= %d px (sqrt of projected w*h) AND contrast >= %.0f:1 (luminance, hazard box vs surrounding ring).\n" % [MIN_PX, MIN_CONTRAST]
+	t += "Shutters are measured OPEN (worst case: only the orange housing, no red warning ghost yet).\n\n"
+	t += "## Per distance (size px / contrast)\n\n| hazard | " + " | ".join(SHOW.map(func(d): return "%d m" % d)) + " |\n|---|" + "---|".repeat(SHOW.size()) + "\n"
+	for r in rows:
+		var line: String = "| " + r.label + " |"
+		for d in SHOW:
+			for s in r.samples:
+				if s.d == d:
+					line += " %s %.0f px (%.0fx%.0f), %.1f:1, dRGB %.2f |" % ["OK" if s.ok else ("hue-only" if s.ok_hue else "FAIL"), s.size, s.w, s.h, s.contrast, s.drgb]
+		t += line + "\n"
+	t += "\n## First readable distance and lead time (need >= %.1f s)\n\n" % NEED_LEAD
+	t += "Strict = the plan's thresholds (size and LUMINANCE contrast). Hue-aware also accepts a mean colour distance >= %.2f (orange on olive reads by hue, not brightness).\n\n" % MIN_DRGB
+	t += "| hazard | rule | first readable | " + " | ".join(SPEEDS.map(func(v): return "lead @ %d m/s" % v)) + " |\n|---|---|---|" + "---|".repeat(SPEEDS.size()) + "\n"
+	for r in rows:
+		for mode in ["strict", "hue-aware"]:
+			var fr: float = r.first if mode == "strict" else r.first_hue
+			var line: String = "| %s | %s | %s |" % [r.label, mode, ("%d m" % fr) if fr > 0.0 else "never"]
+			for v in SPEEDS:
+				var lead: float = fr / v
+				line += " %.2f s %s |" % [lead, "OK" if lead >= NEED_LEAD else "SHORT"]
+			t += line + "\n"
+	t += "\n## Full samples\n\n"
+	for r in rows:
+		t += "**%s**\n\n| m | w x h px | size | contrast | dRGB | strict | hue-aware |\n|---|---|---|---|---|---|---|\n" % r.label
+		for s in r.samples:
+			t += "| %d | %.0f x %.0f | %.1f | %.1f:1 | %.2f | %s | %s |\n" % [s.d, s.w, s.h, s.size, s.contrast, s.drgb, "yes" if s.ok else "no", "yes" if s.ok_hue else "no"]
+		t += "\n"
+	var f := FileAccess.open(ProjectSettings.globalize_path("res://" + out) if not out.begins_with("/") else out, FileAccess.WRITE)
+	f.store_string(t)
+	f.close()
+	print(t)

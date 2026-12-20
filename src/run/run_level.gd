@@ -26,6 +26,13 @@ var seated := false
 var best := {}
 var run_count := 0
 var _world_env: WorldEnvironment
+var _sun: DirectionalLight3D
+var _chair: Node3D
+var _house := 1.0             ## 1 = house lights up, 0 = dark (SEATED scene fades them down)
+var _house_target := 1.0
+var seated_at_ms := 0
+const SUN_E := 0.85
+const AMB_E := 0.75
 
 
 func _ready() -> void:
@@ -39,6 +46,8 @@ func _ready() -> void:
 	sun.shadow_enabled = false
 	sun.rotation_degrees = Vector3(-62.0, 18.0, 0.0)
 	add_child(sun)
+	_sun = sun
+	_build_chair()
 	player = PlayerController.new()
 	player.name = "Player"
 	player.cfg = (load("res://config/movement.tres") as MovementConfig).duplicate()
@@ -79,12 +88,30 @@ func _build_environment() -> void:
 	add_child(_world_env)
 
 
+## The chair you end up in. Built once (same placeholder materials as the chunks, so nothing compiles on first show).
+func _build_chair() -> void:
+	_chair = Node3D.new()
+	_chair.name = "Chair"
+	_chair.visible = false
+	add_child(_chair)
+	LevelBuilder.box(_chair, Vector3(0, 0.45, 0), Vector3(0.7, 0.1, 0.7), "hazard", false, Basis.IDENTITY, false)
+	LevelBuilder.box(_chair, Vector3(0, 0.95, 0.32), Vector3(0.7, 0.9, 0.1), "hazard", false, Basis.IDENTITY, false)
+	for dx in [-0.3, 0.3]:
+		for dz in [-0.3, 0.3]:
+			LevelBuilder.box(_chair, Vector3(dx, 0.2, dz), Vector3(0.08, 0.4, 0.08), "trim", false, Basis.IDENTITY, false)
+	for dx in [-0.42, 0.42]:
+		LevelBuilder.box(_chair, Vector3(dx, 0.7, 0.0), Vector3(0.08, 0.06, 0.6), "trim", false, Basis.IDENTITY, false)
+
+
 func _prewarm() -> void:
 	await get_tree().process_frame
 	Fx.prewarm(player.camera)
 	Juice.prewarm_audio()
 	player.combat.viewmodel.play_shot()
+	_chair.visible = true
+	_chair.position = Vector3(0, -50, 0)
 	await _prewarm_chunks()
+	_chair.visible = false
 
 
 ## Compile every chunk material/light/shader variant BEFORE play: build one of each chunk far away and render it
@@ -141,6 +168,12 @@ func _hook_juice_events() -> void:
 
 func start_run() -> void:
 	seated = false
+	_chair.visible = false
+	_house = 1.0
+	_house_target = 1.0
+	_apply_house()
+	usher.seated_mode = false
+	player.camera_rig.sit_drop = 0.0
 	for ch in chunks:
 		(ch.node as Node).queue_free()
 	chunks.clear()
@@ -171,17 +204,40 @@ func end_run(reason: String) -> Dictionary:
 	return rec
 
 
+func _apply_house() -> void:
+	_sun.light_energy = SUN_E * _house
+	(_world_env.environment as Environment).ambient_light_energy = AMB_E * _house
+
+
+## where the player can stand again: under them, or past the pit if they are over one
+func _floor_under(p: Vector3) -> Vector3:
+	var q := PhysicsRayQueryParameters3D.create(p + Vector3(0, 1.0, 0), p + Vector3(0, -20.0, 0), 1)
+	var hit := get_world_3d().direct_space_state.intersect_ray(q)
+	if not hit.is_empty():
+		return hit.position
+	return _ledge_target(p) - Vector3(0, 0.35, 0)
+
+
 func _on_seated() -> void:
 	seated = true
+	seated_at_ms = Time.get_ticks_msec()
 	Juice.play("seated", -2.0)
+	# the SEATED scene: stop, sit in a chair under one warm spot while the house lights fade
+	player.velocity = Vector3.ZERO
+	var spot := _floor_under(player.global_position)
+	player.teleport(Vector3(spot.x, spot.y + 0.05, spot.z), rad_to_deg(player.rotation.y), 0.0)
+	_chair.position = Vector3(spot.x, spot.y, spot.z)
+	_chair.rotation = Vector3(0, player.rotation.y, 0)
+	_chair.visible = true
+	usher.seated_mode = true
+	_house_target = 0.08
 	player.set_physics_process(false)
 	var rec := end_run("seated")
 	run_ended.emit(rec)
 
 
-func _on_fell() -> void:
-	# caught by the ledge beyond the pit: costs Gap, keeps the run alive
-	var pz := player.global_position.z
+func _ledge_target(from: Vector3) -> Vector3:
+	var pz := from.z
 	var target_z := pz - 3.0
 	for ch in chunks:
 		if pz <= ch.z0 and pz > ch.z0 - ch.len:
@@ -190,8 +246,12 @@ func _on_fell() -> void:
 				var zb: float = ch.z0 + pit.y
 				if pz <= za + 2.0 and pz >= zb - 6.0:
 					target_z = zb - 2.0
-	var x := clampf(player.global_position.x, -4.0, 4.0)
-	player.catch_at(Vector3(x, 0.4, target_z), Vector3(0, 0, -12.0))
+	return Vector3(clampf(from.x, -4.0, 4.0), 0.4, target_z)
+
+
+func _on_fell() -> void:
+	# caught by the ledge beyond the pit: costs Gap, keeps the run alive
+	player.catch_at(_ledge_target(player.global_position), Vector3(0, 0, -12.0))
 	pursuer.change(Pursuer.D_FALL, "fall")
 	Juice.shake(0.5)
 	Juice.flash(Color(1.0, 0.3, 0.2), 0.3)
@@ -254,6 +314,13 @@ func _add_chunk(id: String, mirror: float) -> void:
 	chunks.append({"id": id, "mirror": mirror, "z0": next_z0, "len": len, "node": holder, "builder": b})
 	_last_id = id
 	next_z0 -= len
+
+
+func _process(dt: float) -> void:
+	if seated:
+		_house = lerpf(_house, _house_target, 1.0 - exp(-3.0 * dt))
+		_apply_house()
+		player.camera_rig.sit_drop = lerpf(player.camera_rig.sit_drop, 0.75, 1.0 - exp(-4.0 * dt))
 
 
 func _physics_process(_dt: float) -> void:

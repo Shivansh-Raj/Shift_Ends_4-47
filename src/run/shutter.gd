@@ -32,6 +32,7 @@ var _col: CollisionShape3D
 var _housing: MeshInstance3D
 var _ghost: MeshInstance3D
 var _ghost_mat: StandardMaterial3D
+var _marker: MeshInstance3D     ## LOW shutters only: an orange bar hung at head height so the class reads from far away
 
 
 func _ready() -> void:
@@ -70,9 +71,16 @@ func _ready() -> void:
 	hb.size = Vector3(WIDTH, 0.7, 0.8)
 	_housing.mesh = hb
 	_housing.material_override = hm
-	_housing.position = Vector3(0, CEIL - 0.35, 0) if high else Vector3(0, 0.02, 0)
+	_housing.position = Vector3(0, CEIL - 0.35, 0) if high else Vector3(0, 0.2, 0)
 	if not high:
-		hb.size = Vector3(WIDTH, 0.1, 0.8)
+		hb.size = Vector3(WIDTH, 0.4, 0.8)
+		_marker = MeshInstance3D.new()
+		var mb := BoxMesh.new()
+		mb.size = Vector3(WIDTH, 0.5, 0.3)
+		_marker.mesh = mb
+		_marker.material_override = hm
+		_marker.position = Vector3(0, 3.6, 0)
+		add_child(_marker)
 	add_child(_housing)
 	# GHOST: translucent red preview of the closed position, shown during the warning
 	_ghost_mat = StandardMaterial3D.new()

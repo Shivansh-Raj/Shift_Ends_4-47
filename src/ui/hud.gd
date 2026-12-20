@@ -189,7 +189,7 @@ func _build_overlay(root: Control) -> void:
 	title.add_theme_color_override("font_color", Color(0.75, 0.5, 1.0))
 	box.add_child(title)
 	var sub := Label.new()
-	sub.text = ("RUN MODE  (M1a greybox)" if Game.run_mode else "Movement Gym") + "\n\nCLICK TO PLAY"
+	sub.text = ("RUN MODE  (M1b greybox)" if Game.run_mode else "Movement Gym") + "\n\nCLICK TO PLAY"
 	sub.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	sub.add_theme_font_size_override("font_size", 26)
 	box.add_child(sub)
@@ -199,7 +199,8 @@ func _build_overlay(root: Control) -> void:
 		+ "LMB sword   RMB revolver   V parry (reflects orbs)   Q freeze   E ignite (on frozen = DETONATE)\n" \
 		+ (("RUN MODE: never stop. SLIDE under orange-housed shutters, JUMP benches + low shutters,\n" \
 		+ "cross pits (double jump / dash), parry or dash the Queue Jumpers. The Usher is behind you:\n" \
-		+ "watch your SHADOW, listen for the KEYS.   R = run again   F9 = switch to the Movement Gym\n" \
+		+ "watch your SHADOW and the WINDOWS, listen for the KEYS.\n" \
+		+ "A WHITE GLOVE rising from the bottom = DASH or SLIDE to knock it away.   R = run again   F9 = switch to the Movement Gym\n" \
 		+ (("DEV: F6 gap number   F7 pin gap   F8 tailwind speed assist\n") if Game.dev else "")) if Game.run_mode else \
 		("Run at a VIOLET wall + hold forward = wall-run.   T rushers   Y echo   G flip gravity\n" \
 		+ "1 / 2 Shoulder Vote   F3 cycle rule   F4 vote     F9 = switch to RUN MODE\n")) \

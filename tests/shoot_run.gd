@@ -12,6 +12,10 @@ const SHOTS := [
 	["07_ambush_lane", "ambush_lane", -2.0, 5.0],
 	["08_wet_shutters", "wet_shutters", -2.0, 2.5],
 	["09_usher_close", "vault_row", -2.0, 1.0],
+	["10_window_far", "vault_row", -14.0, 9.0],
+	["11_window_close", "vault_row", -14.0, 2.0],
+	["12_reach", "vault_row", -2.0, 1.0],
+	["13_wet_sheen_close", "wet_shutters", -3.0, 1.8],
 ]
 
 func _ready() -> void:
@@ -37,11 +41,23 @@ func _ready() -> void:
 		var z0 := 0.0 if s[1] == "start" else -30.0
 		player.teleport(Vector3(0, 0.05, z0 + s[2]), 0.0, 0.0)
 		level.pursuer.dev_pin = s[3]
-		for i in 50:
+		for i in (50 if s[3] >= 5.0 or s[3] == 0.0 else 200):
 			await get_tree().physics_frame
 		await RenderingServer.frame_post_draw
 		get_viewport().get_texture().get_image().save_png("%s/%s.png" % [out, s[0]])
 		var raw: Image = main.get("view").viewport.get_texture().get_image()
 		raw.save_png("%s/%s_raw.png" % [out, s[0]])
-		print("saved ", s[0])
+		print("saved ", s[0], " glare=%.2f gap=%.2f active=%s" % [Juice.glare, level.pursuer.gap, level.pursuer.active])
+	# SEATED scene
+	level.force_sequence([["vault_row", 1.0]])
+	level.start_run()
+	await get_tree().physics_frame
+	player.teleport(Vector3(0, 0.05, -33.0), 0.0, 0.0)
+	level.pursuer.dev_pin = 0.0
+	level.pursuer.change(-30.0, "test")
+	for i in 240:
+		await get_tree().physics_frame
+	await RenderingServer.frame_post_draw
+	get_viewport().get_texture().get_image().save_png("%s/14_seated.png" % out)
+	print("saved 14_seated")
 	get_tree().quit()

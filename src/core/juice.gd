@@ -8,6 +8,7 @@ var flash_color := Color.WHITE
 var flash_amount := 0.0      ## full-screen colour flash (impact frames)
 var distortion := 0.0        ## screen bulge pulse
 var aberration := 0.0        ## chromatic aberration pulse
+var glare := 0.0            ## Run Mode: warm light from the screen edges as the Usher closes (0..1)
 var hitstop_enabled := true
 
 var _token := 0
@@ -35,7 +36,7 @@ func _process(dt: float) -> void:
 
 ## Play every sound once, silently, so first use of each doesn't hitch.
 func prewarm_audio() -> void:
-	for id in ["jump", "double_jump", "walljump", "land", "dash", "dash_ready", "swing", "hit", "hit_heavy", "hit_weak", "shot", "parry", "parry_ready", "telegraph", "hurt", "reflect", "launch", "enemy_die", "enemy_shot", "freeze", "ignite", "detonate", "shatter", "vote_open", "vote_pick", "usher_step", "usher_keys", "shutter_warn", "shutter_slam", "seated", "rule_low_gravity", "rule_glass", "rule_overclock", "rule_gunslinger", "rule_wildfire", "rule_inversion", "rule_gag_order", "rule_final_audit"]:
+	for id in ["jump", "double_jump", "walljump", "land", "dash", "dash_ready", "swing", "hit", "hit_heavy", "hit_weak", "shot", "parry", "parry_ready", "telegraph", "hurt", "reflect", "launch", "enemy_die", "enemy_shot", "freeze", "ignite", "detonate", "shatter", "vote_open", "vote_pick", "usher_step", "usher_keys", "shutter_warn", "shutter_slam", "seated", "usher_hum", "usher_cough", "reach_in", "reach_break", "rule_low_gravity", "rule_glass", "rule_overclock", "rule_gunslinger", "rule_wildfire", "rule_inversion", "rule_gag_order", "rule_final_audit"]:
 		play(id, -80.0)
 
 

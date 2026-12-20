@@ -185,6 +185,61 @@ func run() -> void:
 	await step(10)
 	check("chunks stream ahead and free behind", level.chunks.size() <= AHEAD() + 3 and level.next_z0 < -600.0 - 100.0, "n=%d next_z0=%.0f" % [level.chunks.size(), level.next_z0])
 
+	# ---- M1b: Reach glove + break
+	await fresh()
+	p.gap = 3.0
+	check("no glove while the Gap is >= 1.5", is_equal_approx(p.reach_amount(), 0.0) and not p.try_break_reach())
+	p.gap = 1.0
+	p._update_phase()
+	check("glove appears under 1.5 s", p.reach_amount() > 0.3)
+	var broke := [0]
+	p.reach_broken.connect(func() -> void: broke[0] += 1)
+	player.dashed.emit()
+	check("dash breaks the reach: Gap pushed back above 1.5", broke[0] == 1 and p.gap >= 2.5, "gap=%.2f" % p.gap)
+	check("glove retracts during the cooldown", is_equal_approx(p.reach_amount(), 0.0))
+	p.gap = 1.0
+	check("cannot be broken again during the cooldown", not p.try_break_reach() and broke[0] == 1)
+	p.reach_cd = 0.0
+	player.state_changed.emit(PlayerController.State.GROUND, PlayerController.State.SLIDE)
+	check("slide also breaks the reach", broke[0] == 2)
+
+	# ---- M1b: edge glare, reflections, spatial audio
+	await fresh()
+	p.gap = 9.0
+	await step(120)
+	check("no edge glare at a safe Gap", Juice.glare < 0.05, "%.2f" % Juice.glare)
+	p.dev_pin = 2.0
+	await step(240)
+	check("edge glare rises as the Gap falls under 4 s", Juice.glare > 0.4, "%.2f" % Juice.glare)
+	check("reflections show him when close", float(UsherMirror.wall_mat.get_shader_parameter("presence")) > 0.5)
+	var fwd := -player.global_basis.z
+	var to_usher: Vector3 = level.usher._hum.global_position - player.global_position
+	check("his hum is a 3D source BEHIND you", level.usher._hum.playing and to_usher.dot(fwd) < -2.0, "dot=%.1f" % to_usher.dot(fwd))
+	p.dev_pin = 9.0
+	await step(480)
+	check("glare fades again when he falls back", Juice.glare < 0.2, "%.2f" % Juice.glare)
+	p.dev_pin = 0.0
+
+	# ---- M1b: SEATED scene + fast retry
+	await fresh()
+	var sat := [0]
+	p.seated.connect(func() -> void: sat[0] += 1)
+	p.change(-20.0, "test")
+	await step(5)
+	check("Gap 0 seats you: chair shown, spot on, you stop", level.seated and level._chair.visible and level.usher.seated_mode and sat[0] == 1)
+	await step(240)
+	check("house lights fade and you sink into the seat", level._house < 0.5 and player.camera_rig.sit_drop > 0.5, "house=%.2f drop=%.2f" % [level._house, player.camera_rig.sit_drop])
+	var t_ms := level.seated_at_ms
+	await get_tree().create_timer(0.5).timeout
+	var ts0 := Time.get_ticks_usec()
+	level.start_run()
+	var build_ms := (Time.get_ticks_usec() - ts0) / 1000.0
+	await step(2)
+	var retry_ms := Time.get_ticks_msec() - t_ms
+	check("restart itself is fast (start_run)", build_ms < 400.0, "%.0f ms" % build_ms)
+	check("retry is under 4 s from SEATED to running again", retry_ms < 4000 and not level.seated, "%d ms" % retry_ms)
+	check("house lights and eye height restored", is_equal_approx(level._house, 1.0) and is_equal_approx(player.camera_rig.sit_drop, 0.0) and not level._chair.visible)
+
 	print("\n=== RUN TESTS ===")
 	for r in results:
 		print(r)

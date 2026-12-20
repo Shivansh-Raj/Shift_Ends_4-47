@@ -27,6 +27,7 @@ static func _start(c: ChunkBuilder) -> void:
 	c.length = 30.0
 	c.floor_seg(0.0, -30.0)
 	c.walls()
+	c.window(-18.0, 1.0)
 	c.sign("NOW SERVING\n    0000", Vector3(0, 4.5, -29.0), 0.0, 0.05)
 	c.sign("PLEASE TAKE A NUMBER.\nPLEASE TAKE ANOTHER.", Vector3(-5.9, 3.2, -12.0), 90.0, 0.018)
 
@@ -40,6 +41,7 @@ static func _vault_row(c: ChunkBuilder) -> void:
 	c.step(-12.0, 3.5, "jump")
 	c.step(-24.0, -3.5, "jump")
 	c.step(-36.0, 3.5, "jump")
+	c.window(-30.0, 1.0)
 	c.sign("STAFF WELCOME.\nSTAFF, YOU ARE LATE.", Vector3(-5.9, 3.0, -20.0), 90.0, 0.016)
 
 
@@ -72,6 +74,7 @@ static func _double_gap(c: ChunkBuilder) -> void:
 	c.pit(-12.0, -18.0)
 	c.pit(-30.0, -39.0)
 	c.walls()
+	c.window(-24.0, 1.0)
 	c.threat(-12.0, "pit", 2.0)
 	c.threat(-30.0, "pit", 2.0)
 	c.step(-11.4, 0.0, "gap", {"len": 6.0})
@@ -89,6 +92,7 @@ static func _ambush_lane(c: ChunkBuilder) -> void:
 	c.bench(-42.0, -6.0, 1.0)
 	c.step(-42.0, 3.5, "jump")
 	c.step(-14.0, 0.0, "none")
+	c.window(-22.0, -1.0)
 	c.sign("PLEASE FORM AN ORDERLY QUEUE", Vector3(5.9, 3.2, -20.0), -90.0, 0.014, Color(1.0, 0.7, 0.5))
 
 
@@ -96,6 +100,7 @@ static func _wet_shutters(c: ChunkBuilder) -> void:
 	c.floor_seg(0.0, -LEN)
 	c.walls()
 	c.wet(-6.0, -30.0, -3.0, 3.0)
+	c.window(-20.0, -1.0)
 	c.shutter(-33.0, true, 0.0)
 	c.shutter(-42.0, false, 0.7)
 	c.step(-6.0, 0.0, "slide_hold", {"until": -35.5})

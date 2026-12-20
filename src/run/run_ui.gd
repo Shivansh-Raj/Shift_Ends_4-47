@@ -8,8 +8,12 @@ extends CanvasLayer
 var level: RunLevel
 var _dev: Label
 var _banner: Label
+var _glove: ReachGlove
+var _was_reaching := false
 var _seated: Control
-var _seated_label: Label
+var _stats: Label
+var _prompt: Label
+var _head: Label
 var _fade: ColorRect
 var _show_gap := false
 var _seated_t := 0.0
@@ -31,6 +35,9 @@ func _ready() -> void:
 	_banner.offset_top = 8; _banner.offset_left = -300; _banner.offset_right = 300
 	_banner.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_banner.visible = false
+	_glove = ReachGlove.new()
+	root.add_child(_glove)
+	level.pursuer.reach_broken.connect(_on_reach_broken)
 	_fade = ColorRect.new()
 	_fade.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	_fade.color = Color(0, 0, 0, 0)
@@ -41,12 +48,16 @@ func _ready() -> void:
 	_seated.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_seated.visible = false
 	root.add_child(_seated)
-	_seated_label = _mk(_seated, 28, Color(1.0, 0.9, 0.7))
-	_seated_label.set_anchors_and_offsets_preset(Control.PRESET_CENTER)
-	_seated_label.offset_left = -420; _seated_label.offset_right = 420
-	_seated_label.offset_top = -120; _seated_label.offset_bottom = 120
-	_seated_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_seated_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	_head = _mk(_seated, 30, Color(1.0, 0.88, 0.6))
+	_stats = _mk(_seated, 20, Color(0.9, 0.9, 0.85))
+	_prompt = _mk(_seated, 26, Color(1.0, 0.95, 0.8))
+	var y := [-170.0, -20.0, 120.0]
+	for i in 3:
+		var l: Label = [_head, _stats, _prompt][i]
+		l.set_anchors_and_offsets_preset(Control.PRESET_CENTER)
+		l.offset_left = -440; l.offset_right = 440
+		l.offset_top = y[i]; l.offset_bottom = y[i] + 120
+		l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	level.run_started.connect(_on_started)
 	level.run_ended.connect(_on_ended)
 
@@ -66,13 +77,20 @@ func _on_started() -> void:
 	_seated.visible = false
 	_fade.color.a = 0.0
 	_seated_t = 0.0
+	_glove.amount = 0.0
+	_glove.knock = 0.0
 
 
 func _on_ended(rec: Dictionary) -> void:
 	_seated.visible = true
 	_seated_t = 0.0
-	_seated_label.text = "SEATED\n\n%d m   %.0f s   avg %.1f m/s   peak %.1f m/s\n\npress R / Space / click to run again" % [
+	_head.text = "YOUR SEAT, PLEASE.\nTHE SHOW WILL BEGIN SHORTLY."
+	_stats.text = "%d m    %.0f s    avg %.1f m/s    peak %.1f m/s" % [
 		rec.get("distance_m", 0), rec.get("time_s", 0), rec.get("avg_speed", 0), rec.get("peak_speed", 0)]
+	_prompt.text = "AGAIN?   [SPACE]"
+	_head.modulate.a = 0.0
+	_stats.modulate.a = 0.0
+	_prompt.modulate.a = 0.0
 
 
 func _input(event: InputEvent) -> void:
@@ -91,8 +109,15 @@ func _input(event: InputEvent) -> void:
 		Game.assist_speed = ASSIST_STEPS[(i + 1) % ASSIST_STEPS.size()]
 
 
+func _on_reach_broken() -> void:
+	_glove.knock = 1.0
+	Juice.play("reach_break", -4.0)
+	Juice.flash(Color(1.0, 0.95, 0.8), 0.3)
+	Juice.shake(0.3)
+
+
 func _unhandled_input(event: InputEvent) -> void:
-	if level.seated and _seated_t > 0.5:
+	if level.seated and _seated_t > 0.4:
 		var go: bool = event.is_action_pressed("restart_run") or event.is_action_pressed("jump") \
 			or (event is InputEventMouseButton and event.pressed)
 		if go:
@@ -111,9 +136,17 @@ func _process(dt: float) -> void:
 			print("PERF fps=%d frame_ms=%.1f draw_calls=%d objects=%d" % [Engine.get_frames_per_second(),
 				1000.0 / maxf(Engine.get_frames_per_second(), 1), Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME),
 				Performance.get_monitor(Performance.RENDER_TOTAL_OBJECTS_IN_FRAME)])
+	var ra := level.pursuer.reach_amount() if not level.seated else 0.0
+	if ra > 0.0 and not _was_reaching:
+		Juice.play("reach_in", -10.0)
+	_was_reaching = ra > 0.0
+	_glove.amount = ra
 	if level.seated:
 		_seated_t += dt
-		_fade.color.a = minf(_seated_t * 1.2, 0.85)
+		_fade.color.a = minf(_seated_t * 0.9, 0.55)
+		_head.modulate.a = clampf((_seated_t - 0.5) * 2.0, 0.0, 1.0)
+		_stats.modulate.a = clampf((_seated_t - 0.9) * 2.0, 0.0, 1.0)
+		_prompt.modulate.a = clampf((_seated_t - 1.3) * 2.0, 0.0, 1.0) * (0.75 + 0.25 * sin(_seated_t * 5.0))
 	elif Input.is_action_just_pressed("restart_run") and Game.dev and false:
 		pass
 	_banner.visible = Game.dev and Game.assist_speed > 0.0
@@ -126,6 +159,8 @@ func _process(dt: float) -> void:
 	if _dev.visible and level.pursuer:
 		var p := level.pursuer
 		var t := level.telemetry
-		_dev.text = "DEV\nGAP %.2f s   phase %s   closeness %.2f\nspeed %.1f  (run avg %.1f / peak %.1f)\nusher avg-5s %.1f   last: %s\nz %.0f   chunk %s" % [
+		_dev.text = "DEV\nGAP %.2f s   phase %s   closeness %.2f\nspeed %.1f  (run avg %.1f / peak %.1f)\nusher avg-5s %.1f   last: %s\nz %.0f   chunk %s\nfps %d   frame %.1f ms   draw calls %d   objects %d" % [
 			p.gap, Pursuer.Phase.keys()[p.phase], p.closeness(), level.player.horizontal_speed(), t.avg_speed(), t.peak,
-			p.avg_speed, p.last_reason, level.player.global_position.z, level.current_chunk().get("id", "-")]
+			p.avg_speed, p.last_reason, level.player.global_position.z, level.current_chunk().get("id", "-"),
+			Engine.get_frames_per_second(), 1000.0 / maxf(Engine.get_frames_per_second(), 1),
+			Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME), Performance.get_monitor(Performance.RENDER_TOTAL_OBJECTS_IN_FRAME)]
