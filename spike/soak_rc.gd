@@ -110,6 +110,8 @@ func _frame() -> void:
 	var ms := (now - _last) / 1000.0
 	_last = now
 	frames.append(ms)
+	if ms > 60.0 and OS.get_environment("RUN_TRACE") != "":
+		print("HITCH %.0f ms in %s" % [ms, level.current_chunk().get("id", "?")])
 	if ms > 30.0:
 		var ev: Array = level.events.active.map(func(e: RunEvent) -> String: return e.id)
 		hitches.append([snappedf(_t(), 0.1), snappedf(ms, 0.1), level.current_chunk().get("id", "?"), ",".join(ev), snappedf(_t() - _restart_ms / 1000.0, 0.1)])

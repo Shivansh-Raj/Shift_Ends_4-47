@@ -234,4 +234,4 @@ func _process(_dt: float) -> void:
 	var v := velocity - grav_dir() * velocity.dot(grav_dir())
 	if v.length() > 0.5:
 		var want := Basis.looking_at(-v.normalized(), -grav_dir())
-		body.global_basis = body.global_basis.slerp(want, 0.25).orthonormalized().scaled(body.scale)
+		body.global_basis = body.global_basis.orthonormalized().slerp(want, 0.25).orthonormalized().scaled(body.scale)   # (slerp needs a pure rotation: the basis carries the scale)

@@ -31,6 +31,7 @@ func run() -> void:
 	if only == "" or only == "doors":
 		_doors_data_tests()
 		await _doors_rule_tests()
+		await _burst_test()
 		await _doors_bot_tests()
 	if only == "" or only == "staff":
 		_staff_data_tests()
@@ -858,3 +859,23 @@ func _bot_staff(tag: String, seq: Array, flip: bool, policy: String) -> void:
 			check("bot, upside down: the corridors really were upside down", passed.any(func(e: Array) -> bool: return e[3]))
 	else:
 		check("bot, %s: the main hall alone is a fine run (the corridor is optional)" % tag, passed.size() >= 2 and through.is_empty())
+
+
+## found by the release-candidate soak: everything owed after a door (or glyph) was built in ONE frame (a 100-240 ms hitch)
+func _burst_test() -> void:
+	var df := await _door_run(0)
+	await _cross_in(df, "azrael")               # (builds as it goes)
+	df = await _door_run(0)
+	var par := df.get_parent() as Node3D
+	player.teleport(par.to_global(Vector3(-3.2, 0.05, df.decide_z + 1.0)), 0.0, 0.0)
+	var worst := 0
+	var added := 0
+	var z := level.next_z0
+	for k in 60:
+		player.velocity = Vector3(0, 0, -12.0)
+		await get_tree().physics_frame
+		var n := int(round((z - level.next_z0) / ChunkLib.LEN))
+		z = level.next_z0
+		worst = maxi(worst, n)
+		added += n
+	check("the chunks owed after a door are built one per frame, never in a burst", worst == 1 and added >= 2, "%d chunks, at most %d in a frame" % [added, worst])

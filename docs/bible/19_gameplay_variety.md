@@ -2,7 +2,8 @@
 
 **Status:** APPROVED and BUILT: all five (variety-1 .. variety-5, branch `story-variety`). Data in
 `config/mechanics.json`; teach-then-twist gating in `src/run/mechanics.gd`. Deviations decided while building, and
-what was not built (the optional LIGHTS OUT breaker, NOTICES, INSOMNIA): `docs/BLOCKERS.md` #10.
+what was not built (the optional LIGHTS OUT breaker, NOTICES, INSOMNIA): `docs/BLOCKERS.md` #10. Note: section 2.2's
+lanes now call **two** digits (four could not be read in time); your lane reads **47** (0447 beneath).
 
 **Goal:** more *kinds* of moment, not bigger numbers. Every mechanic below must:
 1. have a clear tell, readable at 22 m/s (at least 1.5 s, which is at least 33 m);

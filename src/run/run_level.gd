@@ -612,9 +612,13 @@ func _add_chunk(id: String, mirror: float) -> void:
 		waiting_glyph = b.glyph
 		b.glyph.next_color = Color("7affd9") if not flip else Color(1.0, 0.92, 0.65)
 		b.glyph.struck.connect(func(_g: RuleGlyph) -> void: dial.rewrite("glyph"))
+	var t2 := Time.get_ticks_usec()
 	if look:
 		look.dress(b, holder, next_z0)
+	var t3 := Time.get_ticks_usec()
 	dread.dress(b, holder, id)
+	if OS.get_environment("RUN_TRACE") != "":
+		print("   dress %s: look %.1f ms, dread %.1f ms, whole add %.1f ms" % [id, (t3 - t2) / 1000.0, (Time.get_ticks_usec() - t3) / 1000.0, (Time.get_ticks_usec() - t0) / 1000.0])
 	if id != "start":
 		var prev: Array = history.slice(-2).map(func(h: Dictionary) -> String: return h.skill)
 		if prev.size() == 2 and prev[0] == meta.skill and prev[1] == meta.skill and _forced.is_empty() and meta.skill != "rest":
@@ -627,6 +631,8 @@ func _add_chunk(id: String, mirror: float) -> void:
 	_last_id = id
 	next_z0 -= len
 
+
+var _built_frame := -1                 ## the rendered frame the last chunk was added in (one per frame)
 
 ## variety (doc 19): state the Director carries between chunks
 var mech_ctx := {}
@@ -750,7 +756,10 @@ func _physics_process(_dt: float) -> void:
 			waiting_glyph = null
 	if waiting_doors and not is_instance_valid(waiting_doors):
 		waiting_doors = null
-	while waiting_glyph == null and waiting_doors == null and next_z0 > pz - AHEAD_CHUNKS * ChunkLib.LEN:
+	# ONE chunk per rendered frame. After a glyph or a door the Director owes 3-5 chunks at once; built together they were a
+	# 100-240 ms hitch (RC soak). Spread out, each frame pays for one (10-30 ms) and you are still ~150 m from the far end.
+	if waiting_glyph == null and waiting_doors == null and next_z0 > pz - AHEAD_CHUNKS * ChunkLib.LEN and Engine.get_process_frames() != _built_frame:
+		_built_frame = Engine.get_process_frames()
 		_add_next()
 	if stuck_guard:
 		_stuck_check(_dt)

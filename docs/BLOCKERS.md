@@ -58,43 +58,31 @@ history is in one place.
 
 7. **Still open from before:** the Aileron font licence (believed CC0, unverified); whether to drop web builds for good; the first launch takes about 60 s behind the loading screen.
 
-8. **story-variety: the prologue's art is 3D rendered through a comic pass, not drawn.** As agreed (doc 18, the hybrid).
-   - Panels 1, 5 and 13 were too dark: **FIXED** (before/after in `docs/story/dark_fix/`).
-   - Still weak, judged: 13 (the slump is a rough bone pose; the head reads as a dome more than a head), 5 (the coin of
-     the script is tiny at this framing; with Disturbing OFF the fogged head can read as a plain pale head),
-     3 (no hands: doc 18 lists it for an illustrator). Panels 6, 10 and 16 and fragments f_001 and f_004 are also very
-     dark; they were not part of the fix.
-   - An illustrator can replace any panel without code: `"layers": [{"png": "res://...", "depth": 0..1}]` in
-     `config/prologue.json`.
+8. **The prologue's art is 3D rendered through a comic pass, not drawn.** As agreed (doc 18, the hybrid).
+   - The very dark panels (1, 5, 6, 10, 13, 16; fragments f_001, f_004) are **FIXED**; sheets in `docs/story/dark_fix/`.
+   - Still weak, judged: 3 has no hands (doc 18 lists it for an illustrator); the figures are stiff in close view.
+   - An illustrator can replace any panel without code: `"layers": [{"png": "res://...", "depth": 0..1}]`.
 
-9. **Readability of the new tells, as MEASURED by the existing table** (`docs/variety/readability_variety3.md`,
-   480x270 measurement, hue-aware column):
-   - Beam pass: the service-board marker 30 m (1.36 s at 22 m/s: short of doc 19's 1.5 s at Overdrive; the audio tell
-     starts at 45 m = 2.05 s); the floor patch 12 m; the doorway, seen edge-on, never.
-   - Form lectern title: 20 m (0.91 s at 22 m/s).
-   - Lanes (text metric, a new mode for thin lettering): the board 12 m, a lane's number 10 m. Both PASS at 25 m but
-     fail at 12-15 m; I believe the ring catches the ceiling lights there, but that is my judgement, not verified. On the
-     screenshots the numbers read clearly from the chunk entry (~45 m). Azrael also reads the number aloud from 50 m.
-   - **Your eyes in play would settle these.** Dev: F10 cycles forced chunk types (the new ids are in the list).
+9. **Readability of the new tells (measured, `docs/variety/readability_final.md`).**
+   - Lanes and beam marker: **FIXED**, strict rule from 10 m to at least 35 m (1.59 s at 22 m/s). The earlier 12-15 m
+     "failures" were the tool looking through the start chunk's sign; the lanes also needed a redesign (two digits, no 1,
+     black gantry).
+   - Form lectern title: 20 m (0.91 s). Passes the tool's 0.8 s bar, short of doc 19's 1.5 s. Not changed in this pass.
+   - The Queue Jumper's lit bib never passes the automated measure (older than this work).
 
-10. **Deviations from doc 19, decided while building:**
-    - The beam sweeps ACROSS the corridor (a patch moving wall to wall), not along it: a band moving along the run axis
-      cannot be threaded at all. Standing still in it stops the Gap draining (otherwise "freeze" was a trap: the
-      pursuer drains ~2 s of Gap per second of standing still).
-    - The beam got a **service board** hung above the band, with a lit marker tracking the patch: a floor shape alone
-      measured readable only from 12 m.
-    - Pews in the beam variant stand before and after the band, not in it (the bot steered into them; a player would too).
-    - The Staff Corridor is its own chunk (heat 1, a quiet main hall) rather than a variant of quiet_hall / vault_row;
-      its inner vault was removed (3 m before the trench, no fair line through both).
-    - Lanes: the called lane is clear rather than a wet-floor boost (wet floors do not work upside down).
-    - Malice's door sign is his HUD pink-red rather than fire-exit red (red is the threat colour).
-    - Not built: the optional variety-6 LIGHTS OUT breaker (its rule exists as Form 9), NOTICES and INSOMNIA levels
-      (doc 19 section 5, optional). The Director's "never first inside a combo" rule is in (Mechanics.allowed).
+10. **Deviations from doc 19, decided while building:** the beam sweeps ACROSS the corridor (along it cannot be
+    threaded); standing still in it holds the Gap; a service board with a lit marker was added; lanes call TWO digits
+    (not four) from 0 3 4 7 8, and your lane reads 47 with 0447 beneath; the Staff Corridor is its own chunk; Malice's
+    door is pink-red. Not built: the LIGHTS OUT breaker, NOTICES, INSOMNIA levels.
 
-11. **The frame budget (item 2) still does not hold over minutes, with or without the new mechanics.** Measured 120 s,
-    gore Stylised, the stress tool: with every mechanic chunk forced in, avg 13.5 ms / p99 28.3 ms / 570 draws; the
-    same without them, avg 16.2 ms / p99 45.6 ms / 707 draws. The mechanic chunks are sparser than the combat chunks, so
-    they cost less, not more. The prologue: avg 9.3 ms, p99 29.6 ms (page turns build the next page's panel viewports).
+11. **The frame budget does not hold over minutes (item 2, older than this work).** 30-minute release-candidate soak
+    numbers are in `docs/RC_REPORT.md`. Needs a CPU profile.
 
-12. **Fonts:** the captions ask the OS for a typewriter face (American Typewriter on this Mac) and fall back to Godot's
-    default font elsewhere. No font file is shipped. To fix the look everywhere: add an OFL typewriter font (your pick).
+12. **Fonts:** captions ask the OS for a typewriter face; no font file is shipped. Add an OFL typewriter font if you
+    want them to look the same everywhere.
+
+13. **Found and fixed in the release-candidate pass** (all had shipped on `story-variety` or earlier):
+    script errors every tick from freed runners (Understudies, Stampede: since gore-chaos) and from event placement
+    after kills; the Seated screen's fragment text printed over the headline with invisible panels; the Counter's text
+    off-screen; the event key F6 also being the Gap key and working for players. `tools/test.sh` now fails on any
+    script error.
