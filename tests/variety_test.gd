@@ -20,6 +20,7 @@ func run() -> void:
 	Game.dev = true                                   # (the speed-tier tool is a dev tool)
 	if only == "" or only == "beam":
 		_beam_data_tests()
+		_beam_path_test()
 		_gating_tests()
 		await _director_tests()
 		await _beam_rule_tests()
@@ -879,3 +880,74 @@ func _burst_test() -> void:
 		worst = maxi(worst, n)
 		added += n
 	check("the chunks owed after a door are built one per frame, never in a burst", worst == 1 and added >= 2, "%d chunks, at most %d in a frame" % [added, worst])
+
+
+## THREADABILITY, not just "a dark lane exists": for every beam hall and speed, from EVERY entry phase, is there one path
+## through ALL its beams? Searched over x (0.25 m) along the run, steering no harder than 25 degrees (a player can do 45).
+const STEER := 0.47               ## sideways metres per forward metre (tan 25 deg)
+
+func _threadable(beams: Array, speed: float, phase0: float) -> bool:
+	var c := BeamPass.load_cfg()
+	var half_d := float(c.patch_d) * 0.5
+	var half_w := float(c.patch_w) * 0.5
+	var probes: Array = []
+	var first := 0.0
+	var last := -48.0
+	for d: Dictionary in beams:
+		var b := BeamPass.new()
+		b.side = float(d.side)
+		b.period_k = float(d.get("period_k", 1.0))
+		probes.append([b, float(d.z), float(d.get("phase", 0.0))])
+		first = minf(first, float(d.z)) if first != 0.0 else float(d.z)
+	var z := 0.0                                              # from the chunk's entry
+	var dz := 0.5
+	var nx := 45                                              # x from -5.5 to 5.5
+	var reach: Array[bool] = []
+	reach.resize(nx)
+	for i in nx:
+		reach[i] = absf(-5.5 + i * 0.25) <= 2.0               # you come in somewhere near the middle
+	var t := 0.0
+	var spread := int(floor(STEER * dz / 0.25))
+	var acc := 0.0
+	while z > last:
+		z -= dz
+		t += dz / speed
+		acc += STEER * dz / 0.25
+		spread = int(floor(acc))
+		acc -= spread
+		var next: Array[bool] = []
+		next.resize(nx)
+		for i in nx:
+			var ok := false
+			for j in range(maxi(0, i - spread), mini(nx, i + spread + 1)):
+				if reach[j]:
+					ok = true
+					break
+			if ok:
+				var x := -5.5 + i * 0.25
+				for pr: Array in probes:
+					var b: BeamPass = pr[0]
+					if absf(z - float(pr[1])) < half_d and absf(x - b.patch_x(phase0 + float(pr[2]) + t / b.period_for(speed))) < half_w:
+						ok = false
+						break
+			next[i] = ok
+		reach = next
+		if not reach.has(true):
+			break
+	for pr: Array in probes:
+		(pr[0] as BeamPass).free()
+	return reach.has(true)
+
+
+func _beam_path_test() -> void:
+	var bad := []
+	for id: String in ["beam_hall", "beam_pews"]:
+		for v: Dictionary in Mechanics.variants(id):
+			for spd: float in [14.0, 18.0, 22.0]:
+				var stuck := 0
+				for k in 64:
+					if not _threadable(v.beams, spd, k / 64.0):
+						stuck += 1
+				if stuck > 0:
+					bad.append("%s/%s at %.0f m/s: no path from %d of 64 phases" % [id, v.name, spd, stuck])
+	check("beam: a path through ALL of a hall's beams exists from every entry phase, at every speed (25 deg steering)", bad.is_empty(), str(bad))

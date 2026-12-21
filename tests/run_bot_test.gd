@@ -176,10 +176,9 @@ func bot() -> void:
 					tap("jump")
 					_queued.append([int(0.35 * 120), "jump"])
 	# variety-1: thread a beam's dark part (the side the patch will not be on when we arrive)
-	for bp: BeamPass in get_tree().get_nodes_in_group("beam_pass"):
-		var bx := bp.bot_x(player)
-		if not is_nan(bx):
-			tx = bx
+	var bx := _beam_target()
+	if not is_nan(bx):
+		tx = bx
 	# steer
 	# (M3) steer about the player's own UP, so it works on the ceiling too
 	var want := Vector3(tx - px, 0.0, -9.0).normalized()
@@ -201,6 +200,52 @@ func bot() -> void:
 		_last_z = pz
 	else:
 		_stall_t += 1.0 / 120.0
+
+
+## Where to run for the beam(s) ahead. One beam: its own best x. Two close together: choose the x at the first WITH the
+## second in mind (the widest of the two tightest margins), as a player looking down the hall would.
+func _beam_target() -> float:
+	var ahead: Array = []
+	for bp: BeamPass in get_tree().get_nodes_in_group("beam_pass"):
+		if not bp.enabled or not (bp.get_parent() is Node3D):
+			continue
+		var d := (bp.get_parent() as Node3D).to_local(player.global_position).z - bp.z
+		if d > -1.6 and d < 30.0:
+			ahead.append([d, bp])
+	if ahead.is_empty():
+		return NAN
+	ahead.sort_custom(func(a: Array, b: Array) -> bool: return a[0] < b[0])
+	var first: BeamPass = ahead[0][1]
+	if ahead.size() < 2 or ahead[1][1].get_parent() != first.get_parent():
+		return first.bot_x(player)
+	var second: BeamPass = ahead[1][1]
+	var par := first.get_parent() as Node3D
+	var px := par.to_local(player.global_position).x
+	var v := maxf(player.horizontal_speed(), 6.0)
+	var d1 := maxf(float(ahead[0][0]), 0.0)
+	var d2 := float(ahead[1][0])
+	var best := -1.0
+	var best_x := px
+	var xs := range(-18, 19).map(func(k: int) -> float: return k * 0.25)
+	for x1: float in xs:
+		if absf(x1 - px) > 0.42 * d1 + 0.5:
+			continue
+		var c1 := _beam_margin(first, x1, d1, v)
+		for x2: float in xs:
+			if absf(x2 - x1) > 0.42 * (d2 - d1) + 0.3:
+				continue
+			var score := minf(c1, _beam_margin(second, x2, d2, v))
+			if score > best + 0.02 or (absf(score - best) <= 0.02 and absf(x1 - px) < absf(best_x - px)):
+				best = score
+				best_x = x1
+	return par.to_global(Vector3(best_x, 0.0, par.to_local(player.global_position).z)).x
+
+
+func _beam_margin(bp: BeamPass, x: float, d: float, v: float) -> float:
+	var worst := 99.0
+	for k in 7:
+		worst = minf(worst, absf(x - bp.patch_x_in(maxf(d / v - 0.15 + k * 0.07, 0.0), v)))
+	return worst
 
 
 func _fight() -> void:
