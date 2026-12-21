@@ -8,7 +8,7 @@ const LEN := 48.0
 
 const IDS := ["vault_row", "shutter_row", "wallrun_pit", "double_gap", "ambush_lane", "wet_shutters",
 	"crawler_drop", "whistle_line", "bell_lane", "mattress_gap", "pew_maze", "coat_rail", "turnstiles", "quiet_hall",
-	"beam_hall", "beam_pews", "number_fork", "form_hall", "door_fork"]
+	"beam_hall", "beam_pews", "number_fork", "form_hall", "door_fork", "staff_corridor"]
 
 ## M4 Director metadata. heat 0 = breather (quiet window for dialogue, safe place to rebase the origin), 3 = hardest.
 ## skill = the main thing the chunk asks of you (the Director never deals the same skill three times in a row).
@@ -27,12 +27,13 @@ const META := {
 	"number_fork": {"heat": 2, "skill": "lanes", "variants": 3, "mechanic": "lanes"},
 	"form_hall": {"heat": 1, "skill": "forms", "variants": 3, "mechanic": "forms"},
 	"door_fork": {"heat": 1, "skill": "doors", "variants": 2, "mechanic": "doors"},
+	"staff_corridor": {"heat": 1, "skill": "staff", "variants": 1, "mechanic": "staff"},
 }
 
 
 ## M3: chunks that also work upside down (built in a holder rolled 180 deg about the run axis). Crawlers, Whistle-Blowers,
 ## wet floors, bells and mattresses still assume a floor below them, so those chunks only appear the right way up.
-const FLIP_OK := ["vault_row", "shutter_row", "wallrun_pit", "double_gap", "ambush_lane", "quiet_hall", "beam_hall", "beam_pews", "number_fork", "form_hall", "door_fork"]
+const FLIP_OK := ["vault_row", "shutter_row", "wallrun_pit", "double_gap", "ambush_lane", "quiet_hall", "beam_hall", "beam_pews", "number_fork", "form_hall", "door_fork", "staff_corridor"]
 const GLYPH_IDS := ["rewrite_hall"]
 ## height of the walkable surface in a flipped chunk: the glyph chunk's LOW ceiling, so a flip is a 3 m fall, not a 7 m one
 const FLIP_F := 3.2
@@ -65,6 +66,7 @@ static func build(id: String, parent: Node3D, mirror: float, variant := 0, ctx :
 		"number_fork": _number_fork(c)
 		"form_hall": _form_hall(c)
 		"door_fork": _door_fork(c)
+		"staff_corridor": _staff_corridor(c)
 	c.lights()
 	return c
 
@@ -209,6 +211,45 @@ static func _door_fork(c: ChunkBuilder) -> void:
 	c.step(-22.0, -3.2, "door")          # (the bot's default: Azrael's lane; tests pick either)
 	c.step(-36.0, -3.2, "none")
 	c.window(-12.0, 1.0)
+
+
+## THE STAFF CORRIDOR (doc 19 2.5): a quiet main hall (one bench) and, behind its right-hand wall (before mirroring),
+## a narrow service corridor x 7..10 with a low ceiling: entry opening z -8..-16 (closed by the panel until broken),
+## the employee's desk, a 0.9 m maintenance trench under a wall-runnable (violet) outer wall, exit z -36..-46.
+static func _staff_corridor(c: ChunkBuilder) -> void:
+	c.floor_seg(0.0, -LEN)
+	c.box(Vector3(-6.5, 3.0, -24.0), Vector3(1.0, 10.0, LEN), "wall")
+	for seg: Vector2 in [Vector2(0.0, -8.0), Vector2(-16.0, -36.0), Vector2(-46.0, -LEN)]:
+		c.box(Vector3(6.5, 3.0, (seg.x + seg.y) * 0.5), Vector3(1.0, 10.0, absf(seg.y - seg.x)), "wall")
+	for seg: Vector2 in [Vector2(-8.0, -16.0), Vector2(-36.0, -46.0)]:
+		c.box(Vector3(6.5, 6.1, (seg.x + seg.y) * 0.5), Vector3(1.0, 3.8, absf(seg.y - seg.x)), "wall")     # lintels
+	c.box(Vector3(0, ChunkBuilder.CEIL_Y + 0.5, -LEN * 0.5), Vector3(ChunkBuilder.HALF_W * 2.0 + 2.0, 1.0, LEN), "ceiling")
+	# the service corridor
+	for seg: Vector2 in [Vector2(-6.0, -26.0), Vector2(-32.0, -46.5)]:
+		c.box(Vector3(8.0, -0.5, (seg.x + seg.y) * 0.5), Vector3(4.0, 1.0, absf(seg.y - seg.x)), "carpet")
+	c.box(Vector3(8.0, -1.4, -29.0), Vector3(4.0, 1.0, 6.0), "trim")                     # the trench's grate floor (0.9 m down)
+	# ...and a ramp out at its far end (missing the jump costs time, never a stall)
+	var th := atan2(0.9, 2.4)
+	var nrm := Vector3(0, cos(th), sin(th))
+	LevelBuilder.box(c.root, Vector3(c.mx(8.0), -0.45, -30.8) - nrm * 0.2, Vector3(4.0, 0.4, 2.6), "trim", false, Basis(Vector3.RIGHT, th), true)
+	for seg: Vector2 in [Vector2(-5.5, -23.0), Vector2(-35.0, -47.0)]:
+		c.box(Vector3(10.5, 1.9, (seg.x + seg.y) * 0.5), Vector3(1.0, 5.0, absf(seg.y - seg.x)), "wall")
+	c.box(Vector3(10.5, 1.9, -29.0), Vector3(1.0, 5.0, 12.0), "wallrun", true)            # wall-run past the trench
+	c.box(Vector3(8.5, 4.45, -26.0), Vector3(5.0, 0.5, 41.5), "ceiling")
+	c.box(Vector3(8.5, 2.1, -5.75), Vector3(5.0, 4.2, 0.5), "wall")
+	c.box(Vector3(8.5, 2.1, -46.75), Vector3(5.0, 4.2, 0.5), "wall")
+	for z in [-12.0, -28.0, -41.0]:
+		c.box(Vector3(8.5, 4.17, z), Vector3(1.2, 0.06, 2.0), "light", false, false)
+	var sc := StaffCorridor.new()
+	sc.side = signf(c.mx(1.0))
+	c.root.add_child(sc)
+	c.staff = sc
+	# the main hall: quiet, one bench
+	c.bench(-30.0, -6.0, 1.0)
+	c.step(-30.0, 3.5, "jump")
+	c.threat(-12.0, "staff", 0.5)
+	c.step(-12.0, 0.0, "none")
+	c.window(-40.0, -1.0)
 
 
 static func _pew_maze(c: ChunkBuilder) -> void:

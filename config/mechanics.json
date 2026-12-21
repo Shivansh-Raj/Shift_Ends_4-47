@@ -175,5 +175,18 @@
         }
       ]
     }
+  },
+  "staff": {
+    "_doc": "THE STAFF CORRIDOR (doc 19 2.5). Break the service panel Moth's chalk arrows point at; run the narrow corridor behind the wall; out through the exit: the Usher cannot follow (gap_exit, once). Miss the trench (wall-run or jump it): gap_trench and a little time, never death. The employee's desk is in there (secret fragment f_014).",
+    "gap_exit": 1.0,
+    "gap_trench": -0.4,
+    "first_after_m": 1000.0,
+    "variants": {
+      "staff_corridor": [
+        {
+          "name": "desk"
+        }
+      ]
+    }
   }
 }

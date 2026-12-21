@@ -1285,6 +1285,51 @@
     "event": "doors_malice"
    },
    "text": "Noted. Hold on."
+  },
+  {
+   "id": "staff_ahead_a",
+   "who": "azrael",
+   "priority": 3,
+   "when": {
+    "event": "staff_ahead"
+   },
+   "text": "Moth's arrows. A back way."
+  },
+  {
+   "id": "staff_in_m",
+   "who": "malice",
+   "priority": 2,
+   "when": {
+    "event": "staff_in"
+   },
+   "text": "Staff only. We're staff now."
+  },
+  {
+   "id": "staff_desk_a",
+   "who": "azrael",
+   "priority": 2,
+   "when": {
+    "event": "staff_desk"
+   },
+   "text": "Your desk. Don't stop."
+  },
+  {
+   "id": "staff_out_m",
+   "who": "malice",
+   "priority": 2,
+   "when": {
+    "event": "staff_out"
+   },
+   "text": "He can't fit through there!"
+  },
+  {
+   "id": "staff_out_a",
+   "who": "azrael",
+   "priority": 2,
+   "when": {
+    "event": "staff_out"
+   },
+   "text": "Out. He lost us."
   }
  ]
 }

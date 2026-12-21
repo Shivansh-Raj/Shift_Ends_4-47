@@ -891,6 +891,70 @@
           ]
         }
       ]
+    },
+    {
+      "id": "f_014",
+      "title": "THE DESK BEHIND THE WALL",
+      "voiced_by": "malice",
+      "secret": true,
+      "unlock": {
+        "flag": "found_desk"
+      },
+      "text": [
+        "Behind the wall, a desk nobody was meant to find.",
+        "Your notepad. The circle, still not closed.",
+        "Moth drew the arrows. Moth always knew the back way."
+      ],
+      "shape": "desk",
+      "panels": [
+        {
+          "note": "The desk behind the wall: lamp on, the notepad, the unclosed circle.",
+          "shot": {
+            "from": {
+              "pos": [
+                -0.75,
+                1.15,
+                0.55
+              ],
+              "look": [
+                -0.3,
+                0.76,
+                0.05
+              ],
+              "fov": 40
+            },
+            "ease": "hold"
+          },
+          "set": {
+            "clock": "4:44",
+            "employee": false,
+            "coat": false,
+            "seat_card": false,
+            "lamp": true,
+            "guard": "off",
+            "sitters": false,
+            "match": false,
+            "hands": false,
+            "badge": false,
+            "card": false,
+            "lift_down": false,
+            "reflection": false,
+            "sheets": false,
+            "head_down": false,
+            "glove": false
+          },
+          "captions": [
+            {
+              "text": "Still not closed.",
+              "at": 0,
+              "pos": [
+                0.3,
+                0.12
+              ]
+            }
+          ]
+        }
+      ]
     }
   ]
 }

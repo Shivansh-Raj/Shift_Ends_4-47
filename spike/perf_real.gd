@@ -1,7 +1,7 @@
 extends Node
 ## Performance of the REAL run with the new look: the player is carried at `speed`, up to 12 Queue Jumpers stay alive around them and are
 ## killed steadily. usage: ... res://spike/perf_real.tscn -- secs=40 grade=1 gore=1 vsync=0 [out=file] [boot=1]
-var A := {"secs": "40", "grade": "1", "gore": "1", "vsync": "0", "out": "", "speed": "16", "boot": "1", "n": "12", "events": "0", "recipes": "1", "chunk_log": "0", "governor": "0"}
+var A := {"secs": "40", "grade": "1", "gore": "1", "vsync": "0", "out": "", "speed": "16", "boot": "1", "n": "12", "events": "0", "recipes": "1", "chunk_log": "0", "governor": "0", "variety": "0"}
 
 func _ready() -> void:
 	for a in OS.get_cmdline_user_args():
@@ -24,6 +24,13 @@ func _ready() -> void:
 	var level: RunLevel = main.get("view").level
 	InputRouter.sim = true
 	level.pursuer.dev_pin = 4.0
+	if A.variety == "1":
+		# story-variety: every mechanic chunk, mixed with ordinary ones (their richest variants)
+		level.force_sequence([["vault_row", 1.0, false, 0], ["beam_hall", 1.0, false, 1], ["ambush_lane", 1.0, false, 1], ["number_fork", 1.0, false, 1],
+			["shutter_row", -1.0, false, 0], ["form_hall", 1.0, false, 1], ["beam_pews", -1.0, false, 0], ["door_fork", 1.0, false, 0],
+			["crawler_drop", 1.0, false, 0], ["staff_corridor", -1.0, false, 0], ["quiet_hall", 1.0, false, 0], ["beam_hall", -1.0, false, 2]])
+		level.start_run()
+		await get_tree().process_frame
 	level.player.set_physics_process(false)
 	await get_tree().create_timer(1.0).timeout
 	var last := Time.get_ticks_usec()

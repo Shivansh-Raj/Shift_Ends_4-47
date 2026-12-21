@@ -23,6 +23,7 @@ var _swing_cd := 0
 var glyph_policy := "skip"      ## M3: "strike" = shoot every glyph, "skip" = run past
 var form_policy := "stamp"      ## variety-3: "stamp" = shoot every form, "skip" = run past
 var door_policy := "azrael"     ## variety-4: which door the bot takes
+var staff_policy := "main"      ## variety-5: "staff" = break the panel and run the staff corridor
 
 
 func _glyph_ahead() -> RuleGlyph:
@@ -159,6 +160,21 @@ func bot() -> void:
 				var want := door_policy if df.choice == "" else df.choice
 				var side := df.azrael_side if want == "azrael" else -df.azrael_side
 				tx = par.to_global(Vector3(side * df.lane_x, 0.0, lp.z)).x
+	# variety-5: the staff corridor (smash the panel from range, veer in, jump the trench, out)
+	if staff_policy == "staff":
+		for sc: StaffCorridor in get_tree().get_nodes_in_group("staff_corridor"):
+			var sx := sc.bot_x(player)
+			if not is_nan(sx):
+				tx = sx
+				if is_instance_valid(sc.panel) and not sc.panel.done and tick % 8 == 0:
+					var pd: float = pz - sc.panel.global_position.z
+					if pd > 2.0 and pd < 16.0:
+						_aim_at(sc.panel.aim_point())
+						tap("shoot")
+				if sc.bot_jump(player) and not _done.has("staff_trench_%d" % sc.get_instance_id()):
+					_done["staff_trench_%d" % sc.get_instance_id()] = true
+					tap("jump")
+					_queued.append([int(0.35 * 120), "jump"])
 	# variety-1: thread a beam's dark part (the side the patch will not be on when we arrive)
 	for bp: BeamPass in get_tree().get_nodes_in_group("beam_pass"):
 		var bx := bp.bot_x(player)

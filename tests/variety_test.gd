@@ -32,6 +32,10 @@ func run() -> void:
 		_doors_data_tests()
 		await _doors_rule_tests()
 		await _doors_bot_tests()
+	if only == "" or only == "staff":
+		_staff_data_tests()
+		await _staff_rule_tests()
+		await _staff_bot_tests()
 	if only == "" or only == "lanes":
 		_lanes_data_tests()
 		await _lanes_rule_tests()
@@ -734,3 +738,122 @@ func _bot_doors(tag: String, who: String, seq: Array, flip: bool) -> void:
 	check("bot, %s: takes that door both times" % tag, level.doors_chosen.size() >= 2 and level.doors_chosen.all(func(w: String) -> bool: return w == who), str(level.doors_chosen))
 	if flip:
 		check("bot, upside down: the door forks really were upside down", upside)
+
+
+
+# ------------------------------------------------------------------ variety-5: THE STAFF CORRIDOR
+
+func _staff_data_tests() -> void:
+	var bad := []
+	for m in [1.0, -1.0]:
+		var errs := ChunkValidator.validate("staff_corridor", m, 0)
+		if not errs.is_empty():
+			bad.append("m%.0f: %s" % [m, errs])
+	check("staff: the chunk passes the validator, both mirrors", bad.is_empty(), str(bad))
+	check("staff: works in both gravity states; not before 1000 m", ChunkLib.FLIP_OK.has("staff_corridor") and not Mechanics.allowed("staff_corridor", 800.0, false, 1) and Mechanics.allowed("staff_corridor", 1200.0, false, 1))
+
+
+func _staff_run(flip_entry: Variant = false) -> StaffCorridor:
+	InputRouter.sim_reset()
+	form_policy = "skip"
+	staff_policy = "main"
+	level.force_sequence([["vault_row", 1.0, flip_entry, 0], ["staff_corridor", 1.0, flip_entry, 0], ["quiet_hall", 1.0, flip_entry, 0]])
+	level.start_run()
+	await step(6)
+	level.pursuer.gap = 6.0
+	for ch: Dictionary in level.chunks:
+		if ch.id == "staff_corridor" and (ch.builder as ChunkBuilder).staff:
+			return (ch.builder as ChunkBuilder).staff
+	return null
+
+
+func _staff_rule_tests() -> void:
+	var sc := await _staff_run()
+	check("staff: the chunk is built with its corridor and panel", sc != null and is_instance_valid(sc.panel))
+	if sc == null:
+		return
+	var par := sc.get_parent() as Node3D
+	# the panel closes the entry until broken: run at it and you stay in the main hall
+	player.teleport(par.to_global(Vector3(sc.side * 4.5, 0.05, -10.0)), 0.0, 0.0)
+	for k in 60:
+		player.velocity = par.global_basis * Vector3(sc.side * 8.0, 0, -2.0)
+		await get_tree().physics_frame
+	check("staff: the panel blocks the way in until it is broken", not sc.inside(par.to_local(player.global_position)))
+	var info := DamageInfo.new()
+	info.kind = "melee"
+	check("staff: a hit breaks the panel", sc.panel.take_hit(info) == false and sc.panel.done)
+	await step(3)
+	var was_secret := Progress.flag("found_desk")
+	Progress.set_flag("found_desk", false)
+	# inside, past the desk
+	player.teleport(par.to_global(Vector3(sc.side * 8.3, 0.05, -15.0)), 0.0, 0.0)
+	for k in 120:
+		player.velocity = par.global_basis * Vector3(0, 0, -6.0)
+		await get_tree().physics_frame
+		if sc.found_desk:
+			break
+	check("staff: inside, you find the employee's desk", sc.entered and sc.found_desk and Progress.flag("found_desk"))
+	check("staff: the desk unlocks the secret fragment f_014", Meta.next_secret().get("id", "") in ["f_013", "f_014"])
+	# the trench: missing it costs a little Gap and you can climb out (never death)
+	var g := level.pursuer.gap
+	player.teleport(par.to_global(Vector3(sc.side * 8.3, -0.85, -29.0)), 0.0, 0.0)
+	await step(30)
+	check("staff: dropping into the trench costs Gap -0.4 (never death)", sc.fell_in and level.pursuer.gap < g - 0.3 and not level.seated, "%.2f -> %.2f" % [g, level.pursuer.gap])
+	# out: the Usher cannot follow
+	player.teleport(par.to_global(Vector3(sc.side * 8.3, 0.05, -38.0)), 0.0, 0.0)
+	await step(2)
+	g = level.pursuer.gap
+	for k in 120:
+		player.velocity = par.global_basis * Vector3(-sc.side * 8.0, 0, -4.0)
+		await get_tree().physics_frame
+		if sc.exited:
+			break
+	check("staff: out through the exit -> Gap +1.0, once", sc.exited and level.pursuer.gap > g + 0.8, "%.2f -> %.2f" % [g, level.pursuer.gap])
+	Progress.set_flag("found_desk", was_secret)
+	var have: Array = Progress.data.fragments
+	have.erase("f_014")
+
+
+func _staff_bot_tests() -> void:
+	await _bot_staff("right way up", [["vault_row", 1.0, false, 0], ["staff_corridor", 1.0, false, 0], ["vault_row", 1.0, false, 0], ["staff_corridor", -1.0, false, 0], ["quiet_hall", 1.0, false, 0]], false, "staff")
+	await _bot_staff("upside down", [["rewrite_hall", 1.0], ["staff_corridor", 1.0, null, 0], ["vault_row", 1.0, null, 0], ["staff_corridor", -1.0, null, 0], ["quiet_hall", 1.0, null, 0]], true, "staff")
+	await _bot_staff("ignoring it (main hall)", [["vault_row", 1.0, false, 0], ["staff_corridor", 1.0, false, 0], ["vault_row", 1.0, false, 0], ["staff_corridor", -1.0, false, 0], ["quiet_hall", 1.0, false, 0]], false, "main")
+	staff_policy = "main"
+
+
+func _bot_staff(tag: String, seq: Array, flip: bool, policy: String) -> void:
+	InputRouter.sim_reset()
+	glyph_policy = "strike" if flip else "skip"
+	form_policy = "skip"
+	staff_policy = policy
+	level.force_sequence(seq)
+	level.start_run()
+	await step(8)
+	_done.clear()
+	_stall_t = 0.0
+	var r0 := level.rescues
+	var stalled := false
+	var seen := {}
+	for k in 120 * 35:
+		await get_tree().physics_frame
+		bot()
+		if level.seated:
+			break
+		if _stall_t > 6.0:
+			stalled = true
+			break
+		for ch: Dictionary in level.chunks:
+			var sc: StaffCorridor = (ch.builder as ChunkBuilder).staff
+			if sc and is_instance_valid(sc):
+				seen[sc.get_instance_id()] = [sc.entered, sc.exited, sc.fell_in, (ch.node as Node3D).global_basis.y.y < 0.0, sc.global_position.z > player.global_position.z]
+		if level.current_chunk().get("id", "") == "quiet_hall" and (not flip or level.dial.flipped):
+			break
+	var passed := seen.values().filter(func(e: Array) -> bool: return e[4])
+	var through := passed.filter(func(e: Array) -> bool: return e[0] and e[1])
+	check("bot, %s: runs the staff chunks (no soft-lock, no rescue, not seated)" % tag, not stalled and not level.seated and level.rescues == r0, "rescues %d %s" % [level.rescues - r0, level.last_rescue if level.rescues > r0 else ""])
+	if policy == "staff":
+		check("bot, %s: breaks the panel and runs the staff corridor every time" % tag, passed.size() >= 2 and through.size() == passed.size(), "%d of %d (fell in: %s)" % [through.size(), passed.size(), passed.map(func(e: Array) -> bool: return e[2])])
+		if flip:
+			check("bot, upside down: the corridors really were upside down", passed.any(func(e: Array) -> bool: return e[3]))
+	else:
+		check("bot, %s: the main hall alone is a fine run (the corridor is optional)" % tag, passed.size() >= 2 and through.is_empty())
