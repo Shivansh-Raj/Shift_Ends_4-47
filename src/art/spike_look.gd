@@ -393,6 +393,7 @@ func _eye(holder: Node3D, pos: Vector3, yaw: float, size: float) -> void:
 	m.rotation.y = yaw
 	holder.add_child(m)
 	m.set_meta("open", 0.0)
+	m.set_meta("wrong", randf() < 0.17)
 	_eyes.append(m)
 
 
@@ -429,6 +430,8 @@ func _process(dt: float) -> void:
 			continue
 		var d := pz - e.global_position.z            # + = still ahead of you
 		var want := 1.0 if d < 5.0 else 0.0
+		if e.get_meta("wrong", false):               # gore-chaos: now and then one is OPEN while it is far, and closes as you come
+			want = 1.0 if d > 22.0 or d < 5.0 else 0.0
 		var op: float = move_toward(e.get_meta("open"), want, dt * (4.5 if want > 0.5 else 2.0))
 		e.set_meta("open", op)
 		e.set_instance_shader_parameter("open", op)

@@ -254,6 +254,31 @@ func _build_overlay(root: Control) -> void:
 		Game.comfort_roll = on
 		Game.save_settings())
 	box.add_child(cr)
+	# gore-chaos content settings (looks only)
+	var crow := HBoxContainer.new()
+	crow.alignment = BoxContainer.ALIGNMENT_CENTER
+	box.add_child(crow)
+	var bl := Label.new()
+	bl.text = "Brutality"
+	bl.add_theme_font_size_override("font_size", 18)
+	crow.add_child(bl)
+	var bo := OptionButton.new()
+	for nm in ["Off", "Stylised", "Extreme"]:
+		bo.add_item(nm)
+	bo.select(Game.brutality)
+	bo.item_selected.connect(func(i: int) -> void:
+		Game.set_brutality(i)
+		Game.save_settings())
+	Game.content_changed.connect(func() -> void: bo.select(Game.brutality))
+	crow.add_child(bo)
+	var dc := CheckBox.new()
+	dc.text = "Disturbing imagery"
+	dc.button_pressed = Game.disturbing
+	dc.add_theme_font_size_override("font_size", 18)
+	dc.toggled.connect(func(on: bool) -> void:
+		Game.set_disturbing(on)
+		Game.save_settings())
+	crow.add_child(dc)
 	if Game.run_mode:
 		var brow := HBoxContainer.new()
 		brow.alignment = BoxContainer.ALIGNMENT_CENTER

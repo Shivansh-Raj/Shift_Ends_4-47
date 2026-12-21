@@ -19,6 +19,10 @@ func _ready() -> void:
 		loader.name = "BootLoader"
 		add_child(loader)
 		await loader.run()          # staged shader warm-up, before the level exists
+	if ContentNotice.needed():
+		var cn := ContentNotice.new()
+		add_child(cn)
+		await cn.done                # the first launch: the content notice (both settings) before anything else
 	view = PixelView.new()
 	view.name = "PixelView"
 	if Game.run_mode:

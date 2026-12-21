@@ -1,7 +1,7 @@
 extends Node
 ## Performance of the REAL run with the new look: the player is carried at `speed`, up to 12 Queue Jumpers stay alive around them and are
 ## killed steadily. usage: ... res://spike/perf_real.tscn -- secs=40 grade=1 gore=1 vsync=0 [out=file] [boot=1]
-var A := {"secs": "40", "grade": "1", "gore": "1", "vsync": "0", "out": "", "speed": "16", "boot": "1", "n": "12"}
+var A := {"secs": "40", "grade": "1", "gore": "1", "vsync": "0", "out": "", "speed": "16", "boot": "1", "n": "12", "events": "0", "recipes": "1", "chunk_log": "0"}
 
 func _ready() -> void:
 	for a in OS.get_cmdline_user_args():
@@ -11,6 +11,7 @@ func _ready() -> void:
 	Game.force_boot = A.boot == "1"
 	Game.grade = int(A.grade)
 	Game.brutality = int(A.gore)
+	Game.disturbing = true
 	DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_ENABLED if A.vsync == "1" else DisplayServer.VSYNC_DISABLED)
 	get_window().content_scale_mode = Window.CONTENT_SCALE_MODE_DISABLED
 	get_window().size = Vector2i(1920, 1080)
@@ -35,6 +36,14 @@ func _ready() -> void:
 	var kt := 0.0
 	var mx_g := 0
 	var mx_d := 0
+	var mx_crowd := 0
+	var mx_lights := 0
+	var mx_active := 0
+	var ev_t := 0.0
+	var n_ev := 0
+	var mem_t := 0.0
+	var mem := []
+	Gore.reset_peak()
 	while Time.get_ticks_msec() - start < float(A.secs) * 1000.0:
 		await get_tree().process_frame
 		var now := Time.get_ticks_usec()
@@ -67,11 +76,26 @@ func _ready() -> void:
 			info.heavy = true
 			info.direction = Vector3(0.2, 0, -1)
 			if kills % 4 == 3: live[0].frozen_t = 1.0
+			if A.recipes == "1":
+				live[0].death_cause = Deaths.all()[kills % Deaths.all().size()]     # every recipe, in turn
 			level.player.combat.viewmodel.play_melee(kills % 3, 0.05, 0.09, 0.17)
 			live[0].take_hit(info)
 			kills += 1
 		mx_g = maxi(mx_g, Gore.live_gibs())
 		mx_d = maxi(mx_d, Gore.live_decals())
+		mx_crowd = maxi(mx_crowd, level.events.crowd)
+		mx_lights = maxi(mx_lights, level.events.light_count())
+		mx_active = maxi(mx_active, level.events.active.size())
+		if A.events == "1":
+			ev_t += ms / 1000.0
+			if ev_t > 7.0 and level.events.active.size() < 2:
+				ev_t = 0.0
+				var id := level.events.force_next(n_ev % 5 == 4)
+				if id != "":
+					n_ev += 1
+		if mem_t < (Time.get_ticks_msec() - start) / 1000.0:
+			mem_t += 60.0
+			mem.append("%d:%.0f" % [int(mem_t / 60.0), Performance.get_monitor(Performance.MEMORY_STATIC) / 1048576.0])
 	var s := w.duplicate()
 	s.sort()
 	var tot := 0.0
@@ -84,6 +108,7 @@ func _ready() -> void:
 		sl += "%s %.2f  " % [k, acc[k] / cnt]
 		g += acc[k] / cnt
 	var line := "REAL grade=%s gore=%s vsync=%s | load %.1f s | %d frames, fps %.0f, avg %.2f p99 %.2f max %.1f ms, >17.5ms %d | GPU %.2f ms: %s| draws max %d | VRAM %.0f MB | kills %d, gibs max %d, decals max %d, governor %d | spikes>30ms: %s" % [A.grade, A.gore, A.vsync, load_s, s.size(), 1000.0 * s.size() / tot, tot / s.size(), s[int(s.size() * 0.99)], s[-1], over, g, sl, draws, SpikePerf.vram_mb(), kills, mx_g, mx_d, Gore.governor, str(spikes)]
+	line += " | gore peak %s | events %d (survived %d), crowd max %d, event lights max %d, active max %d | RAM MB by minute %s | watchdog trips %d" % [str(Gore.peak), n_ev, level.events.survived, mx_crowd, mx_lights, mx_active, str(mem), level.look.gpu.trips if level.look else -1]
 	print(line)
 	if A.out != "":
 		var f := FileAccess.open(A.out, FileAccess.READ_WRITE) if FileAccess.file_exists(A.out) else FileAccess.open(A.out, FileAccess.WRITE)

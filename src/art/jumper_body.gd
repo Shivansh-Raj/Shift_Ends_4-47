@@ -9,7 +9,7 @@ extends Node3D
 const SCENE := "res://assets/models/queue_jumper.glb"
 const PARTS := ["torso", "arm_L", "arm_R", "leg_L", "leg_R", "ticket"]
 ## kind -> face shown (the Queue Jumper's comes from settings; the others are fixed so you can tell them apart at a glance)
-const KIND_FACE := {"crawler": "doll", "whistle": "clerk"}
+const KIND_FACE := {"crawler": "doll", "whistle": "clerk"}   ## a "sitter" (Dread) gets its face from Dread
 ## bones a wound can be pinned to (nearest wins)
 const WOUND_BONES := ["hips", "spine", "chest", "neck", "head", "uarm.L", "farm.L", "uarm.R", "farm.R", "thigh.L", "shin.L", "thigh.R", "shin.R"]
 const MAX_WOUNDS := 4
@@ -63,7 +63,10 @@ func _ready() -> void:
 	set_face(ArtLib.FACES.find(KIND_FACE[kind]) if KIND_FACE.has(kind) else Game.jumper_face)
 	(parts["whistle"] as MeshInstance3D).visible = kind == "whistle"
 	(parts["ticket"] as MeshInstance3D).visible = kind == "jumper"
-	play({"crawler": "crawl", "whistle": "sit"}.get(kind, "dormant"), 0.0)
+	play({"crawler": "crawl", "whistle": "sit", "sitter": "sit"}.get(kind, "dormant"), 0.0)
+	if kind == "sitter":
+		anim.advance(0.01)
+		frozen_pose = true                  # too still: not even breathing
 	anim.advance(randf() * 3.0)
 
 

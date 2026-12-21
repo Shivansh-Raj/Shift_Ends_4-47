@@ -146,6 +146,8 @@ func _physics_process(dt: float) -> void:
 		S.WARN:
 			k = 0.0
 			Juice.telegraph_at(global_position)
+			if event_mode and _t >= WARN_T and _player_in_slot():
+				_t = WARN_T - 0.05                # an event shutter never slams onto (or rises into) you: it waits
 			var blink := 0.5 + 0.5 * sin(_t * 40.0)
 			_strip_mat.albedo_color = Color(1.0, 0.1, 0.05).lerp(Color(1.0, 0.7, 0.2), blink * 0.5)
 			if _t >= WARN_T:
@@ -230,3 +232,15 @@ func _crush_enemies() -> void:
 			var hit := (feet + 1.8 > 1.2) if high else (feet < 1.0)
 			if hit:
 				e.env_kill("crush", global_basis.y * (-1.0 if high else 1.0))
+
+
+## in the slot now, or would be before it finishes closing (predictive: you approach from +z at your speed)
+func _player_in_slot() -> bool:
+	var p := get_tree().get_first_node_in_group("player") as PlayerController
+	if p == null:
+		return false
+	var lp := to_local(p.global_position)
+	if absf(lp.z) < 1.1 and absf(lp.x) < WIDTH * 0.5:
+		return true
+	var v := maxf(p.horizontal_speed(), 1.0)
+	return lp.z > 0.0 and (lp.z - 1.1) / v < MOVE_T + 0.25

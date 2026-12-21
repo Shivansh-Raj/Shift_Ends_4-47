@@ -63,6 +63,8 @@ func _bot_all_events() -> void:
 	level.events.enabled = false
 	for flip in [false, true]:
 		for eid: String in EventDirector.IDS:
+			if OS.get_environment("EV_IDS") != "" and eid not in OS.get_environment("EV_IDS").split(","):
+				continue
 			var hosts := _hosts(eid, flip)
 			if hosts.is_empty():
 				print("   (%s has no %s host: skipped in that state)" % [eid, "flipped" if flip else "upright"])
@@ -70,7 +72,13 @@ func _bot_all_events() -> void:
 			await _bot_event(eid, hosts[0], flip, false)
 	# and the big version of three of them
 	for eid: String in ["ceiling_collapse", "shutter_cascade", "stampede"]:
-		await _bot_event(eid, _hosts(eid, false)[0], false, true)
+		if OS.get_environment("EV_IDS") != "" and eid not in OS.get_environment("EV_IDS").split(","):
+			continue
+		var hs := _hosts(eid, false)
+		if hs.is_empty():
+			check("%s (BIG): has an upright host" % eid, false)
+			continue
+		await _bot_event(eid, hs[0], false, true)
 
 
 func _bot_event(eid: String, host: String, flip: bool, big: bool) -> void:
@@ -111,6 +119,8 @@ func _bot_event(eid: String, host: String, flip: bool, big: bool) -> void:
 	while is_instance_valid(ev) and ev.ph != RunEvent.Ph.DONE and n < 120 * 25:
 		await get_tree().physics_frame
 		n += 1
+		if not is_instance_valid(ev):
+			break
 		if ev.ph == RunEvent.Ph.TELL and ev.t >= ev.tell_time - 0.02:
 			fair_at_tell = ev.fair()
 		if ev.ph == RunEvent.Ph.TELL and ev.hurt > 0:
@@ -162,10 +172,12 @@ func _pacing_test() -> void:
 			bot()
 			if level.events.active.size() > EventDirector.MAX_ACTIVE:
 				too_many += 1
-			if level.voice.log.size() > voice_n:
-				voice_n = level.voice.log.size()
-				if level.events.busy():
+			while level.voice.log.size() > voice_n:
+				var entry: Array = level.voice.log[voice_n]
+				voice_n += 1
+				if level.events.busy() and int(entry[3]) <= 2:          # danger callouts (3+) may speak: they ARE the warning
 					lines_in_window += 1
+					print("   LINE IN WINDOW: ", entry)
 	var breathers := starts.filter(func(s: Dictionary) -> bool: return s.heat < 2)
 	var bigs := starts.filter(func(s: Dictionary) -> bool: return s.big)
 	print("PACING %d events in %.0f s: %s" % [starts.size(), total_t / 120.0, str(starts.map(func(s: Dictionary) -> String: return "%s%s@%dm(h%d)" % [s.id, "*" if s.big else "", int(s.m), s.heat]))])
@@ -173,7 +185,7 @@ func _pacing_test() -> void:
 	check("pacing: never more than %d at once" % EventDirector.MAX_ACTIVE, too_many == 0 and level.events.peak_active <= EventDirector.MAX_ACTIVE, "frames over %d, peak %d" % [too_many, level.events.peak_active])
 	check("pacing: never in a breather or an easy stretch (heat >= 2 only)", breathers.is_empty(), str(breathers))
 	check("pacing: at most one big event per 1000 m zone", bigs.size() <= 3, "%d big" % bigs.size())
-	check("companions never START a line inside an event's decision window", lines_in_window == 0, "%d" % lines_in_window)
+	check("companions never START a reaction or banter line inside an event's decision window", lines_in_window == 0, "%d" % lines_in_window)
 	# frequency rises with heat (the chance formula)
 	var ph := []
 	for h in [2, 3]:

@@ -1,8 +1,8 @@
 extends Node
 ## Screenshots of every death recipe and of the wound states, in the real corridor with the real look.
-## usage: ... res://spike/gore_shots.tscn -- out=docs/gore/shots gore=1 [only=sword,fin_slide] [grade=1]
+## usage: ... res://spike/gore_shots.tscn -- out=build/gore_shots gore=1 [only=sword,fin_slide] [grade=1]
 ## For each recipe: a Queue Jumper runs at you, takes two hits (wounds), then dies by the recipe. Two frames: +0.12 s, +0.6 s.
-var A := {"out": "docs/gore/shots", "gore": "1", "only": "", "grade": "1", "kind": "jumper"}
+var A := {"out": "build/gore_shots", "gore": "1", "only": "", "grade": "1", "kind": "jumper"}
 var level: RunLevel
 
 func _ready() -> void:

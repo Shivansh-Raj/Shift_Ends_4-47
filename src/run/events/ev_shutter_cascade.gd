@@ -5,8 +5,8 @@ extends RunEvent
 ## Story: closing time. The building does not want you to leave.
 
 var shutters: Array[Shutter] = []
-const N := 3
-const N_BIG := 5
+const N := 2
+const N_BIG := 3
 
 
 func can_run(b: ChunkBuilder, _flip: bool) -> String:
@@ -15,8 +15,8 @@ func can_run(b: ChunkBuilder, _flip: bool) -> String:
 
 func _zs(b: ChunkBuilder, n: int) -> Array[float]:
 	var out: Array[float] = []
-	for z in quiet_zs(b, 2.5, 1.0):                # far end first (most negative)
-		if (out.is_empty() or z - out[out.size() - 1] >= 6.0) and clear(b, AABB(Vector3(-6.0, 0.0, z - 0.6), Vector3(12.0, 6.9, 1.2))):
+	for z in quiet_zs(b, 2.0, 1.0):                # far end first (most negative)
+		if (out.is_empty() or z - out[out.size() - 1] >= 5.0) and _landed(b, z) and clear(b, AABB(Vector3(-6.0, 0.0, z - 0.6), Vector3(12.0, 6.9, 1.2))):
 			out.append(z)
 	out.reverse()                                  # near first
 	return out.slice(0, n)
@@ -66,3 +66,21 @@ func _end() -> void:
 	for th in builder.threats.duplicate():
 		if th.get("event", "") == id:
 			builder.threats.erase(th)
+
+
+## a vault at speed keeps you in the air for ~9 m: a shutter must be AFTER_CLEAR m past any obstacle (you have landed and
+## can slide) and BEFORE_CLEAR m before the next one
+const AFTER_CLEAR := 10.0
+const BEFORE_CLEAR := 4.0
+
+static func _landed(b: ChunkBuilder, z: float) -> bool:
+	for th in b.threats:
+		var tz := float(th.z)
+		if z < tz and tz - z < AFTER_CLEAR:
+			return false
+		if z >= tz and z - tz < BEFORE_CLEAR:
+			return false
+	for p in b.pits:
+		if z < maxf(p.x, p.y) + BEFORE_CLEAR and z > minf(p.x, p.y) - AFTER_CLEAR:
+			return false
+	return true

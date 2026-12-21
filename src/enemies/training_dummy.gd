@@ -330,10 +330,12 @@ func _physics_process(dt: float) -> void:
 
 ## knocked into a pit: once it is falling fast with nothing under it, it is gone (a world death)
 func _fall_check() -> void:
-	if velocity.dot(grav_dir()) < 14.0:
+	if not Game.run_mode or velocity.dot(grav_dir()) < 14.0:      # Run Mode pits only (the gym arena has no ceiling)
 		return
 	var q := PhysicsRayQueryParameters3D.create(global_position, global_position + grav_dir() * 12.0, PlayerController.LAYER_WORLD)
 	if get_world_3d().direct_space_state.intersect_ray(q).is_empty():
+		if OS.is_debug_build():
+			print_verbose("world death: fall at %s v %s" % [global_position, velocity])
 		env_kill("fall", grav_dir())
 
 

@@ -74,6 +74,7 @@ var dark_from_z := -INF
 var dark_to_z := INF
 var event_dim := 1.0
 var events: EventDirector
+var dread: Dread
 var seated_at_ms := 0
 const SUN_E := 0.85
 const AMB_E := 0.75
@@ -128,6 +129,10 @@ func _ready() -> void:
 	dial.name = "Dial"
 	dial.level = self
 	add_child(dial)
+	dread = Dread.new()
+	dread.name = "Dread"
+	dread.level = self
+	add_child(dread)
 	events = EventDirector.new()
 	events.name = "Events"
 	events.level = self
@@ -357,6 +362,7 @@ func start_run(seed := -1) -> void:
 		tutorial.begin()
 	music.start()
 	events.begin_run()
+	dread.begin_run()
 	run_started.emit()
 
 
@@ -587,6 +593,7 @@ func _add_chunk(id: String, mirror: float) -> void:
 		b.glyph.struck.connect(func(_g: RuleGlyph) -> void: dial.rewrite("glyph"))
 	if look:
 		look.dress(b, holder, next_z0)
+	dread.dress(b, holder, id)
 	if id != "start":
 		var prev: Array = history.slice(-2).map(func(h: Dictionary) -> String: return h.skill)
 		if prev.size() == 2 and prev[0] == meta.skill and prev[1] == meta.skill and _forced.is_empty() and meta.skill != "rest":
@@ -665,6 +672,7 @@ func _shift(dz: float) -> void:
 	if is_finite(dark_from_z):
 		dark_from_z += dz
 		dark_to_z += dz
+	_stuck_from.z += dz                     # the stuck guard measures progress in the same frame as the player
 
 
 func current_chunk() -> Dictionary:
@@ -694,6 +702,10 @@ func next_step(pz: float) -> Dictionary:
 func _stuck_check(dt: float) -> void:
 	var p := player.global_position
 	var trying := InputRouter.held("move_forward") or player.velocity.length() > 4.0
+	if absf(p.z - _stuck_from.z) > 50.0:                  # a teleport (new run, ledge catch, rebase): start measuring again
+		_stuck_from = p
+		_stuck_t = 0.0
+		return
 	if not trying or not player.is_physics_processing() or player._blend_t >= 0.0 or _stuck_from.z - p.z > STUCK_MOVE:
 		_stuck_from = p
 		_stuck_t = 0.0
@@ -703,9 +715,26 @@ func _stuck_check(dt: float) -> void:
 		rescue()
 
 
+## what the player is touching (forensics for every rescue: the soak found BLOCKERS #3 this way)
+func touching() -> Array:
+	var q := PhysicsShapeQueryParameters3D.new()
+	var cap := CapsuleShape3D.new()
+	cap.radius = PlayerController.RADIUS + 0.12
+	cap.height = PlayerController.STAND_HEIGHT + 0.2
+	q.shape = cap
+	q.transform = Transform3D(player.global_basis, player.global_position + player.up * PlayerController.STAND_HEIGHT * 0.5)
+	q.exclude = [player.get_rid()]
+	var out := []
+	for h in get_world_3d().direct_space_state.intersect_shape(q, 8):
+		var n := h.collider as Node
+		out.append("%s(%s)" % [n.name if n else "?", n.get_parent().name if n and n.get_parent() else "?"])
+	return out
+
+
 ## Put the player on the nearest clear, floored spot 2.5-9 m ahead (route line first, then the centre, then the sides).
 func rescue() -> bool:
 	var p := player.global_position
+	var touch := touching()
 	var up := player.up
 	var flip := up.y < 0.0
 	var surf := ChunkLib.FLIP_F if flip else 0.0
@@ -732,8 +761,8 @@ func rescue() -> bool:
 				continue                                 # no floor there (a pit)
 			player.catch_at(feet, -player.global_basis.z.slide(up).normalized() * maxf(player.horizontal_speed(), 10.0))
 			rescues += 1
-			last_rescue = {"from": p, "to": feet, "chunk": current_chunk().get("id", "?"), "flip": flip}
-			push_warning("STUCK GUARD: rescued from %s to %s in %s (flip %s)" % [p, feet, last_rescue.chunk, flip])
+			last_rescue = {"from": p, "to": feet, "chunk": current_chunk().get("id", "?"), "flip": flip, "touching": touch, "state": player.state}
+			push_warning("STUCK GUARD: rescued from %s to %s in %s (flip %s) state %d touching %s" % [p, feet, last_rescue.chunk, flip, player.state, touch])
 			telemetry.juice("rescue")
 			rescued.emit(p, feet)
 			_stuck_from = feet

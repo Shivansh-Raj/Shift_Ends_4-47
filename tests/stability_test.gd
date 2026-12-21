@@ -14,6 +14,7 @@ func run() -> void:
 		await _guard_test(flip)
 	await _bot_no_rescue()
 	_gpu_guard_test()
+	await _rebase_test()
 	print("\n=== STABILITY TESTS ===")
 	for rr in results:
 		print(rr)
@@ -152,3 +153,18 @@ func _gpu_guard_test() -> void:
 	check("GPU watchdog: loading frames and the post-restart grace never trip; a normal run never trips",
 		not trips_loading and not trips_grace and not normal, "loading %s grace %s normal %s" % [trips_loading, trips_grace, normal])
 	check("GPU watchdog: one 4.5 s frame (the recorded near-hang) trips it, once", trip and not again and g.trips == 1, "trip %s again %s trips %d" % [trip, again, g.trips])
+
+
+## the origin rebase moves the player ~600 m in coordinates: the stuck guard must not read that as "not moving"
+func _rebase_test() -> void:
+	level.force_sequence([["quiet_hall", 1.0]])
+	level.start_run()
+	await step(10)
+	_done.clear()
+	InputRouter.sim_reset()
+	var r0 := level.rescues
+	var b0 := level.rebases
+	for k in 120 * 60:
+		await get_tree().physics_frame
+		bot()
+	check("a rebase (and a new run) never triggers the stuck guard (>= 1 rebase, 0 rescues)", level.rebases >= b0 + 1 and level.rescues == r0, "rebases %d rescues %d %s" % [level.rebases - b0, level.rescues - r0, level.last_rescue])

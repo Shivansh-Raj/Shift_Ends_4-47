@@ -21,8 +21,8 @@ static func _rows(b: ChunkBuilder) -> Array[float]:
 	var zs := quiet_zs(b, 2.0, 3.0)
 	if zs.is_empty():
 		return out
-	var lx := route_x(b, zs[zs.size() / 2])
 	for z in zs:
+		var lx := route_x(b, z)
 		var ok := true
 		for side: float in [-1.0, 1.0]:
 			var a := lx + side * LANE_W * 0.5
@@ -37,8 +37,8 @@ static func _rows(b: ChunkBuilder) -> Array[float]:
 func hazards(b: ChunkBuilder) -> Array:
 	var out := []
 	var zs := quiet_zs(b, 2.0, 3.0)
-	var lx := route_x(b, zs[zs.size() / 2]) if not zs.is_empty() else 0.0
 	for z in _rows(b).slice(0, ROWS_BIG):
+		var lx := route_x(b, z)
 		for side: float in [-1.0, 1.0]:
 			var a := lx + side * LANE_W * 0.5
 			var e := side * 6.0
@@ -62,6 +62,7 @@ func _plan() -> void:
 	var tile := RunEvent.flat_mat(Color(0.78, 0.76, 0.66))
 	var i := 0
 	for z in zs:                                  # far end first: the wave rolls toward you
+		lane_x = route_x(builder, z)
 		var row := {"z": z, "t_drop": i * 0.28, "pieces": []}
 		for side: float in [-1.0, 1.0]:
 			var a := lane_x + side * LANE_W * 0.5
