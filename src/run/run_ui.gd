@@ -13,6 +13,7 @@ var _was_reaching := false
 var _score: Label       ## M6: Stubs, best chain, personal best
 var _frag: Label        ## M6: the memory fragment you just earned
 var counter: CounterView
+var strip: FragmentStrip       ## story-3: the fragment as comic panels
 var _report_note := ""
 var _seated: Control
 var _stats: Label
@@ -61,8 +62,12 @@ func _ready() -> void:
 	_score.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_frag = _mk(_seated, 18, Color(0.85, 0.92, 1.0))
 	_frag.set_anchors_and_offsets_preset(Control.PRESET_CENTER_TOP)
-	_frag.offset_left = -420; _frag.offset_right = 420; _frag.offset_top = 40; _frag.offset_bottom = 170
+	_frag.offset_left = -420; _frag.offset_right = 420; _frag.offset_top = 222; _frag.offset_bottom = 330
 	_frag.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	strip = FragmentStrip.new()
+	strip.set_anchors_and_offsets_preset(Control.PRESET_CENTER_TOP)
+	strip.offset_top = 14
+	_seated.add_child(strip)
 	counter = CounterView.new()
 	root.add_child(counter)
 	var y := [-170.0, -20.0, 120.0]
@@ -107,6 +112,14 @@ func _on_ended(rec: Dictionary) -> void:
 	_score.text = "+%d STUBS   (total %d)     BEST CHAIN x%d     KILLS %d     NEAR-MISSES %d%s" % [m.get("stubs", 0), m.get("total_stubs", 0), r.get("best_chain", 0), r.get("kills", 0), r.get("near_misses", 0), "\nPERSONAL BEST" if m.get("pb", false) else ""]
 	var fr: Dictionary = m.get("fragment", {})
 	_frag.text = "" if fr.is_empty() else "MEMORY FRAGMENT: %s\n%s\n(%s)" % [fr.title, "\n".join(fr.text), String(fr.voiced_by).to_upper()]
+	if fr.is_empty():
+		strip.clear()
+	else:
+		strip.show_fragment(fr)
+		strip.offset_left = -strip.size.x * 0.5
+		strip.offset_right = strip.size.x * 0.5
+		strip.offset_bottom = strip.offset_top + strip.size.y
+		strip.modulate.a = 0.0
 	_score.modulate.a = 0.0
 	_frag.modulate.a = 0.0
 	_head.modulate.a = 0.0

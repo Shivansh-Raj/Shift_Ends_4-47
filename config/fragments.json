@@ -1,17 +1,832 @@
 {
-  "_doc": "Memory fragments (doc 05 5.3). Ordered by story; each unlocks when its condition is met AND every earlier one is already unlocked, so the story reads in order even if you skip things. Images are placeholder cards in the MPR.",
+  "_doc": "Memory fragments (doc 05 5.3, doc 18 section 5). Ordered by story; each unlocks when its condition is met AND every earlier one is already unlocked, so the story reads in order even if you skip things. Each has 1-2 comic PANELS (story-3: the prologue's panel format, rendered from the office set by FragmentStrip) shown on the Seated screen and at the Counter.",
   "fragments": [
-    {"id": "f_001", "title": "THE CORRIDOR SMELLS OF SOAP", "voiced_by": "azrael", "unlock": {"event": "seated"},
-     "text": ["A long corridor. Linoleum. The smell of hospital soap.", "Someone is holding your hand. It is not you.", "That one is yours."], "shape": "corridor"},
-    {"id": "f_002", "title": "A WOMAN, HUMMING", "voiced_by": "malice", "unlock": {"distance": 600},
-     "text": ["A woman humming in another room.", "The tune is half a step flat. You know the tune.", "Collect the feelings!"], "shape": "wave"},
-    {"id": "f_003", "title": "THE CLOCK WITH THIRTEEN FOURS", "voiced_by": "azrael", "unlock": {"kills_total": 10},
-     "text": ["A kitchen clock. Every number on it is a four.", "It was always about to be four o'clock.", "Nobody fixed it. Nobody minded."], "shape": "clock"},
-    {"id": "f_004", "title": "THE UPSIDE-DOWN ROOM", "voiced_by": "malice", "unlock": {"rewrites_total": 1},
-     "text": ["Lying on the floor of a room, looking up.", "If you stared long enough, the ceiling was the floor.", "You changed the sky, Boss. Like you used to."], "shape": "flip"},
-    {"id": "f_005", "title": "A TICKET, NUMBER 47", "voiced_by": "azrael", "unlock": {"distance": 1000},
-     "text": ["A paper ticket in a coat pocket. Number 47.", "They called 46. Then they called 48.", "You are still waiting to be called."], "shape": "ticket"},
-    {"id": "f_006", "title": "SOMEONE KIND AT THE DOOR", "voiced_by": "azrael", "unlock": {"runs": 5},
-     "text": ["A man in a long coat at the door, holding a lamp.", "He was very polite. He said there was no hurry.", "There was a hurry."], "shape": "lamp"}
+    {
+      "id": "f_001",
+      "title": "THE CORRIDOR SMELLS OF SOAP",
+      "voiced_by": "azrael",
+      "unlock": {
+        "event": "seated"
+      },
+      "text": [
+        "A long corridor. Linoleum. The smell of hospital soap.",
+        "Someone is holding your hand. It is not you.",
+        "That one is yours."
+      ],
+      "shape": "corridor",
+      "panels": [
+        {
+          "note": "The aisle between the dark desks, from the floor: a long corridor of carpet and lights.",
+          "shot": {
+            "from": {
+              "pos": [
+                1.6,
+                0.45,
+                5.0
+              ],
+              "look": [
+                1.6,
+                1.3,
+                -12.4
+              ],
+              "fov": 40
+            },
+            "ease": "hold"
+          },
+          "set": {
+            "clock": "4:44",
+            "email": "",
+            "sitters": false,
+            "guard": "off",
+            "glove": false,
+            "match": false,
+            "hands": false,
+            "badge": false,
+            "coat": false,
+            "card": false,
+            "lift_down": false,
+            "reflection": false,
+            "sheets": false,
+            "head_down": false,
+            "employee": false,
+            "lamp": true,
+            "troffers": true
+          },
+          "captions": [
+            {
+              "text": "Linoleum. Soap.",
+              "at": 0,
+              "pos": [
+                0.25,
+                0.12
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "f_002",
+      "title": "A WOMAN, HUMMING",
+      "voiced_by": "malice",
+      "unlock": {
+        "distance": 600
+      },
+      "text": [
+        "A woman humming in another room.",
+        "The tune is half a step flat. You know the tune.",
+        "Collect the feelings!"
+      ],
+      "shape": "wave",
+      "panels": [
+        {
+          "note": "The dark windows; the city is asleep. A tune half a step flat.",
+          "shot": {
+            "from": {
+              "pos": [
+                8.4,
+                1.2,
+                -0.4
+              ],
+              "look": [
+                12.5,
+                1.55,
+                -3.2
+              ],
+              "fov": 50
+            },
+            "ease": "hold"
+          },
+          "set": {
+            "clock": "4:44",
+            "email": "",
+            "sitters": false,
+            "guard": "off",
+            "glove": false,
+            "match": false,
+            "hands": false,
+            "badge": false,
+            "coat": false,
+            "card": false,
+            "lift_down": false,
+            "reflection": false,
+            "sheets": false,
+            "head_down": false,
+            "employee": true,
+            "lamp": true,
+            "troffers": false
+          },
+          "captions": [
+            {
+              "text": "Half a step flat.",
+              "at": 0,
+              "pos": [
+                0.3,
+                0.12
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "f_003",
+      "title": "THE CLOCK WITH THIRTEEN FOURS",
+      "voiced_by": "azrael",
+      "unlock": {
+        "kills_total": 10
+      },
+      "text": [
+        "A kitchen clock. Every number on it is a four.",
+        "It was always about to be four o'clock.",
+        "Nobody fixed it. Nobody minded."
+      ],
+      "shape": "clock",
+      "panels": [
+        {
+          "note": "The wall clock: 4:44.",
+          "shot": {
+            "from": {
+              "pos": [
+                0.0,
+                2.2,
+                -11.0
+              ],
+              "look": [
+                0.0,
+                2.25,
+                -12.5
+              ],
+              "fov": 34
+            },
+            "ease": "hold"
+          },
+          "set": {
+            "clock": "4:44",
+            "email": "",
+            "sitters": false,
+            "guard": "off",
+            "glove": false,
+            "match": false,
+            "hands": false,
+            "badge": false,
+            "coat": false,
+            "card": false,
+            "lift_down": false,
+            "reflection": false,
+            "sheets": false,
+            "head_down": false,
+            "employee": true,
+            "lamp": true,
+            "troffers": false
+          },
+          "captions": [
+            {
+              "text": "Always about to be four.",
+              "at": 0,
+              "pos": [
+                0.3,
+                0.12
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "f_004",
+      "title": "THE UPSIDE-DOWN ROOM",
+      "voiced_by": "malice",
+      "unlock": {
+        "rewrites_total": 1
+      },
+      "text": [
+        "Lying on the floor of a room, looking up.",
+        "If you stared long enough, the ceiling was the floor.",
+        "You changed the sky, Boss. Like you used to."
+      ],
+      "shape": "flip",
+      "panels": [
+        {
+          "note": "Lying on the floor, looking up: the ceiling becomes the floor.",
+          "shot": {
+            "from": {
+              "pos": [
+                0.0,
+                0.3,
+                2.5
+              ],
+              "look": [
+                0.0,
+                2.9,
+                -1.5
+              ],
+              "fov": 60,
+              "roll": 180
+            },
+            "ease": "hold"
+          },
+          "set": {
+            "clock": "4:44",
+            "email": "",
+            "sitters": false,
+            "guard": "off",
+            "glove": false,
+            "match": false,
+            "hands": false,
+            "badge": false,
+            "coat": false,
+            "card": false,
+            "lift_down": false,
+            "reflection": false,
+            "sheets": false,
+            "head_down": false,
+            "employee": true,
+            "lamp": true,
+            "troffers": true
+          },
+          "captions": [
+            {
+              "text": "The ceiling was the floor.",
+              "at": 0,
+              "pos": [
+                0.32,
+                0.88
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "f_005",
+      "title": "A TICKET, NUMBER 47",
+      "voiced_by": "azrael",
+      "unlock": {
+        "distance": 1000
+      },
+      "text": [
+        "A paper ticket in a coat pocket. Number 47.",
+        "They called 46. Then they called 48.",
+        "You are still waiting to be called."
+      ],
+      "shape": "ticket",
+      "panels": [
+        {
+          "note": "The vending machine glass: you, with a blank ticket for a face.",
+          "shot": {
+            "from": {
+              "pos": [
+                -9.95,
+                1.45,
+                -10.3
+              ],
+              "look": [
+                -10.3,
+                1.4,
+                -12.0
+              ],
+              "fov": 40
+            },
+            "ease": "hold"
+          },
+          "set": {
+            "clock": "4:44",
+            "email": "",
+            "sitters": false,
+            "guard": "off",
+            "glove": false,
+            "match": false,
+            "hands": false,
+            "badge": false,
+            "coat": false,
+            "card": false,
+            "lift_down": false,
+            "reflection": true,
+            "sheets": false,
+            "head_down": false,
+            "employee": true,
+            "lamp": true,
+            "troffers": false,
+            "sold_out": true
+          },
+          "captions": [
+            {
+              "text": "They called 46. Then 48.",
+              "at": 0,
+              "pos": [
+                0.32,
+                0.12
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "f_006",
+      "title": "SOMEONE KIND AT THE DOOR",
+      "voiced_by": "azrael",
+      "unlock": {
+        "runs": 5
+      },
+      "text": [
+        "A man in a long coat at the door, holding a lamp.",
+        "He was very polite. He said there was no hurry.",
+        "There was a hurry."
+      ],
+      "shape": "lamp",
+      "panels": [
+        {
+          "note": "Far down the floor, the torch. A polite man.",
+          "shot": {
+            "from": {
+              "pos": [
+                -1.3,
+                1.3,
+                -1.4
+              ],
+              "look": [
+                3.0,
+                1.1,
+                -10.0
+              ],
+              "fov": 46
+            },
+            "ease": "hold"
+          },
+          "set": {
+            "clock": "4:44",
+            "email": "",
+            "sitters": false,
+            "guard": "far",
+            "glove": false,
+            "match": false,
+            "hands": false,
+            "badge": false,
+            "coat": false,
+            "card": false,
+            "lift_down": false,
+            "reflection": false,
+            "sheets": false,
+            "head_down": false,
+            "employee": true,
+            "lamp": true,
+            "troffers": false
+          },
+          "anim": "sweep",
+          "at": 2.0,
+          "captions": [
+            {
+              "text": "No hurry.",
+              "at": 0,
+              "pos": [
+                0.25,
+                0.12
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "f_007",
+      "title": "THE EMAIL THREAD",
+      "voiced_by": "malice",
+      "unlock": {
+        "runs": 8
+      },
+      "text": [
+        "A thread of emails, every one called URGENT.",
+        "Every reply signed off with the same little smile.",
+        "Reply-all, Boss. Burn it down."
+      ],
+      "shape": "email",
+      "panels": [
+        {
+          "note": "The thread: RE: RE: RE: FW: URGENT.",
+          "shot": {
+            "from": {
+              "pos": [
+                -0.04,
+                1.15,
+                0.2
+              ],
+              "look": [
+                -0.04,
+                1.15,
+                -0.23
+              ],
+              "fov": 34
+            },
+            "ease": "hold"
+          },
+          "set": {
+            "clock": "4:44",
+            "email": "RE: RE: RE: FW: URGENT\n\nJust need this before 9!\nNo pressure :)  ( )\n\n> RE: RE: FW: URGENT\n> before 9 :)  ( )",
+            "sitters": false,
+            "guard": "off",
+            "glove": false,
+            "match": false,
+            "hands": false,
+            "badge": false,
+            "coat": false,
+            "card": false,
+            "lift_down": false,
+            "reflection": false,
+            "sheets": false,
+            "head_down": false,
+            "employee": true,
+            "lamp": true,
+            "troffers": false
+          },
+          "captions": [
+            {
+              "text": "Same little smile.",
+              "at": 0,
+              "pos": [
+                0.7,
+                0.86
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "f_008",
+      "title": "THE MATCHBOOK",
+      "voiced_by": "malice",
+      "unlock": {
+        "distance": 1500
+      },
+      "text": [
+        "A matchbook from a restaurant you never went back to.",
+        "You didn't smoke. You struck them to stay awake.",
+        "That was me, Boss. Hello."
+      ],
+      "shape": "match",
+      "panels": [
+        {
+          "note": "The match, struck to stay awake.",
+          "shot": {
+            "from": {
+              "pos": [
+                0.04,
+                0.98,
+                0.46
+              ],
+              "look": [
+                0.21,
+                0.94,
+                0.2
+              ],
+              "fov": 34
+            },
+            "ease": "hold"
+          },
+          "set": {
+            "clock": "4:44",
+            "email": "",
+            "sitters": false,
+            "guard": "off",
+            "glove": false,
+            "match": true,
+            "hands": false,
+            "badge": false,
+            "coat": false,
+            "card": false,
+            "lift_down": false,
+            "reflection": false,
+            "sheets": false,
+            "head_down": false,
+            "employee": true,
+            "lamp": true,
+            "troffers": false
+          },
+          "anim": "match",
+          "at": 3.0,
+          "captions": [
+            {
+              "text": "Hello, Boss.",
+              "at": 0,
+              "pos": [
+                0.25,
+                0.88
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "f_009",
+      "title": "THE GUARD'S ROUND",
+      "voiced_by": "azrael",
+      "unlock": {
+        "kills_total": 60
+      },
+      "text": [
+        "A torch moving between the desks at four in the morning.",
+        "Keys. Soft shoes. A man who checks every floor.",
+        "He checked yours. Thank him."
+      ],
+      "shape": "lamp",
+      "panels": [
+        {
+          "note": "Behind the guard: his beam down the rows of desks.",
+          "shot": {
+            "from": {
+              "pos": [
+                4.6,
+                1.7,
+                -12.0
+              ],
+              "look": [
+                1.5,
+                0.6,
+                -3.0
+              ],
+              "fov": 50
+            },
+            "ease": "hold"
+          },
+          "set": {
+            "clock": "4:44",
+            "email": "",
+            "sitters": false,
+            "guard": "far",
+            "glove": false,
+            "match": false,
+            "hands": false,
+            "badge": false,
+            "coat": false,
+            "card": false,
+            "lift_down": false,
+            "reflection": false,
+            "sheets": false,
+            "head_down": false,
+            "employee": true,
+            "lamp": true,
+            "troffers": false
+          },
+          "anim": "sweep",
+          "at": 1.5,
+          "captions": [
+            {
+              "text": "Every floor. Yours too.",
+              "at": 0,
+              "pos": [
+                0.3,
+                0.12
+              ]
+            }
+          ]
+        },
+        {
+          "note": "Close: the keys at his belt, the torch.",
+          "shot": {
+            "from": {
+              "pos": [
+                2.6,
+                1.2,
+                -9.3
+              ],
+              "look": [
+                3.2,
+                1.1,
+                -10.5
+              ],
+              "fov": 40
+            },
+            "ease": "hold"
+          },
+          "set": {
+            "clock": "4:44",
+            "email": "",
+            "sitters": false,
+            "guard": "far",
+            "glove": false,
+            "match": false,
+            "hands": false,
+            "badge": false,
+            "coat": false,
+            "card": false,
+            "lift_down": false,
+            "reflection": false,
+            "sheets": false,
+            "head_down": false,
+            "employee": true,
+            "lamp": true,
+            "troffers": false
+          },
+          "anim": "sweep",
+          "at": 0.5,
+          "captions": [
+            {
+              "text": "Keys. Soft shoes.",
+              "at": 0,
+              "pos": [
+                0.3,
+                0.88
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "f_010",
+      "title": "A CARD FROM HOME",
+      "voiced_by": "azrael",
+      "unlock": {
+        "runs": 12
+      },
+      "text": [
+        "A card propped against the monitor.",
+        "\"Don't work too hard, love.\" The handwriting hums.",
+        "You meant to call her back."
+      ],
+      "shape": "card",
+      "panels": [
+        {
+          "note": "A card propped against the monitor: Don't work too hard, love.",
+          "shot": {
+            "from": {
+              "pos": [
+                0.05,
+                0.95,
+                0.25
+              ],
+              "look": [
+                0.22,
+                0.83,
+                -0.08
+              ],
+              "fov": 34
+            },
+            "ease": "hold"
+          },
+          "set": {
+            "clock": "4:44",
+            "email": "",
+            "sitters": false,
+            "guard": "off",
+            "glove": false,
+            "match": false,
+            "hands": false,
+            "badge": false,
+            "coat": false,
+            "card": true,
+            "lift_down": false,
+            "reflection": false,
+            "sheets": false,
+            "head_down": false,
+            "employee": true,
+            "lamp": true,
+            "troffers": false
+          },
+          "captions": [
+            {
+              "text": "You meant to call back.",
+              "at": 0,
+              "pos": [
+                0.3,
+                0.12
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "f_011",
+      "title": "THE LIFT THAT ONLY GOES DOWN",
+      "voiced_by": "malice",
+      "unlock": {
+        "rewrites_total": 6
+      },
+      "text": [
+        "Two lifts. Both arrows point down.",
+        "You pressed the button anyway. Twice.",
+        "Stairs, Boss. Always the stairs."
+      ],
+      "shape": "lift",
+      "panels": [
+        {
+          "note": "Two lifts; both arrows point down.",
+          "shot": {
+            "from": {
+              "pos": [
+                8.3,
+                1.55,
+                -8.2
+              ],
+              "look": [
+                8.3,
+                1.95,
+                -12.4
+              ],
+              "fov": 48
+            },
+            "ease": "hold"
+          },
+          "set": {
+            "clock": "4:44",
+            "email": "",
+            "sitters": false,
+            "guard": "off",
+            "glove": false,
+            "match": false,
+            "hands": false,
+            "badge": false,
+            "coat": false,
+            "card": false,
+            "lift_down": true,
+            "reflection": false,
+            "sheets": false,
+            "head_down": false,
+            "employee": true,
+            "lamp": true,
+            "troffers": false,
+            "board": "0447"
+          },
+          "captions": [
+            {
+              "text": "Down. Only down.",
+              "at": 0,
+              "pos": [
+                0.3,
+                0.12
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "f_012",
+      "title": "YOUR COAT ON THE CHAIR",
+      "voiced_by": "azrael",
+      "unlock": {
+        "distance": 2500
+      },
+      "text": [
+        "Your coat on the back of your chair, all night.",
+        "Ready to go home. It waited.",
+        "It is still waiting."
+      ],
+      "shape": "coat",
+      "panels": [
+        {
+          "note": "Your coat on the back of your chair, in the lamp light.",
+          "shot": {
+            "from": {
+              "pos": [
+                -1.3,
+                1.15,
+                1.6
+              ],
+              "look": [
+                0.0,
+                0.75,
+                0.5
+              ],
+              "fov": 38
+            },
+            "ease": "hold"
+          },
+          "set": {
+            "clock": "4:44",
+            "email": "",
+            "sitters": false,
+            "guard": "off",
+            "glove": false,
+            "match": false,
+            "hands": false,
+            "badge": false,
+            "coat": true,
+            "card": false,
+            "lift_down": false,
+            "reflection": false,
+            "sheets": false,
+            "head_down": false,
+            "employee": false,
+            "lamp": true,
+            "troffers": false
+          },
+          "captions": [
+            {
+              "text": "It waited all night.",
+              "at": 0,
+              "pos": [
+                0.3,
+                0.12
+              ]
+            }
+          ]
+        }
+      ]
+    }
   ]
 }

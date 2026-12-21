@@ -59,6 +59,11 @@ func _run_with(dist: bool) -> void:
 	check("%s: the bot runs 60 s through it with no soft-lock and no rescue" % tag, not stalled and level.rescues == r0, "stalled %s rescues %d last %s seated %s" % [stalled, level.rescues - r0, level.last_rescue, level.seated])
 	check("%s: nothing it adds has collision (never blocks the route)" % tag, solid == 0, "%d" % solid)
 	check("%s: sitters capped at %d" % [tag, Dread.MAX_SITTERS], peak_sitters <= Dread.MAX_SITTERS, "%d" % peak_sitters)
+	var dz: Array[int] = level.dread.desk_zones
+	var uniq := {}
+	for z in dz:
+		uniq[z] = true
+	check("%s: story-3 lit desk at most once per 1000 m zone" % tag, uniq.size() == dz.size(), str(dz))
 	check("%s: the dressing appears (coat, signs, wrong people, windows)" % tag, st.get("coat", 0) > 3 and st.get("sign", 0) > 0 and (st.keys().filter(func(k: String) -> bool: return k.begins_with("sitter")).size() > 0))
 	var gated := GATED.filter(func(k: String) -> bool: return st.has(k))
 	if dist:

@@ -14,6 +14,10 @@ func _ready() -> void:
 	get_window().content_scale_mode = Window.CONTENT_SCALE_MODE_DISABLED
 	get_window().size = Vector2i(1920, 1080)
 	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path("res://" + A.out))
+	if A.get("frags", "0") == "1":
+		await _fragments()
+		get_tree().quit()
+		return
 	var seq := PanelSequence.new()
 	seq.replay = true
 	seq.render_panels = true
@@ -52,3 +56,31 @@ func _frames(n: int) -> void:
 func _save(name: String) -> void:
 	var img := get_viewport().get_texture().get_image()
 	img.save_jpg(ProjectSettings.globalize_path("res://%s/%s.jpg" % [A.out, name]), 0.88)
+
+
+## frags=1: every memory fragment's panels (FragmentStrip), three to a screen
+func _fragments() -> void:
+	Game.is_test = false                  # FragmentStrip renders only outside tests
+	var bg := ColorRect.new()
+	bg.color = Color(0.06, 0.055, 0.05)
+	bg.size = Vector2(1920, 1080)
+	add_child(bg)
+	var frs := Meta.load_fragments()
+	var page := 0
+	for i in frs.size():
+		var st := FragmentStrip.new()
+		add_child(st)
+		st.position = Vector2(60 + (i % 2) * 920, 40 + (i / 2 % 3) * 340)
+		await st.show_fragment(frs[i])
+		var l := Label.new()
+		l.text = "%s  %s" % [frs[i].id, frs[i].title]
+		l.position = st.position + Vector2(0, 232)
+		add_child(l)
+		if i % 6 == 5 or i == frs.size() - 1:
+			await _frames(3)
+			_save("fragments_%d" % page)
+			page += 1
+			for c in get_children():
+				if c is FragmentStrip or c is Label:
+					c.queue_free()
+	Game.is_test = true

@@ -989,6 +989,22 @@
     "flag": "big_event"
    },
    "text": "Survived. Let's not make it a habit."
+  },
+  {
+   "id": "breather_matchbook",
+   "who": "malice",
+   "priority": 1,
+   "when": {
+    "event": "breather",
+    "flag": "prologue_seen"
+   },
+   "text": "Remember the matchbook?",
+   "reply": {
+    "who": "azrael",
+    "text": "We remember the hour it was."
+   },
+   "once": true,
+   "callback": true
   }
  ]
 }

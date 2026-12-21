@@ -47,6 +47,9 @@ var glove: FpRig
 var hands: Array[FpRig] = []
 var coin: MeshInstance3D
 var badge: Node3D
+var coat: Node3D
+var card: Node3D
+var lift_arrows: Array[Label3D] = []
 var desk_clock: Label3D
 var troffers: Array[MeshInstance3D] = []
 var env: Environment
@@ -202,7 +205,7 @@ func _room() -> void:
 	_box(Vector3(0, 2.95, -3), Vector3(26, 0.1, 22), _flat(Color(0.5, 0.5, 0.5)))
 	# windows on the right wall: the city is dark too
 	for z in [-9.0, -5.0, -1.0, 3.0]:
-		_box(Vector3(12.48, 1.6, z), Vector3(0.05, 1.4, 2.6), _flat(Color(0.05, 0.06, 0.09)))
+		_box(Vector3(12.48, 1.6, z), Vector3(0.05, 1.4, 2.6), _flat(Color(0.32, 0.36, 0.44), true))     # the night sky
 	for x in [-7.0, -2.3, 2.3, 7.0]:
 		for z in [-9.0, -4.0, 1.0, 5.5]:
 			var t := _put("Troffer", Vector3(x, 2.9, z), 0.0, null, 0.55)
@@ -480,6 +483,23 @@ func _story_props() -> void:
 	add_child(pen)
 	pen.position = Vector3(-0.3, 0.756, 0.17)
 	pen.rotation = Vector3(0, 0.9, PI * 0.5)
+	# story-3 fragments: your coat on the chair (f_012), a card from home (f_010), lifts that only go down (f_011)
+	coat = _put("Coat", Vector3(0, 0.02, 0.62), PI)
+	coat.visible = false
+	card = Node3D.new()
+	add_child(card)
+	card.position = Vector3(0.22, 0.75, -0.08)
+	card.rotation.y = -0.25
+	var c1 := _box(Vector3(0, 0.07, 0.02), Vector3(0.13, 0.14, 0.004), _flat(Color(0.93, 0.91, 0.86)), card)
+	c1.rotation.x = -0.25
+	var c2 := _box(Vector3(0, 0.07, -0.02), Vector3(0.13, 0.14, 0.004), _flat(Color(0.9, 0.88, 0.82)), card)
+	c2.rotation.x = 0.25
+	_label("Don't work\ntoo hard,\nlove. x", Vector3(0, 0.075, 0.04), 0.00028, Color(0.08, 0.08, 0.12), card, 40).rotation.x = -0.25
+	card.visible = false
+	for lx in [7.2, 9.4]:
+		var a := _label("DOWN", Vector3(lx, 2.48, WALL_Z + 0.12), 0.0022, Color(0.75, 1.0, 0.82), null, 64)
+		a.visible = false
+		lift_arrows.append(a)
 	# the badge on its lanyard: No. 04_7 (smudged: the 4 of 4:47 will be the minute they went down)
 	badge = Node3D.new()
 	add_child(badge)
@@ -662,6 +682,10 @@ func apply(panel: Dictionary) -> void:
 	if where == "notepad":
 		_hands_on_notepad()
 	badge.visible = bool(state.get("badge", false))
+	coat.visible = bool(state.get("coat", false))
+	card.visible = bool(state.get("card", false))
+	for a in lift_arrows:
+		a.visible = bool(state.get("lift_down", false))
 	desk_clock.text = String(state.get("desk_clock", state.get("clock", "23:58")))
 	torch.position = Vector3(0, 1.95, 0.32) if bool(state.get("torch_high", false)) else Vector3(0, 1.3, 0.72)
 	for s2 in sheets:

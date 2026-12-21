@@ -26,6 +26,8 @@ func _ready() -> void:
 	_entry_tests()
 	_audio_tests()
 	await _set_tests()
+	await _fragment_tests()
+	_echo_tests()
 	print("\n=== STORY TESTS ===")
 	for r in results:
 		print(r)
@@ -262,3 +264,50 @@ func _set_tests() -> void:
 		st.queue_free()
 		await get_tree().process_frame
 	Game.disturbing = true
+
+
+func _fragment_tests() -> void:
+	Meta.fragments = []
+	var frs := Meta.load_fragments()
+	check("fragments: 12 in story order (f_001..f_012)", frs.size() == 12 and frs[11].id == "f_012" and frs[6].id == "f_007", "%d" % frs.size())
+	var titles := frs.map(func(f: Dictionary) -> String: return String(f.title))
+	check("fragments: doc 18's six new ones", titles.has("THE EMAIL THREAD") and titles.has("THE MATCHBOOK") and titles.has("THE GUARD'S ROUND") and titles.has("A CARD FROM HOME") and titles.has("THE LIFT THAT ONLY GOES DOWN") and titles.has("YOUR COAT ON THE CHAIR"))
+	var bad := []
+	for f: Dictionary in frs:
+		var ps: Array = f.get("panels", [])
+		if ps.size() < 1 or ps.size() > 2 or (f.text as Array).size() != 3 or not (f.voiced_by in ["azrael", "malice"]) or (f.unlock as Dictionary).is_empty():
+			bad.append(f.id)
+		for p: Dictionary in ps:
+			if not p.has("shot") or (p.get("captions", []) as Array).is_empty():
+				bad.append(f.id + ":panel")
+	check("fragments: 1-2 panels each, a caption, 3 lines, a voice, a condition", bad.is_empty(), str(bad))
+	check("fragment 005's ticket stays 47", String(frs[4].title).contains("47"))
+	var st := FragmentStrip.new()
+	add_child(st)
+	await st.show_fragment(frs[8])
+	check("FragmentStrip: one view per panel (headless placeholders)", st.views.size() == 2 and st.visible and st.shown_id == "f_009", "%d" % st.views.size())
+	var shown := st.views[0].lettering.filter(func(b: Balloon) -> bool: return b.is_shown()).size()
+	check("FragmentStrip: captions shown at once", shown == st.views[0].lettering.size() and shown > 0)
+	st.show_fragment({})
+	check("FragmentStrip: nothing for no fragment", not st.visible and st.views.is_empty())
+	st.queue_free()
+	var ui_src := FileAccess.get_file_as_string("res://src/run/run_ui.gd")
+	var ctr_src := FileAccess.get_file_as_string("res://src/meta/counter_view.gd")
+	check("the Seated screen and the Counter show the panels (source check)", ui_src.contains("strip.show_fragment(fr)") and ctr_src.contains("strip.show_fragment("))
+
+
+func _echo_tests() -> void:
+	check("echo: your number is always 0447", Dread.player_number() == 447 and "%04d" % Dread.player_number() == "0447")
+	check("echo: the email thread is in the self-rewriting signs", Dread.SIGN_TEXTS.has("RE: RE: URGENT") and Dread.SIGN_TEXTS.has("RE: you"))
+	var wrong := true
+	for i in range(1, Dread.POSTERS.size()):
+		wrong = wrong and Dread.POSTERS[i] != Dread.POSTERS[0]
+	check("echo: the OVERTIME poster, a little wrong each time", Dread.POSTERS.size() >= 4 and wrong)
+	var mb := {}
+	var j: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://config/lines.json"))
+	for l: Dictionary in j.lines:
+		if l.id == "breather_matchbook":
+			mb = l
+	check("echo: Malice's matchbook line, once, only after the prologue", mb.get("once", false) and mb.get("when", {}).get("flag", "") == "prologue_seen" and mb.who == "malice")
+	var look_src := FileAccess.get_file_as_string("res://src/art/spike_look.gd")
+	check("echo: run clocks stuck at 4:44, 4:47 when seated (source check)", look_src.contains("47.0 if level.seated else 44.0"))

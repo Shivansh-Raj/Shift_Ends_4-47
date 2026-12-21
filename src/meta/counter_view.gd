@@ -10,6 +10,7 @@ const PERMITS := [
 var _body: Label
 var _list: Label
 var _pick := 0
+var strip: FragmentStrip        ## story-3: the selected fragment's panels
 
 
 func _ready() -> void:
@@ -22,6 +23,9 @@ func _ready() -> void:
 	add_child(bg)
 	_body = _mk(Vector2(80, 60), 22, Color(0.95, 0.88, 0.7))
 	_list = _mk(Vector2(80, 300), 18, Color(0.85, 0.85, 0.8))
+	strip = FragmentStrip.new()
+	strip.position = Vector2(1060, 60)
+	add_child(strip)
 	visible = false
 
 
@@ -54,6 +58,10 @@ func refresh() -> void:
 		t += "%s %d. %s\n" % [">" if i == _pick else " ", i + 1, fr.title if got else "? ? ?"]
 	if _pick < frs.size() and have.has(frs[_pick].id):
 		t += "\n    " + "\n    ".join(frs[_pick].text) + "\n    (%s)\n" % String(frs[_pick].voiced_by).to_upper()
+		if strip and strip.shown_id != String(frs[_pick].id):
+			strip.show_fragment(frs[_pick])
+	elif strip:
+		strip.clear()
 	t += "\nPERMITS  (not yet issued: Phase 2)\n"
 	for p in PERMITS:
 		t += "   %-18s %-30s %4d stubs   %s\n" % [p[0], p[1], p[2], "AFFORDABLE" if int(Progress.data.stubs) >= p[2] else ""]

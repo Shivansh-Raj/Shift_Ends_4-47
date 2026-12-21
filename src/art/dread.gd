@@ -17,7 +17,12 @@ extends Node
 
 const MAX_SITTERS := 2
 const MAX_BEAMS := 1
-const SIGN_TEXTS := ["PLEASE TAKE A NUMBER", "PLEASE TAKE YOUR NUMBER", "YOUR NUMBER WAS CALLED", "WHY DIDN'T YOU ANSWER?", "PLEASE REMAIN SEATED", "YOU ARE EXPECTED"]
+const SIGN_TEXTS := ["PLEASE TAKE A NUMBER", "PLEASE TAKE YOUR NUMBER", "YOUR NUMBER WAS CALLED", "WHY DIDN'T YOU ANSWER?", "PLEASE REMAIN SEATED", "YOU ARE EXPECTED",
+	"RE: RE: URGENT", "RE: you", "PLEASE REMAIN SEATED ( )"]          ## story-3: the email thread (doc 18) rewrites itself into the signs
+## story-3: the office poster, a little more wrong each time you see it
+const POSTERS := ["THERE IS NO \"I\" IN OVERTIME.", "THERE IS NO \"I\" IN OVERTlME.", "THERE IS NO \"YOU\" IN OVERTIME.", "THERE IS NO TIME IN OVERTIME.", "THERE IS NO \"I\". THERE IS OVERTIME.", "THERE IS NO \"I\" IN 04:47."]
+## story-3: the wristband, the badge, the PA and the patient wearing your number: always 0447 (04:47, the minute)
+const YOUR_NUMBER := 447
 
 var level: RunLevel
 var chunk_i := 0
@@ -34,11 +39,13 @@ static var _face_mesh: Mesh
 
 
 static func player_number() -> int:
-	return 400 + Progress.count("runs") % 600
+	return YOUR_NUMBER
 
 
 func begin_run() -> void:
 	chunk_i = 0
+	desk_zone = -1
+	desk_zones.clear()
 	stats.clear()
 	log.clear()
 
@@ -168,6 +175,9 @@ func dress(b: ChunkBuilder, holder: Node3D, chunk_id: String) -> void:
 			_window_people(w as MeshInstance3D)
 	if breather:
 		_bloodless(b, holder)
+		_office_desk(b, holder)
+	if randf() < 0.3:
+		_poster(holder, b)
 	_commit(holder)
 
 
@@ -179,6 +189,58 @@ func _coat(b: ChunkBuilder, holder: Node3D) -> void:
 	_merged(holder, [[Vector3(0.5, 0.06, 0.5), Vector3(0, 0.45, 0)], [Vector3(0.5, 0.6, 0.06), Vector3(0, 0.75, 0.22 * signf(p.x))]], _mat("chair", Color(0.25, 0.27, 0.25)), p)
 	_merged(holder, [[Vector3(0.46, 0.9, 0.16), Vector3(0, 0.95, 0.18 * signf(p.x)), 0.12]], _mat("coat", Color(0.33, 0.27, 0.2)), p)
 	_note("coat")
+
+
+## story-3: once per 1000 m zone, at the side of a breather: a lit desk at 4 a.m. (monitor on, lamp, a notepad, the chair
+## pushed back). Somebody's. Batched with the other props; the screen is one extra unshaded quad.
+var desk_zone := -1
+var desk_zones: Array[int] = []          ## (tests) the zones that got a desk this run
+var posters_seen := 0
+
+func _office_desk(b: ChunkBuilder, holder: Node3D) -> void:
+	var zone := int((-holder.global_position.z + level.origin_shift) / 1000.0)
+	if zone == desk_zone:
+		return
+	var sp: Variant = _wall_spot(b, 5.1, Vector3(1.6, 1.6, 1.2))
+	if sp == null:
+		return
+	desk_zone = zone
+	desk_zones.append(zone)
+	var p: Vector3 = sp
+	var face := -signf(p.x) * PI * 0.5                      # the sitter's side faces the corridor
+	var dark := _mat("desk_metal", Color(0.22, 0.23, 0.24))
+	_merged(holder, [[Vector3(1.4, 0.03, 0.75), Vector3(0, 0.73, 0)], [Vector3(0.04, 0.72, 0.7), Vector3(-0.67, 0.36, 0)], [Vector3(0.4, 0.7, 0.66), Vector3(0.47, 0.36, 0)],
+		[Vector3(0.6, 0.37, 0.04), Vector3(0, 1.08, -0.2)], [Vector3(0.05, 0.3, 0.05), Vector3(0, 0.88, -0.17)]], dark, p, face)
+	_merged(holder, [[Vector3(0.15, 0.01, 0.21), Vector3(-0.38, 0.75, 0.12)]], _mat("notepad", Color(0.9, 0.89, 0.84)), p, face)
+	_merged(holder, [[Vector3(0.5, 0.08, 0.48), Vector3(0, 0.46, 0.85)], [Vector3(0.46, 0.55, 0.07), Vector3(0, 0.8, 1.1)]], _mat("chair", Color(0.25, 0.27, 0.25)), p, face)
+	var scr := MeshInstance3D.new()
+	var q := QuadMesh.new()
+	q.size = Vector2(0.55, 0.32)
+	scr.mesh = q
+	scr.material_override = _mat("desk_screen", Color(0.85, 0.9, 1.0), 0.0, 1.0, true)
+	scr.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	holder.add_child(scr)
+	scr.transform = Transform3D(Basis(Vector3.UP, face), p) * Transform3D(Basis.IDENTITY, Vector3(0, 1.08, -0.175))
+	scr.add_to_group("office_desk")
+	_note("office_desk")
+
+
+func _poster(holder: Node3D, b: ChunkBuilder) -> void:
+	var l := Label3D.new()
+	l.text = POSTERS[posters_seen % POSTERS.size()]
+	posters_seen += 1
+	l.font_size = 56
+	l.pixel_size = 0.005
+	l.modulate = Color(0.12, 0.12, 0.13)
+	l.outline_size = 0
+	l.shaded = true
+	holder.add_child(l)
+	var s := 1.0 if randf() < 0.5 else -1.0
+	l.position = Vector3(s * 5.95, 2.2, -randf_range(10.0, b.length - 8.0))
+	l.rotation.y = -s * PI * 0.5
+	var card := _box(holder, Vector3(0.02, 0.6, 1.9), _mat("poster", Color(0.86, 0.84, 0.78)), l.position + Vector3(s * 0.02, 0, 0))
+	card.rotation.y = 0.0
+	_note("poster")
 
 
 func _sign(holder: Node3D, b: ChunkBuilder) -> void:

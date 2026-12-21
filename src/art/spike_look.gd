@@ -375,11 +375,10 @@ func _is_run_wall(holder: Node3D, z: float, s: float) -> bool:
 
 func _clock(holder: Node3D, pos: Vector3, yaw: float) -> void:
 	var c := _put(holder, "Clock", pos, yaw, 0.6)
-	for h in [["HandHour", -TAU * 0.31], ["HandMin", -TAU * 0.07]]:
+	for h in [["HandHour", -TAU * (4.0 + 44.0 / 60.0) / 12.0], ["HandMin", -TAU * 44.0 / 60.0]]:     # story-3: 4:44 (doc 18)
 		var m := _put(c, h[0], Vector3.ZERO)
 		m.rotation.z = h[1]
-		if h[0] == "HandMin":
-			m.add_to_group("clock_hand")
+		m.add_to_group("clock_hand" if h[0] == "HandMin" else "clock_hour")
 
 
 func _eye(holder: Node3D, pos: Vector3, yaw: float, size: float) -> void:
@@ -436,8 +435,13 @@ func _process(dt: float) -> void:
 		e.set_meta("open", op)
 		e.set_instance_shader_parameter("open", op)
 		e.set_instance_shader_parameter("look", clampf(-d * signf(e.global_position.x) * 0.4, -1.0, 1.0))
+	# story-3 (doc 18): every clock is stuck at 4:44, the minute hand twitching back a tick and returning each second.
+	# When the Usher seats you, they read 4:47: the minute you went down.
+	var mins := 47.0 if level.seated else 44.0 - (0.35 if int(_t) % 2 == 0 else 0.0)
 	for h: Node3D in get_tree().get_nodes_in_group("clock_hand"):
-		h.rotation.z = TAU * fmod(floorf(_t * 1.0) / 60.0, 1.0)      # ticks backwards
+		h.rotation.z = -TAU * mins / 60.0
+	for h: Node3D in get_tree().get_nodes_in_group("clock_hour"):
+		h.rotation.z = -TAU * (4.0 + mins / 60.0) / 12.0
 	var near: QueueJumper = null
 	for q in get_tree().get_nodes_in_group("enemy"):
 		if q is QueueJumper and q.body and (near == null or absf(q.global_position.z - pz) < absf(near.global_position.z - pz)) and q.body.bib > 0.2:
