@@ -1,0 +1,1205 @@
+{
+ "_doc": "THE NIGHT SHIFT (doc 18 section 3): the prologue. 4 pages x 4 panels. Each panel: rect (page fraction x,y,w,h), dur (s), shot (camera from/to in the OfficeSet: pos, look, fov), set (the office's state; keys carry over), anim (a named motion in OfficeSet.animate), captions (the employee's thoughts), balloons (voices: style plain/small/ruled=Azrael/flame=Malice/fading), sfx (lettered sound), audio (timed cues) and loops (the sound bed from here on; [] = silence), variants (disturbing_off / comfort). 'first' marks where a companion first appears. No gore at any setting.",
+ "title": "THE NIGHT SHIFT",
+ "pages": [
+  {
+   "title": "BEGINNING",
+   "panels": [
+    {
+     "id": "p01",
+     "rect": [
+      0.03,
+      0.04,
+      0.94,
+      0.4
+     ],
+     "dur": 9.0,
+     "note": "Wide. An open-plan floor at night; one desk lamp on in a sea of dark desks. The wall clock: 23:58.",
+     "shot": {
+      "from": {
+       "pos": [
+        6.5,
+        2.3,
+        8.5
+       ],
+       "look": [
+        0.0,
+        0.9,
+        -1.0
+       ],
+       "fov": 52
+      },
+      "to": {
+       "pos": [
+        3.4,
+        1.8,
+        4.6
+       ],
+       "look": [
+        0.0,
+        0.9,
+        -1.0
+       ],
+       "fov": 50
+      }
+     },
+     "set": {
+      "clock": "23:58",
+      "email": "",
+      "board": "3",
+      "lamp": true,
+      "employee": true,
+      "sitters": false,
+      "guard": "off",
+      "troffers": false
+     },
+     "captions": [
+      {
+       "text": "Everyone said goodnight at six. Someone said \"you're a star\".",
+       "at": 0.8,
+       "pos": [
+        0.22,
+        0.13
+       ]
+      }
+     ],
+     "loops": [
+      "pr_hvac_loop",
+      "pr_tube_loop"
+     ],
+     "loop_db": {
+      "pr_hvac_loop": -16,
+      "pr_tube_loop": -24
+     },
+     "audio": [
+      {
+       "id": "pr_lift",
+       "at": 5.5,
+       "db": -20
+      }
+     ]
+    },
+    {
+     "id": "p02",
+     "rect": [
+      0.03,
+      0.47,
+      0.36,
+      0.49
+     ],
+     "dur": 9.0,
+     "note": "Close: the monitor. RE: RE: RE: FW: URGENT. Every reply's signature is the same smiley.",
+     "shot": {
+      "from": {
+       "pos": [
+        -0.04,
+        1.17,
+        0.2
+       ],
+       "look": [
+        -0.04,
+        1.17,
+        -0.23
+       ],
+       "fov": 34
+      },
+      "to": {
+       "pos": [
+        -0.04,
+        1.1,
+        0.18
+       ],
+       "look": [
+        -0.04,
+        1.1,
+        -0.23
+       ],
+       "fov": 34
+      },
+      "ease": "linear"
+     },
+     "set": {
+      "email": "RE: RE: RE: FW: URGENT\n\nJust need this before 9!\nNo pressure :)  ( )\n\n> RE: RE: FW: URGENT\n> Just need this before 9! :)  ( )\n\n>> RE: FW: URGENT\n>> before 9 :)  ( )\n\n>>> FW: URGENT\n>>> :)  ( )"
+     },
+     "captions": [
+      {
+       "text": "No pressure.",
+       "at": 3.2,
+       "pos": [
+        0.2,
+        0.88
+       ]
+      }
+     ],
+     "sfx": [
+      {
+       "text": "tik tik tik",
+       "at": 0.6,
+       "pos": [
+        0.72,
+        0.8
+       ],
+       "rot": -8,
+       "size": 54
+      }
+     ],
+     "audio": [
+      {
+       "id": "pr_type",
+       "at": 0.5,
+       "db": -12
+      },
+      {
+       "id": "pr_type",
+       "at": 4.5,
+       "db": -14
+      }
+     ]
+    },
+    {
+     "id": "p03",
+     "rect": [
+      0.41,
+      0.47,
+      0.26,
+      0.49
+     ],
+     "dur": 9.0,
+     "note": "Insert: the desk. A notepad; a fountain-pen circle, doodled over and over, never closed. The pen; a smudged badge No. 04_7. FIRST HINT OF AZRAEL. (Hands: illustrator panel, doc 18 section 4.)",
+     "shot": {
+      "from": {
+       "pos": [
+        -0.5,
+        1.12,
+        0.46
+       ],
+       "look": [
+        -0.33,
+        0.75,
+        0.16
+       ],
+       "fov": 36
+      },
+      "to": {
+       "pos": [
+        -0.45,
+        1.04,
+        0.4
+       ],
+       "look": [
+        -0.34,
+        0.75,
+        0.15
+       ],
+       "fov": 36
+      }
+     },
+     "set": {
+      "hands": false,
+      "badge": true
+     },
+     "captions": [
+      {
+       "text": "List. Tick. List.",
+       "at": 1.2,
+       "pos": [
+        0.3,
+        0.1
+       ]
+      }
+     ],
+     "hint": "azrael",
+     "audio": [
+      {
+       "id": "pr_paper",
+       "at": 2.0,
+       "db": -18
+      }
+     ]
+    },
+    {
+     "id": "p04",
+     "rect": [
+      0.69,
+      0.47,
+      0.28,
+      0.49
+     ],
+     "dur": 8.0,
+     "note": "Wide: the posters. THERE IS NO \"I\" IN OVERTIME. SMILE! THE CLIENT CAN HEAR IT. Humour beat.",
+     "shot": {
+      "from": {
+       "pos": [
+        -7.0,
+        1.62,
+        -10.3
+       ],
+       "look": [
+        -6.9,
+        1.66,
+        -12.5
+       ],
+       "fov": 40
+      },
+      "to": {
+       "pos": [
+        -5.3,
+        1.62,
+        -10.3
+       ],
+       "look": [
+        -5.4,
+        1.66,
+        -12.5
+       ],
+       "fov": 40
+      }
+     },
+     "set": {
+      "hands": false,
+      "badge": false,
+      "lamp": true
+     },
+     "audio": [
+      {
+       "id": "pr_compressor",
+       "at": 2.5,
+       "db": -12
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "title": "THE OFFICE GOES WRONG",
+   "panels": [
+    {
+     "id": "p05",
+     "rect": [
+      0.03,
+      0.04,
+      0.3,
+      0.92
+     ],
+     "dur": 10.0,
+     "note": "The vending machine. A coin goes in; nothing falls; SOLD OUT. The coin comes back cold. The glass shows you with a blank ticket for a face.",
+     "shot": {
+      "from": {
+       "pos": [
+        -9.6,
+        1.25,
+        -8.9
+       ],
+       "look": [
+        -10.2,
+        1.1,
+        -12.0
+       ],
+       "fov": 40
+      },
+      "to": {
+       "pos": [
+        -9.95,
+        1.42,
+        -10.1
+       ],
+       "look": [
+        -10.3,
+        1.35,
+        -12.0
+       ],
+       "fov": 40
+      }
+     },
+     "set": {
+      "reflection": true,
+      "coin": true,
+      "sold_out": true
+     },
+     "anim": "coin",
+     "captions": [
+      {
+       "text": "Cold. Why is it cold.",
+       "at": 5.0,
+       "pos": [
+        0.5,
+        0.1
+       ]
+      }
+     ],
+     "sfx": [
+      {
+       "text": "whirr...",
+       "at": 1.2,
+       "pos": [
+        0.3,
+        0.55
+       ],
+       "rot": -6,
+       "size": 48
+      },
+      {
+       "text": "clunk.",
+       "at": 3.2,
+       "pos": [
+        0.62,
+        0.82
+       ],
+       "rot": 5,
+       "size": 52
+      }
+     ],
+     "audio": [
+      {
+       "id": "pr_coin",
+       "at": 0.8,
+       "db": -12
+      },
+      {
+       "id": "pr_vend",
+       "at": 1.1,
+       "db": -10
+      },
+      {
+       "id": "pr_cold",
+       "at": 4.6,
+       "db": -12
+      }
+     ],
+     "variants": {
+      "disturbing_off": {
+       "note": "The reflection is only a dark blur (no ticket-face)."
+      }
+     }
+    },
+    {
+     "id": "p06",
+     "rect": [
+      0.35,
+      0.04,
+      0.62,
+      0.44
+     ],
+     "dur": 9.0,
+     "note": "The clock reads 4:44. So does the next, and the next: every clock in the office reads 4:44. The hum drops out.",
+     "shot": {
+      "from": {
+       "pos": [
+        0.0,
+        2.2,
+        -10.9
+       ],
+       "look": [
+        0.0,
+        2.25,
+        -12.5
+       ],
+       "fov": 34
+      },
+      "to": {
+       "pos": [
+        1.6,
+        1.6,
+        -4.2
+       ],
+       "look": [
+        -2.0,
+        2.1,
+        -12.4
+       ],
+       "fov": 72
+      },
+      "ease": "out"
+     },
+     "set": {
+      "clock": "4:44",
+      "reflection": false,
+      "coin": false,
+      "sold_out": false
+     },
+     "captions": [
+      {
+       "text": "It has been 4:44 for a while.",
+       "at": 2.5,
+       "pos": [
+        0.25,
+        0.86
+       ]
+      }
+     ],
+     "loops": [],
+     "audio": [
+      {
+       "id": "pr_ding",
+       "at": 0.2,
+       "db": -26,
+       "pitch": 0.5
+      }
+     ]
+    },
+    {
+     "id": "p07",
+     "rect": [
+      0.35,
+      0.51,
+      0.3,
+      0.45
+     ],
+     "dur": 9.0,
+     "note": "The printer feeds page after page: PLEASE REMAIN SEATED. The pile spills to the floor. Humour turning to dread.",
+     "shot": {
+      "from": {
+       "pos": [
+        0.5,
+        1.25,
+        1.4
+       ],
+       "look": [
+        2.2,
+        0.55,
+        -0.5
+       ],
+       "fov": 55
+      },
+      "to": {
+       "pos": [
+        0.4,
+        1.05,
+        1.55
+       ],
+       "look": [
+        1.6,
+        0.25,
+        -0.4
+       ],
+       "fov": 55
+      }
+     },
+     "set": {
+      "sheets": true
+     },
+     "anim": "printer",
+     "captions": [
+      {
+       "text": "I didn't print that.",
+       "at": 5.0,
+       "pos": [
+        0.3,
+        0.1
+       ]
+      }
+     ],
+     "sfx": [
+      {
+       "text": "ka-CHUNK ka-CHUNK ka-CHUNK",
+       "at": 0.5,
+       "pos": [
+        0.5,
+        0.82
+       ],
+       "rot": -4,
+       "size": 40
+      }
+     ],
+     "loops": [
+      "pr_printer_loop"
+     ],
+     "loop_db": {
+      "pr_printer_loop": -10
+     }
+    },
+    {
+     "id": "p08",
+     "rect": [
+      0.67,
+      0.51,
+      0.3,
+      0.45
+     ],
+     "dur": 10.0,
+     "note": "The dark desks. In every chair a colleague-shape sits facing its screen: too still, faces turned slightly away. One wears 47. [D] one arm too long, resting on the next desk.",
+     "shot": {
+      "from": {
+       "pos": [
+        -5.4,
+        2.1,
+        -0.6
+       ],
+       "look": [
+        -3.0,
+        0.9,
+        -3.6
+       ],
+       "fov": 50
+      },
+      "to": {
+       "pos": [
+        1.4,
+        2.1,
+        -0.6
+       ],
+       "look": [
+        3.6,
+        0.9,
+        -3.6
+       ],
+       "fov": 50
+      },
+      "ease": "linear"
+     },
+     "set": {
+      "sitters": true,
+      "long_arm": true,
+      "sheets": true
+     },
+     "captions": [
+      {
+       "text": "Everyone went home at six.",
+       "at": 4.0,
+       "pos": [
+        0.34,
+        0.1
+       ]
+      }
+     ],
+     "loops": [],
+     "variants": {
+      "disturbing_off": {
+       "set": {
+        "sitters": true,
+        "long_arm": false,
+        "sheets": true
+       },
+       "note": "They are only still."
+      }
+     }
+    }
+   ]
+  },
+  {
+   "title": "ESCALATION",
+   "panels": [
+    {
+     "id": "p09",
+     "rect": [
+      0.03,
+      0.04,
+      0.46,
+      0.44
+     ],
+     "dur": 9.0,
+     "note": "New mail, no sender: RE: you. The brackets become closing eyelids. The Now-Serving chime.",
+     "shot": {
+      "from": {
+       "pos": [
+        -0.02,
+        1.15,
+        0.25
+       ],
+       "look": [
+        -0.02,
+        1.15,
+        -0.23
+       ],
+       "fov": 36
+      },
+      "to": {
+       "pos": [
+        -0.13,
+        1.12,
+        -0.02
+       ],
+       "look": [
+        -0.13,
+        1.12,
+        -0.23
+       ],
+       "fov": 36
+      },
+      "ease": "in"
+     },
+     "set": {
+      "email": "RE: you\nfrom: \n\nWe're all so proud of you\nfor staying.\n\nPlease remain seated.\n\n( )",
+      "sitters": false
+     },
+     "eyelids": true,
+     "audio": [
+      {
+       "id": "pr_chime",
+       "at": 1.0,
+       "db": -8
+      }
+     ],
+     "variants": {
+      "disturbing_off": {
+       "eyelids": false,
+       "note": "A simple cut instead of the eyelids."
+      }
+     }
+    },
+    {
+     "id": "p10",
+     "rect": [
+      0.51,
+      0.04,
+      0.46,
+      0.44
+     ],
+     "dur": 8.0,
+     "note": "Above the lifts, the floor display has become a NOW SERVING board. It counts: 0444... 0445... 0446...",
+     "shot": {
+      "from": {
+       "pos": [
+        8.3,
+        2.45,
+        -9.6
+       ],
+       "look": [
+        8.3,
+        2.55,
+        -12.3
+       ],
+       "fov": 40
+      },
+      "to": {
+       "pos": [
+        8.3,
+        2.5,
+        -10.4
+       ],
+       "look": [
+        8.3,
+        2.55,
+        -12.3
+       ],
+       "fov": 40
+      }
+     },
+     "set": {
+      "board": "NOW SERVING\n0444"
+     },
+     "anim": "board",
+     "captions": [
+      {
+       "text": "That's my number.",
+       "at": 5.6,
+       "pos": [
+        0.3,
+        0.86
+       ]
+      }
+     ],
+     "sfx": [
+      {
+       "text": "ding.",
+       "at": 2.3,
+       "pos": [
+        0.75,
+        0.2
+       ],
+       "rot": 8,
+       "size": 46
+      },
+      {
+       "text": "ding.",
+       "at": 4.6,
+       "pos": [
+        0.82,
+        0.34
+       ],
+       "rot": -6,
+       "size": 46
+      }
+     ],
+     "audio": [
+      {
+       "id": "pr_ding",
+       "at": 2.2,
+       "db": -10
+      },
+      {
+       "id": "pr_ding",
+       "at": 4.5,
+       "db": -10
+      }
+     ]
+    },
+    {
+     "id": "p11",
+     "rect": [
+      0.03,
+      0.51,
+      0.46,
+      0.45
+     ],
+     "dur": 10.0,
+     "first": "malice",
+     "note": "The drawer: a restaurant matchbook. A match strikes: the first warm colour in the prologue. The flame has a face that flares into a grin. FIRST APPEARANCE OF MALICE.",
+     "shot": {
+      "from": {
+       "pos": [
+        -0.02,
+        1.0,
+        0.56
+       ],
+       "look": [
+        0.2,
+        0.93,
+        0.2
+       ],
+       "fov": 34
+      },
+      "to": {
+       "pos": [
+        0.04,
+        0.98,
+        0.46
+       ],
+       "look": [
+        0.21,
+        0.94,
+        0.2
+       ],
+       "fov": 34
+      }
+     },
+     "set": {
+      "match": true,
+      "board": "NOW SERVING\n0446"
+     },
+     "anim": "match",
+     "balloons": [
+      {
+       "who": "malice",
+       "style": "flame",
+       "text": "One more hour, champ. Who needs sleep?",
+       "at": 2.6,
+       "pos": [
+        0.68,
+        0.24
+       ],
+       "tail": [
+        0.56,
+        0.48
+       ]
+      }
+     ],
+     "captions": [
+      {
+       "text": "Who said that.",
+       "at": 6.2,
+       "pos": [
+        0.22,
+        0.88
+       ]
+      }
+     ],
+     "sfx": [
+      {
+       "text": "SKRITCH",
+       "at": 0.85,
+       "pos": [
+        0.3,
+        0.3
+       ],
+       "rot": -12,
+       "size": 60
+      }
+     ],
+     "audio": [
+      {
+       "id": "pr_match",
+       "at": 0.8,
+       "db": -6
+      }
+     ],
+     "loops": [
+      "pr_flame_loop"
+     ],
+     "loop_db": {
+      "pr_flame_loop": -18
+     }
+    },
+    {
+     "id": "p12",
+     "rect": [
+      0.51,
+      0.51,
+      0.46,
+      0.45
+     ],
+     "dur": 11.0,
+     "first": "azrael",
+     "note": "The circle on the notepad closes for the first time. The paper folds itself up into a small ash-white figure with letterhead wings. FIRST APPEARANCE OF AZRAEL.",
+     "shot": {
+      "from": {
+       "pos": [
+        -0.12,
+        1.08,
+        0.62
+       ],
+       "look": [
+        -0.16,
+        0.8,
+        0.12
+       ],
+       "fov": 42
+      },
+      "to": {
+       "pos": [
+        -0.16,
+        1.03,
+        0.54
+       ],
+       "look": [
+        -0.18,
+        0.8,
+        0.12
+       ],
+       "fov": 42
+      }
+     },
+     "set": {
+      "match": true
+     },
+     "anim": "fold",
+     "balloons": [
+      {
+       "who": "azrael",
+       "style": "ruled",
+       "text": "Noted. Go home. Lie down.",
+       "at": 3.8,
+       "pos": [
+        0.27,
+        0.2
+       ],
+       "tail": [
+        0.3,
+        0.52
+       ]
+      },
+      {
+       "who": "malice",
+       "style": "flame",
+       "text": "Don't listen to the stationery.",
+       "at": 7.0,
+       "pos": [
+        0.74,
+        0.3
+       ],
+       "tail": [
+        0.78,
+        0.5
+       ]
+      }
+     ],
+     "audio": [
+      {
+       "id": "pr_fold",
+       "at": 1.6,
+       "db": -10
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "title": "THE NIGHT ENDS",
+   "panels": [
+    {
+     "id": "p13",
+     "rect": [
+      0.03,
+      0.04,
+      0.94,
+      0.36
+     ],
+     "dur": 11.0,
+     "note": "Side view: the head on the folded arms on the desk. The screen still lit. The clock: 4:47. The one still panel. No blood, no injury, at any setting: a person asleep at a desk.",
+     "shot": {
+      "from": {
+       "pos": [
+        -1.5,
+        1.0,
+        0.48
+       ],
+       "look": [
+        0.0,
+        0.93,
+        0.22
+       ],
+       "fov": 30
+      },
+      "ease": "hold"
+     },
+     "set": {
+      "head_down": true,
+      "match": false,
+      "clock": "4:47",
+      "desk_clock": "4:47"
+     },
+     "captions": [
+      {
+       "text": "One minute. Just one.",
+       "at": 1.5,
+       "pos": [
+        0.16,
+        0.16
+       ]
+      }
+     ],
+     "balloons": [
+      {
+       "who": "malice",
+       "style": "fading",
+       "text": "Hey. Hey, champ, don't—",
+       "at": 5.0,
+       "pos": [
+        0.8,
+        0.26
+       ],
+       "size": 22
+      }
+     ],
+     "loops": [],
+     "audio": [
+      {
+       "id": "pr_detune",
+       "at": 0.3,
+       "db": -10
+      }
+     ]
+    },
+    {
+     "id": "p14",
+     "rect": [
+      0.03,
+      0.43,
+      0.44,
+      0.53
+     ],
+     "dur": 8.0,
+     "note": "Far down the dark floor, a white-gold torch beam sweeps between the desks. A tall, stooped silhouette, keys at the belt.",
+     "shot": {
+      "from": {
+       "pos": [
+        -1.3,
+        1.3,
+        -1.4
+       ],
+       "look": [
+        3.0,
+        1.1,
+        -10.0
+       ],
+       "fov": 46
+      },
+      "to": {
+       "pos": [
+        -1.1,
+        1.25,
+        -1.9
+       ],
+       "look": [
+        3.1,
+        1.1,
+        -10.0
+       ],
+       "fov": 44
+      }
+     },
+     "set": {
+      "guard": "far"
+     },
+     "anim": "sweep",
+     "sfx": [
+      {
+       "text": "jingle... jingle.",
+       "at": 1.5,
+       "pos": [
+        0.7,
+        0.2
+       ],
+       "rot": -5,
+       "size": 40
+      }
+     ],
+     "audio": [
+      {
+       "id": "pr_keys",
+       "at": 1.4,
+       "db": -14
+      },
+      {
+       "id": "pr_steps",
+       "at": 2.5,
+       "db": -14
+      },
+      {
+       "id": "pr_keys",
+       "at": 5.0,
+       "db": -12
+      }
+     ],
+     "variants": {
+      "comfort": {
+       "ink": {
+        "exposure": 0.85
+       },
+       "note": "Comfort: the sweep is slower and dimmer."
+      }
+     }
+    },
+    {
+     "id": "p15",
+     "rect": [
+      0.49,
+      0.43,
+      0.22,
+      0.53
+     ],
+     "dur": 11.0,
+     "note": "Close, low angle: white gloves, the torch, a kind voice. We never see his face: the torch is where it would be. Kindness first.",
+     "shot": {
+      "from": {
+       "pos": [
+        0.42,
+        0.9,
+        0.3
+       ],
+       "look": [
+        0.55,
+        1.85,
+        1.65
+       ],
+       "fov": 62
+      },
+      "to": {
+       "pos": [
+        0.44,
+        0.92,
+        0.38
+       ],
+       "look": [
+        0.55,
+        1.9,
+        1.65
+       ],
+       "fov": 60
+      }
+     },
+     "set": {
+      "guard": "close",
+      "glove": true,
+      "torch_high": true
+     },
+     "anim": "reach",
+     "balloons": [
+      {
+       "who": "guard",
+       "style": "small",
+       "text": "Hello. Hello, can you hear me? It's alright. There's no hurry. I'll call someone.",
+       "at": 1.6,
+       "pos": [
+        0.5,
+        0.2
+       ],
+       "tail": [
+        0.6,
+        0.42
+       ]
+      }
+     ],
+     "captions": [
+      {
+       "text": "There was a hurry.",
+       "at": 7.2,
+       "pos": [
+        0.5,
+        0.88
+       ]
+      }
+     ]
+    },
+    {
+     "id": "p16",
+     "rect": [
+      0.73,
+      0.43,
+      0.24,
+      0.53
+     ],
+     "dur": 9.0,
+     "handoff": true,
+     "note": "The camera falls into the desk. The carpet becomes the Waiting Room's carpet; the lamp a troffer. The board reads 0447. Through the panel border into the run.",
+     "shot": {
+      "from": {
+       "pos": [
+        0.0,
+        1.75,
+        1.6
+       ],
+       "look": [
+        0.0,
+        0.75,
+        -0.2
+       ],
+       "fov": 55
+      },
+      "to": {
+       "pos": [
+        -0.15,
+        0.32,
+        0.05
+       ],
+       "look": [
+        -0.15,
+        0.0,
+        -0.25
+       ],
+       "fov": 60
+      },
+      "ease": "in"
+     },
+     "set": {
+      "guard": "off",
+      "glove": false,
+      "torch_high": false,
+      "lamp": true,
+      "board": "NOW SERVING\n0447"
+     },
+     "anim": "dive",
+     "balloons": [
+      {
+       "who": "malice",
+       "style": "flame",
+       "text": "Ladies, gentlemen, Boss. Run.",
+       "at": 2.0,
+       "pos": [
+        0.5,
+        0.18
+       ]
+      },
+      {
+       "who": "azrael",
+       "style": "ruled",
+       "text": "There are no ladies here.",
+       "at": 4.6,
+       "pos": [
+        0.5,
+        0.42
+       ]
+      }
+     ],
+     "audio": [
+      {
+       "id": "pr_breath",
+       "at": 6.2,
+       "db": -8
+      }
+     ]
+    }
+   ]
+  }
+ ]
+}

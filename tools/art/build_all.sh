@@ -7,5 +7,6 @@ run() { $B "$1" 2>&1 | grep -E "tris|exported|Error|error|Traceback|line " || tr
 [ $W = all ] || [ $W = jumper ] && run tools/art/build_jumper.py
 [ $W = all ] || [ $W = arms ] && run tools/art/build_arms.py
 [ $W = all ] || [ $W = props ] && run tools/art/build_props.py
+[ $W = all ] || [ $W = office ] && run tools/art/build_office.py
 .engine/Godot.app/Contents/MacOS/Godot --headless --path . --import 2>&1 | grep -iE "error" || true
 [ -f assets/textures/head_mask_albedo.png.import ] && tools/art/fix_imports.sh

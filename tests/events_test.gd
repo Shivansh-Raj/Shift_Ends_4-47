@@ -175,7 +175,7 @@ func _pacing_test() -> void:
 			while level.voice.log.size() > voice_n:
 				var entry: Array = level.voice.log[voice_n]
 				voice_n += 1
-				if level.events.busy() and int(entry[3]) <= 2:          # danger callouts (3+) may speak: they ARE the warning
+				if level.events.busy() and int(entry[3]) <= 2 and String(entry[4]) != "clipped":   # danger callouts (3+) may speak: they ARE the warning; a "clipped" entry is a line being CUT OFF, not started
 					lines_in_window += 1
 					print("   LINE IN WINDOW: ", entry)
 	var breathers := starts.filter(func(s: Dictionary) -> bool: return s.heat < 2)

@@ -57,6 +57,7 @@ func refresh() -> void:
 	t += "\nPERMITS  (not yet issued: Phase 2)\n"
 	for p in PERMITS:
 		t += "   %-18s %-30s %4d stubs   %s\n" % [p[0], p[1], p[2], "AFFORDABLE" if int(Progress.data.stubs) >= p[2] else ""]
+	t += "\nFORM 0  \"The night in question. Please do not read it.\"   [P] read it anyway"
 	t += "\n[C] / [ESC] back to your seat"
 	_list.text = t
 
@@ -67,6 +68,8 @@ func _unhandled_input(e: InputEvent) -> void:
 	match (e as InputEventKey).keycode:
 		KEY_UP: _pick = maxi(0, _pick - 1)
 		KEY_DOWN: _pick = mini(Meta.load_fragments().size() - 1, _pick + 1)
+		KEY_P:
+			Prologue.play(get_tree().current_scene, true)     # the prologue again; back to the Counter afterwards
 		KEY_C, KEY_ESCAPE:
 			visible = false
 	refresh()

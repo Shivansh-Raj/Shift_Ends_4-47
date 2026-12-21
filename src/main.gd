@@ -54,13 +54,15 @@ func _ready() -> void:
 		if OS.is_debug_build():
 			loader.print_report()
 		loader.queue_free()
+	if Prologue.needed():
+		await Prologue.play(self, false).finished   # THE NIGHT SHIFT (doc 18), once; it hands off into the first run
 	ready_to_play = true
 
 
 func _unhandled_input(event: InputEvent) -> void:
 	# (unhandled, so clicking the sensitivity slider doesn't capture the mouse)
 	if event is InputEventMouseButton and event.pressed and Input.mouse_mode != Input.MOUSE_MODE_CAPTURED \
-			and not Game.tuning_open:
+			and not Game.tuning_open and not Game.cutscene:
 		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 		get_viewport().set_input_as_handled()
 
@@ -96,8 +98,10 @@ func _input(event: InputEvent) -> void:
 
 
 func _process(_dt: float) -> void:
-	if view == null or hud == null:
-		return      # still behind the loading screen
+	if view == null or hud == null or Game.cutscene:
+		if hud and Game.cutscene:
+			hud.set_overlay_visible(false)
+		return      # still behind the loading screen, or a comic is playing (it owns pausing)
 	var need_click := Input.mouse_mode != Input.MOUSE_MODE_CAPTURED and not Game.tuning_open and not Game.is_test
 	hud.set_overlay_visible(need_click)
 	get_tree().paused = need_click

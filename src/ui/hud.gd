@@ -283,7 +283,7 @@ func _build_overlay(root: Control) -> void:
 		var brow := HBoxContainer.new()
 		brow.alignment = BoxContainer.ALIGNMENT_CENTER
 		box.add_child(brow)
-		for b in [["Restart run", "restart"], ["Replay the tutorial", "tutorial"], ["Quit", "quit"]]:
+		for b in [["Restart run", "restart"], ["Replay the tutorial", "tutorial"], ["Replay the prologue", "prologue"], ["Quit", "quit"]]:
 			var bt := Button.new()
 			bt.text = b[0]
 			bt.add_theme_font_size_override("font_size", 18)
@@ -305,6 +305,9 @@ func _menu(what: String) -> void:
 	if what == "quit":
 		Game.save_settings()
 		get_tree().quit()
+		return
+	if what == "prologue":
+		Prologue.play(get_parent(), true)          # replay: back to this menu afterwards
 		return
 	var lvl := get_tree().get_first_node_in_group("run_level") as RunLevel
 	if lvl == null:

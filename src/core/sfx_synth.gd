@@ -68,6 +68,8 @@ static func get_sfx(id: String) -> AudioStreamWAV:
 		_:
 			if id.begins_with("g_"):
 				s = GoreSfx.make(id)
+			elif id.begins_with("pr_"):
+				s = StorySfx.make(id)
 			elif id.begins_with("rule_") and RULE_SFX.has(id.substr(5)):
 				var r: Array = RULE_SFX[id.substr(5)]
 				s = _mix(_tone(0.7, r[0], r[1], 0.55, r[2]), _noise(0.6, r[3] * 0.6, 0.35, true, 0.05), 1.0)

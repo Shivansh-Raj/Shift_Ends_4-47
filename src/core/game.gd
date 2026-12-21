@@ -17,6 +17,7 @@ var damage_numbers := false    ## arcade numbers over enemies: off with the new 
 var brutality := 1             ## 0 off, 1 stylised (paper/ink/stuffing), 2 extreme (wet ichor): looks only, never balance
 var disturbing := true         ## gore-chaos: body-horror props and scenes (wrong people, organic walls...). Looks only
 var content_notice_seen := false   ## the first-launch content notice was shown and answered
+var cutscene := false          ## story-variety: a comic (the prologue) is playing; Main leaves pausing and mouse capture alone
 var force_boot := false  ## perf tools: show the staged loader even in test mode
 var is_test := false  ## set by headless tests to skip UI/mouse-capture logic
 
