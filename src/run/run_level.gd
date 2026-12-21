@@ -720,6 +720,8 @@ func _variety_after_build(id: String, b: ChunkBuilder, holder: Node3D, variant: 
 	if heat == 0 and id == "quiet_hall" and Progress.flag("seen_lanes") and not mech_ctx.has("memory_number") \
 			and dist >= float(NumberLanes.load_cfg().memory_pa_after_m):
 		var n := NumberLanes.make_number(_rng)
+		while n == NumberLanes.YOURS:
+			n = NumberLanes.make_number(_rng)
 		mech_ctx["memory_number"] = n
 		var pa := NumberLanes.PA.new()
 		pa.number = n

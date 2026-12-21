@@ -144,14 +144,14 @@ static func _number_fork(c: ChunkBuilder) -> void:
 		nl.lanes_x.append(c.mx(float(x)))
 	while nl.numbers.size() < xs.size():
 		var n := NumberLanes.make_number(rng)
-		if not nl.numbers.has(n) and n != "0447":
+		if not nl.numbers.has(n) and n != NumberLanes.YOURS:
 			nl.numbers.append(n)
 	nl.called = rng.randi() % xs.size()
 	if nl.memory and String(c.ctx.get("memory_number", "")) != "":
 		nl.numbers[nl.called] = String(c.ctx.memory_number)
 	if v.get("yours", false):
 		nl.yours = (nl.called + 1 + rng.randi() % (xs.size() - 1)) % xs.size()
-		nl.numbers[nl.yours] = "0447"
+		nl.numbers[nl.yours] = NumberLanes.YOURS
 	c.root.add_child(nl)
 	c.lanes = nl
 	for sx in [-2.0, 2.0]:

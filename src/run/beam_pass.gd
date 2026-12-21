@@ -106,16 +106,17 @@ func _ready() -> void:
 	# so from far away you see where the band is AND where his light is (a floor shape alone is too flat to read at speed)
 	_rail = MeshInstance3D.new()
 	var rb := BoxMesh.new()
-	rb.size = Vector3(HALF_W * 2.0, 1.6, 0.1)
+	rb.size = Vector3(HALF_W * 2.0, 3.9, 0.1)
 	_rail.mesh = rb
 	var rm := StandardMaterial3D.new()
-	rm.albedo_color = Color(0.06, 0.06, 0.07)
+	rm.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	rm.albedo_color = Color(0.012, 0.012, 0.016)
 	_rail.material_override = rm
 	add_child(_rail)
-	_rail.position = Vector3(0, 5.3, z)
+	_rail.position = Vector3(0, 5.0, z)
 	tracker = MeshInstance3D.new()
 	var tb := BoxMesh.new()
-	tb.size = Vector3(float(cfg.patch_w) + 0.6, 1.5, 0.14)
+	tb.size = Vector3(float(cfg.patch_w) + 0.6, 2.3, 0.14)
 	tracker.mesh = tb
 	var tm := StandardMaterial3D.new()
 	tm.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
@@ -215,7 +216,7 @@ func in_patch(local: Vector3) -> bool:
 
 func _place(_dt: float) -> void:
 	_patch.position = Vector3(patch_x(phase), 0.012, z)
-	tracker.position = Vector3(patch_x(phase), 5.3, z)
+	tracker.position = Vector3(patch_x(phase), 4.9, z)
 	var a := Vector3(side * (HALF_W - 0.1), 2.0, z)
 	var b := _patch.position + Vector3(0, 0.05, 0)
 	_shaft.position = (a + b) * 0.5

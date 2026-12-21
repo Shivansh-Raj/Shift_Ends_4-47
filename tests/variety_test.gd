@@ -309,7 +309,7 @@ func _lanes_data_tests() -> void:
 	for i in 500:
 		if not NumberLanes.unambiguous(NumberLanes.make_number(rng)):
 			amb += 1
-	check("lanes: numbers never use 2, 5, 6 or 9 (they read the same upside down)", amb == 0 and not NumberLanes.unambiguous("0469") and NumberLanes.unambiguous("0447"))
+	check("lanes: two huge digits, never 2, 5, 6 or 9 (they read the same upside down)", amb == 0 and not NumberLanes.unambiguous("46") and NumberLanes.unambiguous(NumberLanes.YOURS) and NumberLanes.make_number(rng).length() == 2)
 	check("lanes: the fork works in both gravity states", ChunkLib.FLIP_OK.has("number_fork"))
 	var seen := Progress.flag("seen_lanes")
 	Progress.set_flag("seen_lanes", true)
@@ -360,7 +360,8 @@ func _lanes_rule_tests() -> void:
 	var had := Progress.flag("took_your_lane")
 	Progress.set_flag("took_your_lane", false)
 	nl = await _fork(1)
-	check("lanes (yours): one lane is 0447, and it is not the called one", nl.yours >= 0 and nl.numbers[nl.yours] == "0447" and nl.yours != nl.called)
+	var full := nl.find_child("YourFull", false, false) as Label3D
+	check("lanes (yours): one lane reads 47 with 0447 beneath, and it is not the called one", nl.yours >= 0 and nl.numbers[nl.yours] == "47" and full != null and full.text == "0447" and nl.yours != nl.called)
 	g = level.pursuer.gap
 	await _leave_by(nl, nl.yours)
 	check("lanes (yours): taking it costs Gap -1.0", level.pursuer.gap < g - 0.9, "%.2f -> %.2f" % [g, level.pursuer.gap])

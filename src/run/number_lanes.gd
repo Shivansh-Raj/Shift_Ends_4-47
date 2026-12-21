@@ -6,10 +6,12 @@ extends Node3D
 ## two are a QUEUE: benches to vault and a Gap cost. Never deadly: a wrong lane just costs time.
 ##   memory   the board only says PLEASE REMEMBER YOUR NUMBER: the number was on a PA board in a breather before
 ##   yours    one lane shows 0447, YOUR number: the Usher's lane, a seat at its end. Gap gap_yours, and a secret fragment
+## TWO digits, huge: four were too small to read at 33 m (1.5 s at 22 m/s) in a 4 m lane (measured, tests/readability).
 ## Digits come from a set with no 2, 5, 6 or 9, so a number still reads correctly upside down (after a glyph).
+## Your lane reads 47 in gold (your ticket, fragment 005) with 0447 small beneath it.
 ## Built in the chunk's local frame (both gravity states). The lane x's are chunk-local (already mirrored by ChunkBuilder).
 
-const DIGITS := ["0", "1", "3", "4", "7", "8"]
+const DIGITS := ["0", "3", "4", "7", "8"]          ## no 1: its single stroke is too thin to read at 33 m (measured)
 const COLORS := [Color(0.92, 0.94, 0.96), Color(0.55, 0.85, 1.0), Color(0.6, 1.0, 0.7)]
 
 static var cfg := {}
@@ -35,12 +37,15 @@ static func load_cfg() -> Dictionary:
 	return cfg
 
 
-## a 4-digit number from the unambiguous digits (seeded)
+const DIGITS_N := 2
+const YOURS := "47"
+
+## a number from the unambiguous digits (seeded), no leading zero
 static func make_number(rng: RandomNumberGenerator) -> String:
-	var s := ""
-	for i in 4:
-		s += DIGITS[rng.randi() % DIGITS.size()] if i > 0 else DIGITS[1 + rng.randi() % (DIGITS.size() - 1)]
-	return s
+	var t := ""
+	for i in DIGITS_N:
+		t += DIGITS[rng.randi() % DIGITS.size()] if i > 0 else DIGITS[1 + rng.randi() % (DIGITS.size() - 1)]
+	return t
 
 
 ## no digit a reader could take for another upside down
@@ -56,26 +61,33 @@ func _ready() -> void:
 	add_to_group("number_lanes")
 	var gold := Color(1.0, 0.93, 0.7)
 	# the board above the fork: lit, facing you from the chunk's start
-	var board := MeshInstance3D.new()
+	# THE GANTRY: one black signage wall over the lane entrances (y 1.95 up to the ceiling, no collision). Every number sits
+	# on black, whatever is behind it: that, not glow, is what makes them read at range (tests/readability)
+	var gantry := MeshInstance3D.new()
 	var bm := BoxMesh.new()
-	bm.size = Vector3(5.2, 1.7, 0.2)
-	board.mesh = bm
+	bm.size = Vector3(12.0, 5.05, 0.1)
+	gantry.mesh = bm
 	var dark := StandardMaterial3D.new()
-	dark.albedo_color = Color(0.05, 0.05, 0.06)
-	board.material_override = dark
-	add_child(board)
-	board.position = Vector3(0, 3.8, board_z)
-	var head := _label("PLEASE REMEMBER\nYOUR NUMBER" if memory else "NOW SERVING", Vector3(0, 4.25 if not memory else 3.8, board_z + 0.12), 0.012 if not memory else 0.011, gold, 64)
+	dark.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	dark.albedo_color = Color(0.012, 0.012, 0.016)
+	gantry.material_override = dark
+	gantry.name = "Gantry"
+	add_child(gantry)
+	gantry.position = Vector3(0, 4.47, fork_z + 0.2)
+	board_z = fork_z + 0.2
+	var head := _label("PLEASE REMEMBER\nYOUR NUMBER" if memory else "NOW SERVING", Vector3(0, 5.3 if memory else 6.65, board_z + 0.1), 0.013 if memory else 0.0075, gold, 64)
 	head.name = "Board"
 	if not memory:
-		var num := _label(numbers[called], Vector3(0, 3.45, board_z + 0.12), 0.022, gold, 72)
+		var num := _label(numbers[called], Vector3(0, 5.3, board_z + 0.1), 0.036, gold, 72)
 		num.name = "Called"
-	# each lane's number over its entrance
+	# each lane's number over its entrance, as big as the lane allows
 	for i in lanes_x.size():
-		var l := _label(numbers[i], Vector3(lanes_x[i], 2.7, fork_z + 0.3), 0.016, COLORS[i % COLORS.size()], 72)
+		var l := _label(numbers[i], Vector3(lanes_x[i], 3.1, fork_z + 0.3), 0.036, COLORS[i % COLORS.size()], 72)
 		l.name = "Lane%d" % i
 		if i == yours:
 			l.modulate = Color(gold.r * 2.2, gold.g * 2.2, gold.b * 2.2)
+			var full := _label("0447", Vector3(lanes_x[i], 2.25, fork_z + 0.3), 0.008, gold, 64)
+			full.name = "YourFull"
 	if yours >= 0:
 		# the Usher's lane: at its end, a chair waits, lit from above
 		var chair := MeshInstance3D.new()

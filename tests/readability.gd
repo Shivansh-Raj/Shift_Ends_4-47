@@ -10,8 +10,8 @@ extends Node
 ## 85th-percentile luminance (the strokes) against the ring's mean. Size is the same projected box.
 ## Shutters are measured in their worst case: OPEN (only the orange housing is visible, no warning ghost yet).
 
-const DIST := [10.0, 12.0, 15.0, 20.0, 25.0, 30.0, 40.0, 50.0, 60.0]
-const SHOW := [12.0, 15.0, 25.0, 40.0]
+const DIST := [10.0, 12.0, 15.0, 20.0, 25.0, 30.0, 35.0, 40.0, 50.0, 60.0]     ## 35 m: a 1.5 s tell at 22 m/s needs 33 m
+const SHOW := [12.0, 15.0, 25.0, 35.0, 40.0]
 const SPEEDS := [12.0, 16.0, 22.0]
 const NEED_LEAD := 0.8
 const MIN_PX := 10.0
@@ -139,6 +139,8 @@ func _find(kind: String, holder: Node3D, z0: float) -> Array:
 			for nl: NumberLanes in holder.find_children("*", "NumberLanes", true, false):
 				var lab: Node = nl.find_child("Called" if kind == "lanes_board" else "Lane0", false, false)
 				if lab:
+					if OS.get_environment("READ_DIGITS") != "":          # worst-case check: force the number shown
+						(lab as Label3D).text = OS.get_environment("READ_DIGITS")
 					var bb := _aabb_of([lab])
 					return [bb, bb.end.z]
 		"beam_patch", "beam_door", "beam_rail":
@@ -170,7 +172,9 @@ func _lin(c: Color) -> float:
 
 
 func _measure_class(c: Array) -> void:
-	level.force_sequence([[c[1], 1.0]])
+	# A neutral hall goes FIRST: built straight after the start chunk, every sample beyond ~12 m looked through the start
+	# chunk's huge "NOW SERVING 0000" sign (found with READ_OVERLAY). No mechanic can be the first chunk in a real run.
+	level.force_sequence([["quiet_hall", 1.0], [c[1], 1.0]])
 	level.start_run()
 	await get_tree().physics_frame
 	await get_tree().physics_frame
@@ -255,6 +259,8 @@ func _measure_class(c: Array) -> void:
 				var b := so / no
 				contrast = (maxf(a, b) + 0.05) / (minf(a, b) + 0.05)
 				drgb = (ci / ni).distance_to(co / no)
+		if OS.get_environment("READ_OVERLAY") != "" and (String(c[3]).begins_with("lanes_") or String(c[3]).begins_with("beam_")) and d in [12.0, 15.0, 25.0, 30.0, 35.0]:
+			_overlay(img, r, "%s_%dm" % [c[3], int(d)], contrast)
 		samples.append({"d": d, "w": r.size.x, "h": r.size.y, "size": size, "contrast": contrast, "drgb": drgb,
 			"ok": size >= MIN_PX and contrast >= MIN_CONTRAST,
 			"ok_hue": size >= MIN_PX and (contrast >= MIN_CONTRAST or drgb >= MIN_DRGB)})
@@ -313,3 +319,74 @@ func _write() -> void:
 	f.store_string(t)
 	f.close()
 	print(t)
+
+
+## READ_OVERLAY=<dir>: what the measurement actually sampled. Left: the picture with the hazard box (red) and the ring's
+## outer edge (cyan). Right: only the ring, with every pixel brighter than 0.15 linear painted yellow (what lifts the ring
+## mean). Prints the inner mean / 85th percentile, the ring mean, the share of bright ring pixels and where they sit.
+func _overlay(img: Image, r: Rect2, name: String, contrast: float) -> void:
+	var W := img.get_width()
+	var H := img.get_height()
+	var pad := maxf(4.0, 0.35 * maxf(r.size.x, r.size.y))
+	var inner := r.intersection(Rect2(0, 0, W, H))
+	var outer := Rect2(r.position - Vector2(pad, pad), r.size + Vector2(pad, pad) * 2.0).intersection(Rect2(0, 0, W, H))
+	var a := img.duplicate() as Image
+	a.convert(Image.FORMAT_RGB8)
+	var b := a.duplicate() as Image
+	b.fill(Color(0.05, 0.0, 0.1))
+	var il: Array[float] = []
+	var rsum := 0.0
+	var rn := 0
+	var bright := 0
+	var bsum := 0.0
+	var quad := {"above": 0, "below": 0, "left": 0, "right": 0}
+	for y in range(int(outer.position.y), int(outer.end.y)):
+		for x in range(int(outer.position.x), int(outer.end.x)):
+			var px := img.get_pixel(x, y)
+			var l := _lin(px)
+			if inner.has_point(Vector2(x, y)):
+				il.append(l)
+				continue
+			rsum += l
+			rn += 1
+			b.set_pixel(x, y, px)
+			if l > 0.15:
+				bright += 1
+				bsum += l
+				b.set_pixel(x, y, Color(1, 0.9, 0.1))
+				if y < inner.position.y: quad.above += 1
+				elif y >= inner.end.y: quad.below += 1
+				elif x < inner.position.x: quad.left += 1
+				else: quad.right += 1
+	il.sort()
+	var im := 0.0
+	for v in il:
+		im += v
+	im /= maxf(il.size(), 1)
+	var p85: float = il[int(il.size() * 0.85)] if not il.is_empty() else 0.0
+	var ring := rsum / maxf(rn, 1)
+	var ring_wo := (rsum - bsum) / maxf(rn - bright, 1)
+	print("OVERLAY %s contrast %.2f | inner mean %.3f p85 %.3f | ring mean %.3f, without its bright pixels %.3f | bright ring px %d of %d (%.0f%%) %s" % [name, contrast, im, p85, ring, ring_wo, bright, rn, 100.0 * bright / maxf(rn, 1), str(quad)])
+	for i in 2:
+		var t: Image = [a, b][i]
+		for x in range(int(inner.position.x), int(inner.end.x)):
+			t.set_pixel(x, int(inner.position.y), Color.RED)
+			t.set_pixel(x, int(inner.end.y) - 1, Color.RED)
+		for y in range(int(inner.position.y), int(inner.end.y)):
+			t.set_pixel(int(inner.position.x), y, Color.RED)
+			t.set_pixel(int(inner.end.x) - 1, y, Color.RED)
+		for x in range(int(outer.position.x), int(outer.end.x)):
+			t.set_pixel(x, int(outer.position.y), Color.CYAN)
+			t.set_pixel(x, int(outer.end.y) - 1, Color.CYAN)
+		for y in range(int(outer.position.y), int(outer.end.y)):
+			t.set_pixel(int(outer.position.x), y, Color.CYAN)
+			t.set_pixel(int(outer.end.x) - 1, y, Color.CYAN)
+	# crop around the ring and scale up 6x so single pixels are visible
+	var crop := Rect2i(Rect2(outer.position - Vector2(30, 18), outer.size + Vector2(60, 36)).intersection(Rect2(0, 0, W, H)))
+	var ca := a.get_region(crop)
+	var cb := b.get_region(crop)
+	var out := Image.create(crop.size.x * 2 + 4, crop.size.y, false, Image.FORMAT_RGB8)
+	out.blit_rect(ca, Rect2i(Vector2i.ZERO, crop.size), Vector2i.ZERO)
+	out.blit_rect(cb, Rect2i(Vector2i.ZERO, crop.size), Vector2i(crop.size.x + 4, 0))
+	out.resize(out.get_width() * 6, out.get_height() * 6, Image.INTERPOLATE_NEAREST)
+	out.save_png("%s/%s.png" % [OS.get_environment("READ_OVERLAY"), name])
