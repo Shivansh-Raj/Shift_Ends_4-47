@@ -34,6 +34,8 @@ var level: RunLevel
 var player: PlayerController
 var vp: SubViewport
 var rows: Array[Dictionary] = []
+## gore-chaos: "massacre" = Extreme gore and ~40 stains on floor and walls around every hazard (a long run's worst case)
+var massacre := false
 
 
 func _ready() -> void:
@@ -42,6 +44,9 @@ func _ready() -> void:
 	var a := OS.get_cmdline_user_args()
 	if a.size() > 1:
 		Game.grade = int(a[1])
+	massacre = a.size() > 2 and a[2] == "massacre"
+	if massacre:
+		Game.set_brutality(2)
 	main = load("res://scenes/main.tscn").instantiate()
 	add_child(main)
 	while not main.get("ready_to_play"):
@@ -155,6 +160,14 @@ func _measure_class(c: Array) -> void:
 		return
 	var bb: AABB = found[0]
 	var front: float = found[1]
+	if massacre:
+		for i in 40:
+			var z := randf_range(bb.position.z - 6.0, bb.end.z + 12.0)
+			if i % 3 == 0:
+				Gore.stain_at(Vector3(randf_range(-5.5, 5.5), 0.02, z), Vector3.UP, randf_range(1.4, 2.6))
+			else:
+				var s := 1.0 if i % 2 == 0 else -1.0
+				Gore.stain_at(Vector3(s * 5.98, randf_range(0.4, 2.5), z), Vector3(-s, 0, 0), randf_range(1.0, 2.2))
 	var samples: Array[Dictionary] = []
 	for d in DIST:
 		player.teleport(Vector3(0, 0.05, front + d), 0.0, 0.0)

@@ -56,11 +56,23 @@ func _one(id: String) -> void:
 		return
 	# stand at the chunk's entrance, looking down it, so the tell is in view
 	var ch: Dictionary = e.chunk
-	var at := (ch.node as Node3D).to_global(Vector3(0, 0.05, -4.0))
+	# 12 m before the middle of what the event put in the chunk
+	var zs := []
+	for c in e.get_children():
+		if c is Node3D and not (c is Light3D):
+			zs.append((c as Node3D).position.z)
+	var zm: float = -4.0 if zs.is_empty() else minf(-4.0, zs.reduce(func(a: float, b: float) -> float: return a + b, 0.0) / zs.size() + 12.0)
+	var at := (ch.node as Node3D).to_global(Vector3(0, 0.05, zm))
 	level.player.teleport(at, 0.0, 0.0)
 	while is_instance_valid(e) and e.ph == RunEvent.Ph.TELL and e.t < e.tell_time - 0.3:
 		await get_tree().physics_frame
 	await _shot("%s_1_tell" % id)
+	if is_instance_valid(e):
+		var vis := []
+		for c in e.get_children():
+			if c is Node3D:
+				vis.append("%s@%s vis=%s" % [c.get_class(), (c as Node3D).global_position.snapped(Vector3.ONE * 0.1), (c as Node3D).is_visible_in_tree()])
+		print("   %s chunk %s flip %s player %s | %d children: %s" % [id, ch.id, ch.flip, level.player.global_position.snapped(Vector3.ONE * 0.1), vis.size(), str(vis.slice(0, 5))])
 	while is_instance_valid(e) and e.ph == RunEvent.Ph.TELL:
 		await _carry(0.05)
 	await _carry(0.9)

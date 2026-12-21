@@ -44,6 +44,7 @@ func _tell_tick(_dt: float) -> void:
 func _begin() -> void:
 	var a: float = span[0]
 	var b: float = span[1]
+	UsherMirror.floor_sheen(self, 0.0, a, b, 11.6)          # the same glossy sheen as every wet floor: reads as WATER
 	var w := WetFloor.new()
 	w.size = Vector3(11.6, 3.0, absf(a - b))
 	add_child(w)

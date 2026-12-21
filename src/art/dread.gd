@@ -15,7 +15,7 @@ extends Node
 ##                 the Usher's beam resting on an empty spot where something is
 ## CAPS: MAX_SITTERS bodies alive, MAX_BEAMS extra spotlights, <= 5 props per chunk, no shadows from any of it.
 
-const MAX_SITTERS := 3
+const MAX_SITTERS := 2
 const MAX_BEAMS := 1
 const SIGN_TEXTS := ["PLEASE TAKE A NUMBER", "PLEASE TAKE YOUR NUMBER", "YOUR NUMBER WAS CALLED", "WHY DIDN'T YOU ANSWER?", "PLEASE REMAIN SEATED", "YOU ARE EXPECTED"]
 
@@ -64,6 +64,47 @@ func _note(kind: String) -> void:
 	log.append([chunk_i, kind])
 
 
+## DRAW-CALL BUDGET: every box prop of a chunk goes into ONE mesh with vertex colours (one draw for the whole chunk).
+## parts = [[size, pos, rot_x], ...] in the prop's own space, placed at `pos` turned by `rot_y`; colour from the material.
+var _batch: SurfaceTool
+var _batch_n := 0
+static var _box_arrays: Array = []
+static var _vc_mat: StandardMaterial3D
+
+
+func _merged(_parent: Node3D, parts: Array, m: Material, pos: Vector3, rot_y := 0.0) -> void:
+	if _box_arrays.is_empty():
+		var bm := BoxMesh.new()
+		_box_arrays = bm.get_mesh_arrays()
+	var col: Color = (m as StandardMaterial3D).albedo_color
+	var verts: PackedVector3Array = _box_arrays[Mesh.ARRAY_VERTEX]
+	var norms: PackedVector3Array = _box_arrays[Mesh.ARRAY_NORMAL]
+	var idx: PackedInt32Array = _box_arrays[Mesh.ARRAY_INDEX]
+	var place := Transform3D(Basis(Vector3.UP, rot_y), pos)
+	for p: Array in parts:
+		var xf := place * Transform3D(Basis(Vector3.RIGHT, float(p[2]) if p.size() > 2 else 0.0).scaled(p[0]), p[1])
+		for i in idx:
+			_batch.set_color(col)
+			_batch.set_normal((xf.basis * norms[i]).normalized())
+			_batch.add_vertex(xf * verts[i])
+		_batch_n += 1
+
+
+func _commit(holder: Node3D) -> void:
+	if _batch_n == 0:
+		return
+	if _vc_mat == null:
+		_vc_mat = StandardMaterial3D.new()
+		_vc_mat.vertex_color_use_as_albedo = true
+		_vc_mat.roughness = 0.6
+	var mi := MeshInstance3D.new()
+	mi.mesh = _batch.commit()
+	mi.material_override = _vc_mat
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	mi.name = "DreadProps"
+	holder.add_child(mi)
+
+
 func _box(parent: Node3D, size: Vector3, m: Material, pos: Vector3) -> MeshInstance3D:
 	var mi := MeshInstance3D.new()
 	var bm := BoxMesh.new()
@@ -94,6 +135,9 @@ func dress(b: ChunkBuilder, holder: Node3D, chunk_id: String) -> void:
 	chunk_i += 1
 	if chunk_id in ["start", "rewrite_hall"]:
 		return
+	_batch = SurfaceTool.new()
+	_batch.begin(Mesh.PRIMITIVE_TRIANGLES)
+	_batch_n = 0
 	var breather := int(ChunkLib.META.get(chunk_id, {"heat": 1}).heat) == 0
 	var props := 0
 	# the coat: every chunk, one chair further along than last time
@@ -124,6 +168,7 @@ func dress(b: ChunkBuilder, holder: Node3D, chunk_id: String) -> void:
 			_window_people(w as MeshInstance3D)
 	if breather:
 		_bloodless(b, holder)
+	_commit(holder)
 
 
 func _coat(b: ChunkBuilder, holder: Node3D) -> void:
@@ -131,13 +176,8 @@ func _coat(b: ChunkBuilder, holder: Node3D) -> void:
 	var p := Vector3(-5.3, 0.0, z)
 	if not RunEvent.clear(b, AABB(p - Vector3(0.5, -0.05, 0.5), Vector3(1.0, 1.8, 1.0))):
 		p.x = 5.3
-	var root := Node3D.new()
-	holder.add_child(root)
-	root.position = p
-	_box(root, Vector3(0.5, 0.06, 0.5), _mat("chair", Color(0.25, 0.27, 0.25)), Vector3(0, 0.45, 0))
-	_box(root, Vector3(0.5, 0.6, 0.06), _mat("chair", Color(0.25, 0.27, 0.25)), Vector3(0, 0.75, 0.22 * signf(p.x)))
-	var coat := _box(root, Vector3(0.46, 0.9, 0.16), _mat("coat", Color(0.33, 0.27, 0.2)), Vector3(0, 0.95, 0.18 * signf(p.x)))
-	coat.rotation.x = 0.12
+	_merged(holder, [[Vector3(0.5, 0.06, 0.5), Vector3(0, 0.45, 0)], [Vector3(0.5, 0.6, 0.06), Vector3(0, 0.75, 0.22 * signf(p.x))]], _mat("chair", Color(0.25, 0.27, 0.25)), p)
+	_merged(holder, [[Vector3(0.46, 0.9, 0.16), Vector3(0, 0.95, 0.18 * signf(p.x)), 0.12]], _mat("coat", Color(0.33, 0.27, 0.2)), p)
 	_note("coat")
 
 
@@ -172,7 +212,7 @@ func _sitter(b: ChunkBuilder, holder: Node3D) -> void:
 	body.set_face(randi() % ArtLib.FACES.size())
 	for mi: MeshInstance3D in body.parts.values():
 		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	_box(holder, Vector3(0.55, 0.06, 0.55), _mat("chair", Color(0.25, 0.27, 0.25)), p + Vector3(0, 0.45, 0))
+	_merged(holder, [[Vector3(0.55, 0.06, 0.55), Vector3(0, 0.45, 0)]], _mat("chair", Color(0.25, 0.27, 0.25)), p)
 	var kinds := ["still", "watcher", "number"]
 	if Game.disturbing:
 		kinds.append("joints")
@@ -204,16 +244,10 @@ func _empty_chair(b: ChunkBuilder, holder: Node3D) -> void:
 	if sp == null:
 		return
 	var p: Vector3 = sp
-	var root := Node3D.new()
-	holder.add_child(root)
-	root.position = p
-	root.rotation.y = PI * 0.5 if p.x < 0.0 else -PI * 0.5
-	_box(root, Vector3(0.55, 0.06, 0.55), _mat("chair", Color(0.25, 0.27, 0.25)), Vector3(0, 0.45, 0))
-	_box(root, Vector3(0.55, 0.6, 0.06), _mat("chair", Color(0.25, 0.27, 0.25)), Vector3(0, 0.78, -0.25))
-	var blanket := _box(root, Vector3(0.6, 0.05, 0.7), _mat("blanket", Color(0.55, 0.42, 0.45)), Vector3(0, 0.5, 0.05))
-	blanket.rotation.x = 0.25
-	for s: float in [-0.09, 0.09]:
-		_box(root, Vector3(0.09, 0.05, 0.24), _mat("slipper", Color(0.62, 0.55, 0.48)), Vector3(s, 0.03, 0.42))
+	var ry := PI * 0.5 if p.x < 0.0 else -PI * 0.5
+	_merged(holder, [[Vector3(0.55, 0.06, 0.55), Vector3(0, 0.45, 0)], [Vector3(0.55, 0.6, 0.06), Vector3(0, 0.78, -0.25)]], _mat("chair", Color(0.25, 0.27, 0.25)), p, ry)
+	_merged(holder, [[Vector3(0.6, 0.05, 0.7), Vector3(0, 0.5, 0.05), 0.25]], _mat("blanket", Color(0.55, 0.42, 0.45)), p, ry)
+	_merged(holder, [[Vector3(0.09, 0.05, 0.24), Vector3(-0.09, 0.03, 0.42)], [Vector3(0.09, 0.05, 0.24), Vector3(0.09, 0.03, 0.42)]], _mat("slipper", Color(0.62, 0.55, 0.48)), p, ry)
 	_note("empty_chair")
 
 
@@ -230,17 +264,15 @@ func _stitched_chair(b: ChunkBuilder, holder: Node3D) -> void:
 	if sp == null:
 		return
 	var p: Vector3 = sp
-	var root := Node3D.new()
-	holder.add_child(root)
-	root.position = p
-	root.rotation.y = PI * 0.5 if p.x < 0.0 else -PI * 0.5
+	var ry := PI * 0.5 if p.x < 0.0 else -PI * 0.5
 	var skin := _mat("skin", Color(0.62, 0.48, 0.42))
 	skin.roughness = 0.35
-	_box(root, Vector3(0.58, 0.12, 0.58), skin, Vector3(0, 0.47, 0))
-	_box(root, Vector3(0.58, 0.62, 0.1), skin, Vector3(0, 0.8, -0.25))
-	for i in 6:                                              # the seam: dark stitches across the seat and back
-		_box(root, Vector3(0.012, 0.13, 0.05), _mat("stitch", Color(0.08, 0.04, 0.04)), Vector3(-0.2 + i * 0.08, 0.53, 0.0))
-		_box(root, Vector3(0.012, 0.05, 0.11), _mat("stitch", Color(0.08, 0.04, 0.04)), Vector3(-0.2 + i * 0.08, 0.95, -0.2))
+	_merged(holder, [[Vector3(0.58, 0.12, 0.58), Vector3(0, 0.47, 0)], [Vector3(0.58, 0.62, 0.1), Vector3(0, 0.8, -0.25)]], skin, p, ry)
+	var st := []                                             # the seam: dark stitches across the seat and back
+	for i in 6:
+		st.append([Vector3(0.012, 0.13, 0.05), Vector3(-0.2 + i * 0.08, 0.53, 0.0)])
+		st.append([Vector3(0.012, 0.05, 0.11), Vector3(-0.2 + i * 0.08, 0.95, -0.2)])
+	_merged(holder, st, _mat("stitch", Color(0.08, 0.04, 0.04)), p, ry)
 	_note("stitched_chair")
 
 
@@ -273,17 +305,18 @@ func _window_people(w: MeshInstance3D) -> void:
 	var n := 1 + (chunk_i / 2) % 4                            # one more, then more again
 	w.set_meta("people", n)
 	var m := _mat("silhouette", Color(0.02, 0.03, 0.03), 0.0, 0.55, true)
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
 	for i in n:
 		var cm := CapsuleMesh.new()
 		cm.radius = 0.22
 		cm.height = 1.5
-		var mi := MeshInstance3D.new()
-		mi.mesh = cm
-		mi.material_override = m
-		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		w.add_child(mi)
-		mi.position = Vector3(-1.4 + i * 0.9 + randf_range(-0.1, 0.1), -0.7, -0.03)
-		mi.scale = Vector3(1.0, 1.0, 0.04)
+		st.append_from(cm, 0, Transform3D(Basis.from_scale(Vector3(1.0, 1.0, 0.04)), Vector3(-1.4 + i * 0.9 + randf_range(-0.1, 0.1), -0.7, -0.03)))
+	var mi := MeshInstance3D.new()
+	mi.mesh = st.commit()
+	mi.material_override = m
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	w.add_child(mi)
 	_note("window_people")
 
 
