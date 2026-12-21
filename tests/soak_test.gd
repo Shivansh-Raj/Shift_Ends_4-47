@@ -45,6 +45,7 @@ func run() -> void:
 			bot()
 			if _stall_t > 6.0:
 				stalled = true
+				_dump_contacts()
 				print("   STALL at z=%.1f x=%.1f y=%.2f chunk=%s flip=%s state=%d up=%s vel=%s on_floor=%s" % [player.global_position.z, player.global_position.x, player.global_position.y, level.current_chunk().get("id", "?"), level.current_chunk().get("flip", false), player.state, player.up, player.velocity, player.is_on_floor()])
 				break
 			if level.waiting_glyph == null and player.global_position.z - level.next_z0 < ChunkLib.LEN * 0.5:
@@ -79,3 +80,22 @@ func run() -> void:
 		print(rr)
 	print("%d failed" % failed)
 	get_tree().quit(1 if failed > 0 else 0)
+
+
+## BLOCKERS #3 forensics: everything the (slightly fattened) player capsule overlaps when it stalls.
+func _dump_contacts() -> void:
+	var q := PhysicsShapeQueryParameters3D.new()
+	var cap := CapsuleShape3D.new()
+	cap.radius = player.RADIUS + 0.15
+	cap.height = player.STAND_HEIGHT + 0.3
+	q.shape = cap
+	q.transform = Transform3D(player.global_basis, player.global_position + player.up * player.STAND_HEIGHT * 0.5)
+	q.exclude = [player.get_rid()]
+	for hit in player.get_world_3d().direct_space_state.intersect_shape(q, 16):
+		var o: Object = hit.collider
+		var n := o as Node3D
+		print("   CONTACT ", o, " path=", n.get_path() if n else "?", " pos=", n.global_position if n else "?", " class=", o.get_class(), " shape=", hit.shape)
+		if n:
+			for ch in n.get_children():
+				if ch is CollisionShape3D:
+					print("      shape ", (ch as CollisionShape3D).shape, " at ", (ch as CollisionShape3D).global_position, " size ", (ch as CollisionShape3D).shape.get("size"))

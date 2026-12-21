@@ -27,6 +27,7 @@ const LAYER_WEAK := 16
 const STAND_HEIGHT := 1.8
 const SLIDE_HEIGHT := 0.9
 const RADIUS := 0.4
+const WALL_MIN_SLIDE_DEG := 3.0   # see _ready: below this you stop on a wall, above it you slide along
 const EYE_BELOW_TOP := 0.18
 const GRAV_ALIGN_RATE := 9.0   # exp smoothing of "up" when gravity flips
 const GRAV_ALIGN_MIN := 3.0    # rad/s minimum so flips always finish
@@ -113,6 +114,10 @@ func _ready() -> void:
 	floor_max_angle = deg_to_rad(47.0)
 	floor_stop_on_slope = true
 	floor_block_on_wall = true
+	# BLOCKERS #3 (upside-down vault_row soft-lock): Godot's grounded default (15 deg) CANCELS all motion when you run into
+	# a wall less than 15 deg off head-on, instead of sliding along it. Running at a bench corner ~15 deg off its face stopped
+	# you dead; with steady input you stayed stopped forever. A runner should slide off anything but a true head-on hit.
+	wall_min_slide_angle = deg_to_rad(WALL_MIN_SLIDE_DEG)
 	motion_mode = CharacterBody3D.MOTION_MODE_GROUNDED
 	_dash_charges = float(cfg.dash_charges)
 	_air_jumps_left = cfg.air_jumps

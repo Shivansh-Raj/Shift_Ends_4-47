@@ -42,6 +42,16 @@ var violations: Array[String] = []    ## Director rule breaches (should stay emp
 var nudge_skill := ""             ## the skill you last failed at (fall/slam): dealt again soon, gently
 var _threshold_done := false
 var rebases := 0
+## STUCK GUARD (BLOCKERS #3 safety net): if you are trying to run but have not moved STUCK_MOVE m in STUCK_T s, you are
+## lifted to the nearest clear spot ahead (progress is measured along the run, -z: sliding sideways along a wall is not progress) (free: a snag is our fault, not yours). Counted in `rescues`; tests expect 0.
+const STUCK_T := 1.5
+const STUCK_MOVE := 1.0
+var stuck_guard := true
+var rescues := 0
+var last_rescue := {}
+var _stuck_t := 0.0
+var _stuck_from := Vector3.ZERO
+signal rescued(from: Vector3, to: Vector3)
 var _forced_variant := 0
 var chunks: Array[Dictionary] = []     # {id, mirror, z0, len, node, builder}
 var next_z0 := 0.0
@@ -272,6 +282,9 @@ func juice_event(kind: String) -> void:
 # ------------------------------------------------------------------ run lifecycle
 
 func start_run(seed := -1) -> void:
+	_stuck_t = 0.0
+	rescues = 0
+	last_rescue = {}
 	tutorial.active = false
 	usher.visible = true
 	Progress.ensure()
@@ -591,6 +604,8 @@ func _physics_process(_dt: float) -> void:
 			waiting_glyph = null
 	while waiting_glyph == null and next_z0 > pz - AHEAD_CHUNKS * ChunkLib.LEN:
 		_add_next()
+	if stuck_guard:
+		_stuck_check(_dt)
 	if pz < -REBASE_AT and _can_rebase():
 		_rebase()
 		pz = player.global_position.z
@@ -654,3 +669,57 @@ func next_step(pz: float) -> Dictionary:
 				best_d = {"z": wz, "x": -st.x if ch.get("flip", false) else st.x, "act": st.act, "until": ch.z0 + st.get("until", st.z), "len": st.get("len", 0.0)}
 	# we want the closest step still AHEAD (largest z that is < pz)
 	return best_d
+
+
+# ------------------------------------------------------------------ stuck guard
+
+func _stuck_check(dt: float) -> void:
+	var p := player.global_position
+	var trying := InputRouter.held("move_forward") or player.velocity.length() > 4.0
+	if not trying or not player.is_physics_processing() or player._blend_t >= 0.0 or _stuck_from.z - p.z > STUCK_MOVE:
+		_stuck_from = p
+		_stuck_t = 0.0
+		return
+	_stuck_t += dt
+	if _stuck_t >= STUCK_T:
+		rescue()
+
+
+## Put the player on the nearest clear, floored spot 2.5-9 m ahead (route line first, then the centre, then the sides).
+func rescue() -> bool:
+	var p := player.global_position
+	var up := player.up
+	var flip := up.y < 0.0
+	var surf := ChunkLib.FLIP_F if flip else 0.0
+	var st := next_step(p.z - 1.0)
+	var xs := [0.0, 3.0, -3.0, 4.5, -4.5]
+	if not st.is_empty():
+		xs.push_front(clampf(float(st.x), -4.5, 4.5))
+	var space := get_world_3d().direct_space_state
+	var q := PhysicsShapeQueryParameters3D.new()
+	var cap := CapsuleShape3D.new()
+	cap.radius = PlayerController.RADIUS + 0.05
+	cap.height = PlayerController.STAND_HEIGHT
+	q.shape = cap
+	q.collision_mask = 1
+	q.exclude = [player.get_rid()]
+	for dz in [2.5, 4.0, 6.0, 9.0]:
+		for x in xs:
+			var feet := Vector3(float(x), surf, p.z - float(dz)) + up * 0.05
+			q.transform = Transform3D(player.global_basis, feet + up * (PlayerController.STAND_HEIGHT * 0.5 + 0.02))
+			if not space.intersect_shape(q, 1).is_empty():
+				continue
+			var ray := PhysicsRayQueryParameters3D.create(feet + up * 0.5, feet - up * 1.0, 1)
+			if space.intersect_ray(ray).is_empty():
+				continue                                 # no floor there (a pit)
+			player.catch_at(feet, -player.global_basis.z.slide(up).normalized() * maxf(player.horizontal_speed(), 10.0))
+			rescues += 1
+			last_rescue = {"from": p, "to": feet, "chunk": current_chunk().get("id", "?"), "flip": flip}
+			push_warning("STUCK GUARD: rescued from %s to %s in %s (flip %s)" % [p, feet, last_rescue.chunk, flip])
+			telemetry.juice("rescue")
+			rescued.emit(p, feet)
+			_stuck_from = feet
+			_stuck_t = 0.0
+			return true
+	_stuck_t = 0.0
+	return false
