@@ -80,8 +80,8 @@ func event(name: String, ctx := {}) -> bool:
 			best_r = r
 			best = c
 	var line: Dictionary = best.duplicate(true)
-	if ctx.has("hazard"):
-		line.text = String(line.text).replace("$hazard", ctx.hazard)
+	for k: String in ctx:
+		line.text = String(line.text).replace("$" + k, str(ctx[k]))        # $hazard, $number (variety-2)
 	queue.append({"line": line, "t": clock, "reply_of": "", "event": name})
 	return true
 

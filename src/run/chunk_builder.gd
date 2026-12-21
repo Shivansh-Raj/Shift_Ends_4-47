@@ -195,6 +195,8 @@ func beam(z: float, side: float, period_k := 1.0, phase := 0.0) -> BeamPass:
 
 
 var beams: Array[BeamPass] = []
+var lanes: NumberLanes                ## variety-2: the fork's lanes
+var ctx := {}                         ## variety: the Director's state for this chunk (rng, memory_number)
 
 
 func mattress(z: float, x0: float, x1: float) -> BounceMattress:

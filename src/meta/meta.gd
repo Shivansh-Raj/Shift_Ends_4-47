@@ -18,7 +18,7 @@ static func next_fragment(run: Dictionary) -> Dictionary:
 	Progress.ensure()
 	var have: Array = Progress.data.fragments
 	for fr in load_fragments():
-		if have.has(fr.id):
+		if have.has(fr.id) or fr.get("secret", false):
 			continue
 		var u: Dictionary = fr.unlock
 		var ok := true
@@ -36,6 +36,16 @@ static func next_fragment(run: Dictionary) -> Dictionary:
 	return {}
 
 
+## variety-2: SECRET fragments (f_013) unlock out of story order, the moment their flag is set
+static func next_secret() -> Dictionary:
+	Progress.ensure()
+	var have: Array = Progress.data.fragments
+	for fr in load_fragments():
+		if fr.get("secret", false) and not have.has(fr.id) and Progress.flag(String(fr.unlock.get("flag", ""))):
+			return fr
+	return {}
+
+
 ## Credit the run. Returns {stubs, total_stubs, pb, fragment}
 static func close_run(run: Dictionary) -> Dictionary:
 	Progress.ensure()
@@ -47,7 +57,9 @@ static func close_run(run: Dictionary) -> Dictionary:
 		Progress.data.best.distance = int(run.distance)
 		Progress.data.best.time = float(run.get("time", 0.0))
 	Progress.data.best.stubs = maxi(int(Progress.data.best.stubs), stubs)
-	var fr := next_fragment(run)
+	var fr := next_secret()
+	if fr.is_empty():
+		fr = next_fragment(run)
 	if not fr.is_empty():
 		(Progress.data.fragments as Array).append(fr.id)
 	var hist: Array = Progress.data.runs

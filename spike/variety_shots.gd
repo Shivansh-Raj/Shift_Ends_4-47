@@ -2,7 +2,7 @@ extends Node
 ## Screenshots of the variety mechanics in the real corridor with the real look.
 ## usage: Godot --path . res://spike/variety_shots.tscn -- out=build/variety_shots [only=beam_hall:0,beam_hall:1]
 ## Each "chunk:variant" is shot from 4 m inside its entry, looking down the corridor, right way up and upside down.
-var A := {"out": "build/variety_shots", "only": "beam_hall:0,beam_hall:1,beam_hall:2,beam_pews:0", "phase": "0.3", "gore": "1"}
+var A := {"out": "build/variety_shots", "only": "beam_hall:0,beam_hall:1,beam_hall:2,beam_pews:0,number_fork:0,number_fork:1", "phase": "0.3", "gore": "1"}
 var level: RunLevel
 
 func _ready() -> void:

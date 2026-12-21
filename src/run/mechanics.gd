@@ -6,7 +6,7 @@ extends RefCounted
 ##     and never as the first thing in a hot stretch (the Director only deals it when the target heat is <= 2)
 ##   * a variant marked flip_ok false never appears upside down
 
-const CHUNKS := {"beam_hall": "beam", "beam_pews": "beam"}
+const CHUNKS := {"beam_hall": "beam", "beam_pews": "beam", "number_fork": "lanes"}
 
 
 static func mechanic_of(id: String) -> String:
@@ -25,7 +25,7 @@ static func variants(id: String) -> Array:
 	return data(m).get("variants", {}).get(id, [])
 
 
-static func allowed_variants(id: String, dist: float, flip: bool) -> Array[int]:
+static func allowed_variants(id: String, dist: float, flip: bool, ctx := {}) -> Array[int]:
 	var out: Array[int] = []
 	var m := mechanic_of(id)
 	var vs := variants(id)
@@ -41,15 +41,17 @@ static func allowed_variants(id: String, dist: float, flip: bool) -> Array[int]:
 			continue
 		if not taught and i != 0:
 			continue
+		if v.has("needs") and String(ctx.get(String(v.needs), "")) == "":
+			continue                                   # e.g. a memory fork needs a number shown before
 		out.append(i)
 	return out
 
 
 ## the Director: may this chunk be dealt now? (`want` = target heat)
-static func allowed(id: String, dist: float, flip: bool, want: int) -> bool:
+static func allowed(id: String, dist: float, flip: bool, want: int, ctx := {}) -> bool:
 	if mechanic_of(id) == "":
 		return true
-	var a := allowed_variants(id, dist, flip)
+	var a := allowed_variants(id, dist, flip, ctx)
 	if a.is_empty():
 		return false
 	if not Progress.flag("seen_" + mechanic_of(id)) and want > 2:
@@ -57,8 +59,8 @@ static func allowed(id: String, dist: float, flip: bool, want: int) -> bool:
 	return true
 
 
-static func pick_variant(id: String, dist: float, flip: bool, rng: RandomNumberGenerator, forced := -1) -> int:
-	var a := allowed_variants(id, dist, flip)
+static func pick_variant(id: String, dist: float, flip: bool, rng: RandomNumberGenerator, forced := -1, ctx := {}) -> int:
+	var a := allowed_variants(id, dist, flip, ctx)
 	if forced >= 0:
 		var vs := variants(id)
 		if forced < vs.size() and (not flip or vs[forced].get("flip_ok", true)):
@@ -66,4 +68,8 @@ static func pick_variant(id: String, dist: float, flip: bool, rng: RandomNumberG
 		return 0
 	if a.is_empty():
 		return 0
+	var vs2 := variants(id)
+	for i in a:
+		if vs2[i].has("needs"):
+			return i                                   # a prepared twist (the number was shown) is used at once
 	return a[rng.randi() % a.size()]

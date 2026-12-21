@@ -8,7 +8,7 @@ extends RefCounted
 ##  markers: no route step outside the corridor, no threat outside the chunk
 ## Both-state traversability is checked by the bot (tests/m3_test, tests/run_bot_test), not here.
 
-const NEEDS := {"bench": ["jump", "none"], "shutter_high": ["slide", "slide_hold"], "shutter_low": ["jump"], "pit": ["gap"], "rail": ["slide"], "wet": ["slide_hold", "beam_wet"], "beam": ["beam"]}
+const NEEDS := {"bench": ["jump", "none"], "shutter_high": ["slide", "slide_hold"], "shutter_low": ["jump"], "pit": ["gap"], "rail": ["slide"], "wet": ["slide_hold", "beam_wet"], "beam": ["beam"], "fork": ["lane"]}
 
 
 static func validate(id: String, mirror := 1.0, variant := 0) -> Array[String]:

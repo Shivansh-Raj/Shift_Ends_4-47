@@ -49,6 +49,7 @@ var coin: MeshInstance3D
 var badge: Node3D
 var coat: Node3D
 var card: Node3D
+var seat_card: Label3D
 var lift_arrows: Array[Label3D] = []
 var desk_clock: Label3D
 var troffers: Array[MeshInstance3D] = []
@@ -496,6 +497,8 @@ func _story_props() -> void:
 	c2.rotation.x = 0.25
 	_label("Don't work\ntoo hard,\nlove. x", Vector3(0, 0.075, 0.04), 0.00028, Color(0.08, 0.08, 0.12), card, 40).rotation.x = -0.25
 	card.visible = false
+	seat_card = _label("RESERVED\n0447", Vector3(0, 0.98, 0.9), 0.0011, Color(0.95, 0.93, 0.86), null, 48)
+	seat_card.visible = false
 	for lx in [7.2, 9.4]:
 		var a := _label("DOWN", Vector3(lx, 2.48, WALL_Z + 0.12), 0.0022, Color(0.75, 1.0, 0.82), null, 64)
 		a.visible = false
@@ -684,6 +687,7 @@ func apply(panel: Dictionary) -> void:
 	badge.visible = bool(state.get("badge", false))
 	coat.visible = bool(state.get("coat", false))
 	card.visible = bool(state.get("card", false))
+	seat_card.visible = bool(state.get("seat_card", false))
 	for a in lift_arrows:
 		a.visible = bool(state.get("lift_down", false))
 	desk_clock.text = String(state.get("desk_clock", state.get("clock", "23:58")))

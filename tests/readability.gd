@@ -6,6 +6,8 @@ extends Node
 ##   contrast = luminance ratio of the box vs a ring around it           threshold >= 3:1
 ## "first readable" = the largest distance from which every closer sample also passes both. The lead time it
 ## gives at 12 / 16 / 22 m/s is d/v; we want >= 0.8 s (a reaction ~0.25 s + room to act).
+## TEXT metric (rows marked so): for thin lettering the box mean is mostly the dark between strokes, so the box value is the
+## 85th-percentile luminance (the strokes) against the ring's mean. Size is the same projected box.
 ## Shutters are measured in their worst case: OPEN (only the orange housing is visible, no warning ghost yet).
 
 const DIST := [10.0, 12.0, 15.0, 20.0, 25.0, 30.0, 40.0, 50.0, 60.0]
@@ -30,6 +32,8 @@ const CLASSES := [
 	["Beam pass: the lit patch (mid-sweep)", "beam_hall", 9.0, "beam_patch"],
 	["Beam pass: the doorway's light", "beam_hall", 9.0, "beam_door"],
 	["Beam pass: the service-rail marker", "beam_hall", 9.0, "beam_rail"],
+	["Lanes: the board's called number (TEXT metric)", "number_fork", 9.0, "lanes_board"],
+	["Lanes: a lane's number over its entrance (TEXT metric)", "number_fork", 9.0, "lanes_num"],
 ]
 
 var main: Node
@@ -70,7 +74,7 @@ func _aabb_of(nodes: Array) -> AABB:
 	var out := AABB()
 	var first := true
 	for n in nodes:
-		var m := n as MeshInstance3D
+		var m := n as VisualInstance3D
 		var bb: AABB = m.global_transform * m.get_aabb()
 		out = bb if first else out.merge(bb)
 		first = false
@@ -124,6 +128,12 @@ func _find(kind: String, holder: Node3D, z0: float) -> Array:
 		"window":
 			var bb := AABB(Vector3(5.9, 1.5, z0 - 32.0), Vector3(0.1, 3.4, 4.0))
 			return [bb, bb.end.z]
+		"lanes_board", "lanes_num":
+			for nl: NumberLanes in holder.find_children("*", "NumberLanes", true, false):
+				var lab: Node = nl.find_child("Called" if kind == "lanes_board" else "Lane0", false, false)
+				if lab:
+					var bb := _aabb_of([lab])
+					return [bb, bb.end.z]
 		"beam_patch", "beam_door", "beam_rail":
 			for bp: BeamPass in holder.find_children("*", "BeamPass", true, false):
 				bp.process_mode = Node.PROCESS_MODE_DISABLED       # hold the sweep mid-corridor
@@ -215,6 +225,8 @@ func _measure_class(c: Array) -> void:
 			var no := 0
 			var ci := Vector3.ZERO
 			var co := Vector3.ZERO
+			var lums: Array[float] = []
+			var text_mode := String(c[3]).begins_with("lanes_")     # thin bright strokes: the strokes vs the room, not the box mean
 			for y in range(int(outer.position.y), int(outer.end.y)):
 				for x in range(int(outer.position.x), int(outer.end.x)):
 					var px := img.get_pixel(x, y)
@@ -222,6 +234,7 @@ func _measure_class(c: Array) -> void:
 					if inner.has_point(Vector2(x, y)):
 						si += l
 						ni += 1
+						lums.append(l)
 						ci += Vector3(px.r, px.g, px.b)
 					elif not skip.has_point(Vector2(x, y)):
 						so += l
@@ -229,6 +242,9 @@ func _measure_class(c: Array) -> void:
 						co += Vector3(px.r, px.g, px.b)
 			if ni > 0 and no > 0:
 				var a := si / ni
+				if text_mode:
+					lums.sort()
+					a = lums[int(lums.size() * 0.85)]
 				var b := so / no
 				contrast = (maxf(a, b) + 0.05) / (minf(a, b) + 0.05)
 				drgb = (ci / ni).distance_to(co / no)

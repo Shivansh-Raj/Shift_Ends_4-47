@@ -24,6 +24,11 @@ func run() -> void:
 		await _director_tests()
 		await _beam_rule_tests()
 		await _beam_bot_tests()
+	if only == "" or only == "lanes":
+		_lanes_data_tests()
+		await _lanes_rule_tests()
+		await _lanes_memory_tests()
+		await _lanes_bot_tests()
 	Game.assist_speed = 0.0
 	print("\n=== VARIETY TESTS ===")
 	for rr in results:
@@ -273,3 +278,159 @@ func _bot_beams(tag: String, seq: Array, flip: bool) -> void:
 	check("bot, %s: passes the beams (%d) and threads them all (noticed %d)" % [tag, passed, noticed], passed >= 4 and noticed == 0, "avg speed in beam chunks %.1f m/s" % avg)
 	if flip:
 		check("bot, upside down: the beams really were upside down", flipped_ok)
+
+
+
+# ------------------------------------------------------------------ variety-2: NOW SERVING LANES
+
+func _lanes_data_tests() -> void:
+	var bad := []
+	for v in Mechanics.variants("number_fork").size():
+		for m in [1.0, -1.0]:
+			var errs := ChunkValidator.validate("number_fork", m, v)
+			if not errs.is_empty():
+				bad.append("v%d m%.0f: %s" % [v, m, errs])
+	check("lanes: every variant x both mirrors passes the chunk validator", bad.is_empty(), str(bad))
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 7
+	var amb := 0
+	for i in 500:
+		if not NumberLanes.unambiguous(NumberLanes.make_number(rng)):
+			amb += 1
+	check("lanes: numbers never use 2, 5, 6 or 9 (they read the same upside down)", amb == 0 and not NumberLanes.unambiguous("0469") and NumberLanes.unambiguous("0447"))
+	check("lanes: the fork works in both gravity states", ChunkLib.FLIP_OK.has("number_fork"))
+	var seen := Progress.flag("seen_lanes")
+	Progress.set_flag("seen_lanes", true)
+	check("lanes: no memory fork unless a number was shown before", not Mechanics.allowed_variants("number_fork", 3000.0, false).has(2) and Mechanics.allowed_variants("number_fork", 3000.0, false, {"memory_number": "0314"}).has(2))
+	check("lanes: a prepared memory fork is used at once", Mechanics.pick_variant("number_fork", 3000.0, false, rng, -1, {"memory_number": "0314"}) == 2)
+	check("lanes: your-number lane only from 1200 m", not Mechanics.allowed_variants("number_fork", 1000.0, false).has(1) and Mechanics.allowed_variants("number_fork", 1300.0, false).has(1))
+	Progress.set_flag("seen_lanes", seen)
+
+
+func _fork(variant: int, flip_entry: Variant = false) -> NumberLanes:
+	InputRouter.sim_reset()
+	glyph_policy = "skip"
+	level.force_sequence([["vault_row", 1.0, flip_entry, 0], ["number_fork", 1.0, flip_entry, variant], ["quiet_hall", 1.0, flip_entry, 0]])
+	level.start_run()
+	await step(6)
+	level.pursuer.gap = 8.0
+	for ch: Dictionary in level.chunks:
+		if ch.id == "number_fork" and (ch.builder as ChunkBuilder).lanes:
+			return (ch.builder as ChunkBuilder).lanes
+	return null
+
+
+## put the player in lane i just before the exit line, running out of it
+func _leave_by(nl: NumberLanes, i: int) -> void:
+	var par := nl.get_parent() as Node3D
+	player.teleport(par.to_global(Vector3(nl.lanes_x[i], 0.05, nl.exit_z + 1.5)), 0.0, 0.0)
+	for k in 30:
+		player.velocity = Vector3(0, 0, -12.0)
+		await get_tree().physics_frame
+
+
+func _lanes_rule_tests() -> void:
+	var nl := await _fork(0)
+	check("lanes: the fork is built with three numbered lanes", nl != null and nl.numbers.size() == 3 and nl.lanes_x.size() == 3)
+	if nl == null:
+		return
+	var labels := nl.find_children("Lane*", "Label3D", false, false)
+	check("lanes: each lane shows its number; the board calls one", labels.size() == 3 and (nl.find_child("Called", false, false) as Label3D).text == nl.numbers[nl.called])
+	var g := level.pursuer.gap
+	await _leave_by(nl, nl.called)
+	check("lanes: the called lane -> Gap +0.4", nl.taken == nl.called and level.pursuer.gap > g + 0.3, "%.2f -> %.2f" % [g, level.pursuer.gap])
+	nl = await _fork(0)
+	var wrong := (nl.called + 1) % 3
+	g = level.pursuer.gap
+	await _leave_by(nl, wrong)
+	check("lanes: a queue lane -> Gap -0.3 (never deadly)", nl.taken == wrong and level.pursuer.gap < g - 0.2 and not level.seated, "%.2f -> %.2f" % [g, level.pursuer.gap])
+	# your number
+	var had := Progress.flag("took_your_lane")
+	Progress.set_flag("took_your_lane", false)
+	nl = await _fork(1)
+	check("lanes (yours): one lane is 0447, and it is not the called one", nl.yours >= 0 and nl.numbers[nl.yours] == "0447" and nl.yours != nl.called)
+	g = level.pursuer.gap
+	await _leave_by(nl, nl.yours)
+	check("lanes (yours): taking it costs Gap -1.0", level.pursuer.gap < g - 0.9, "%.2f -> %.2f" % [g, level.pursuer.gap])
+	check("lanes (yours): and unlocks the secret fragment", Progress.flag("took_your_lane") and Meta.next_secret().get("id", "") == "f_013")
+	var have: Array = Progress.data.fragments
+	have.erase("f_013")
+	Progress.set_flag("took_your_lane", had)
+
+
+func _lanes_memory_tests() -> void:
+	var seen := Progress.flag("seen_lanes")
+	Progress.set_flag("seen_lanes", true)
+	level.force_sequence([])
+	level._forced = []
+	level.start_run(777)
+	await step(2)
+	level.origin_shift = 2000.0
+	# a breather shows the number on a PA board ...
+	level.force_sequence([["quiet_hall", 1.0], ["number_fork", 1.0, false, 2]])
+	level.mech_ctx.clear()
+	level._seq_i = 0
+	level.waiting_glyph = null
+	level._add_next()
+	var shown := String(level.mech_ctx.get("memory_number", ""))
+	var pa: Array = (level.chunks[-1].node as Node).find_children("*", "", true, false).filter(func(n: Node) -> bool: return n.is_in_group("number_pa"))
+	check("lanes (memory): a breather shows YOUR NUMBER on a PA board", shown != "" and pa.size() == 1, "number '%s'" % shown)
+	# ... and the next fork calls it from memory
+	level._add_next()
+	var b: ChunkBuilder = level.chunks[-1].builder
+	check("lanes (memory): the next fork's board only says PLEASE REMEMBER", b.lanes != null and b.lanes.memory and (b.lanes.find_child("Called", false, false) == null))
+	check("lanes (memory): and the called lane is the number you were shown", b.lanes != null and b.lanes.numbers[b.lanes.called] == shown)
+	check("lanes (memory): the number is used once", not level.mech_ctx.has("memory_number"))
+	level.origin_shift = 0.0
+	Progress.set_flag("seen_lanes", seen)
+	level.force_sequence([])
+	level.start_run()
+	await step(2)
+
+
+func _lanes_bot_tests() -> void:
+	for t: Array in [["Cruise", 0.0], ["Overdrive", 22.0]]:
+		Game.assist_speed = float(t[1])
+		await _bot_lanes("%s" % t[0], [["vault_row", 1.0, false, 0], ["number_fork", 1.0, false, 0], ["number_fork", -1.0, false, 1], ["quiet_hall", 1.0, false, 0]], false)
+	Game.assist_speed = 0.0
+	await _bot_lanes("upside down", [["rewrite_hall", 1.0], ["number_fork", 1.0, null, 0], ["number_fork", -1.0, null, 1], ["quiet_hall", 1.0, null, 0]], true)
+
+
+func _bot_lanes(tag: String, seq: Array, flip: bool) -> void:
+	InputRouter.sim_reset()
+	glyph_policy = "strike" if flip else "skip"
+	level.force_sequence(seq)
+	level.start_run()
+	await step(8)
+	_done.clear()
+	_stall_t = 0.0
+	var r0 := level.rescues
+	var forks := {}
+	var stalled := false
+	for k in 120 * 30:
+		await get_tree().physics_frame
+		bot()
+		if level.seated:
+			break
+		if _stall_t > 6.0:
+			stalled = true
+			break
+		for ch: Dictionary in level.chunks:
+			var nl: NumberLanes = (ch.builder as ChunkBuilder).lanes
+			if nl and is_instance_valid(nl):
+				forks[nl.get_instance_id()] = [nl.taken, nl.called, (ch.node as Node3D).global_basis.y.y < 0.0]
+		if level.current_chunk().get("id", "") == "quiet_hall" and (not flip or level.dial.flipped) and forks.size() >= 2:
+			break
+	var right := 0
+	var done := 0
+	var upside := false
+	for e: Array in forks.values():
+		if int(e[0]) >= 0:
+			done += 1
+			if int(e[0]) == int(e[1]):
+				right += 1
+			upside = upside or e[2]
+	check("bot, %s: runs the forks (no soft-lock, no rescue, not seated)" % tag, not stalled and not level.seated and level.rescues == r0)
+	check("bot, %s: reads the board and takes the called lane every time" % tag, done >= 2 and right == done, "%d/%d" % [right, done])
+	if flip:
+		check("bot, upside down: the forks really were upside down", upside)

@@ -9,17 +9,111 @@
     "grip_s": 1.4,
     "gap_grip": -0.7,
     "tell_m": 45.0,
-    "period": {"cruise": 2.6, "flow": 2.2, "overdrive": 1.9},
-    "tier_speed": {"flow": 17.0, "overdrive": 21.0},
+    "period": {
+      "cruise": 2.6,
+      "flow": 2.2,
+      "overdrive": 1.9
+    },
+    "tier_speed": {
+      "flow": 17.0,
+      "overdrive": 21.0
+    },
     "first_after_m": 800.0,
     "variants": {
       "beam_hall": [
-        {"name": "teach", "beams": [{"z": -26.0, "side": -1, "period_k": 1.35}], "sign": "PLEASE REMAIN STILL\nWHILE BEING SERVED."},
-        {"name": "crossed", "after_m": 1600.0, "beams": [{"z": -20.0, "side": -1}, {"z": -33.0, "side": 1, "phase": 0.5}], "sign": "PLEASE WAIT TO BE SEEN."},
-        {"name": "wet", "after_m": 2400.0, "flip_ok": false, "beams": [{"z": -27.0, "side": 1}], "wet": [-21.0, -33.0], "sign": "CAUTION: WET FLOOR.\nPLEASE REMAIN STILL."}
+        {
+          "name": "teach",
+          "beams": [
+            {
+              "z": -26.0,
+              "side": -1,
+              "period_k": 1.35
+            }
+          ],
+          "sign": "PLEASE REMAIN STILL\nWHILE BEING SERVED."
+        },
+        {
+          "name": "crossed",
+          "after_m": 1600.0,
+          "beams": [
+            {
+              "z": -20.0,
+              "side": -1
+            },
+            {
+              "z": -33.0,
+              "side": 1,
+              "phase": 0.5
+            }
+          ],
+          "sign": "PLEASE WAIT TO BE SEEN."
+        },
+        {
+          "name": "wet",
+          "after_m": 2400.0,
+          "flip_ok": false,
+          "beams": [
+            {
+              "z": -27.0,
+              "side": 1
+            }
+          ],
+          "wet": [
+            -21.0,
+            -33.0
+          ],
+          "sign": "CAUTION: WET FLOOR.\nPLEASE REMAIN STILL."
+        }
       ],
       "beam_pews": [
-        {"name": "pews", "after_m": 1600.0, "beams": [{"z": -26.0, "side": -1, "period_k": 1.1}], "pews": [-8.0, -42.0], "sign": "PLEASE BE SEATED\nWHILE BEING SERVED."}
+        {
+          "name": "pews",
+          "after_m": 1600.0,
+          "beams": [
+            {
+              "z": -26.0,
+              "side": -1,
+              "period_k": 1.1
+            }
+          ],
+          "pews": [
+            -8.0,
+            -42.0
+          ],
+          "sign": "PLEASE BE SEATED\nWHILE BEING SERVED."
+        }
+      ]
+    }
+  },
+  "lanes": {
+    "_doc": "NOW SERVING LANES (doc 19 2.2). A three-lane fork; the board calls a number; the called lane is clear (Gap gap_right on leaving it), the others are a queue (benches, Gap gap_queue). 'yours': one lane shows 0447 (Gap gap_yours, secret fragment f_013). 'memory': the board says PLEASE REMEMBER YOUR NUMBER; the number was on a PA board in a breather before (needs memory_number).",
+    "gap_right": 0.4,
+    "gap_queue": -0.3,
+    "gap_yours": -1.0,
+    "tell_m": 50.0,
+    "first_after_m": 900.0,
+    "memory_pa_after_m": 1500.0,
+    "lanes_x": [
+      -4.0,
+      0.0,
+      4.0
+    ],
+    "variants": {
+      "number_fork": [
+        {
+          "name": "teach"
+        },
+        {
+          "name": "yours",
+          "after_m": 1200.0,
+          "yours": true
+        },
+        {
+          "name": "memory",
+          "after_m": 1600.0,
+          "memory": true,
+          "needs": "memory_number"
+        }
       ]
     }
   }

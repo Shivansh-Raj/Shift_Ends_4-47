@@ -827,6 +827,70 @@
           ]
         }
       ]
+    },
+    {
+      "id": "f_013",
+      "title": "THE SEAT WITH YOUR NAME",
+      "voiced_by": "azrael",
+      "secret": true,
+      "unlock": {
+        "flag": "took_your_lane"
+      },
+      "text": [
+        "A chair at the end of a lane, with a card on it: RESERVED. 0447.",
+        "It was warm. Someone had kept it for you.",
+        "You did not sit. Not yet."
+      ],
+      "shape": "chair",
+      "panels": [
+        {
+          "note": "Your chair, pushed back, a card on it: RESERVED 0447.",
+          "shot": {
+            "from": {
+              "pos": [
+                -1.1,
+                1.1,
+                1.6
+              ],
+              "look": [
+                0.0,
+                0.75,
+                0.6
+              ],
+              "fov": 36
+            },
+            "ease": "hold"
+          },
+          "set": {
+            "clock": "4:47",
+            "employee": false,
+            "coat": false,
+            "seat_card": true,
+            "lamp": true,
+            "guard": "off",
+            "sitters": false,
+            "match": false,
+            "hands": false,
+            "badge": false,
+            "card": false,
+            "lift_down": false,
+            "reflection": false,
+            "sheets": false,
+            "head_down": false,
+            "glove": false
+          },
+          "captions": [
+            {
+              "text": "Reserved.",
+              "at": 0,
+              "pos": [
+                0.3,
+                0.12
+              ]
+            }
+          ]
+        }
+      ]
     }
   ]
 }

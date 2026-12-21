@@ -8,7 +8,7 @@ const LEN := 48.0
 
 const IDS := ["vault_row", "shutter_row", "wallrun_pit", "double_gap", "ambush_lane", "wet_shutters",
 	"crawler_drop", "whistle_line", "bell_lane", "mattress_gap", "pew_maze", "coat_rail", "turnstiles", "quiet_hall",
-	"beam_hall", "beam_pews"]
+	"beam_hall", "beam_pews", "number_fork"]
 
 ## M4 Director metadata. heat 0 = breather (quiet window for dialogue, safe place to rebase the origin), 3 = hardest.
 ## skill = the main thing the chunk asks of you (the Director never deals the same skill three times in a row).
@@ -24,21 +24,23 @@ const META := {
 	"rewrite_hall": {"heat": 1, "skill": "rewrite", "variants": 1}, "records_threshold": {"heat": 0, "skill": "rest", "variants": 1},
 	# variety (doc 19): mechanic chunks. Data and teach/twist gating in config/mechanics.json (Mechanics); they host no events
 	"beam_hall": {"heat": 2, "skill": "beam", "variants": 3, "mechanic": "beam"}, "beam_pews": {"heat": 3, "skill": "beam", "variants": 1, "mechanic": "beam"},
+	"number_fork": {"heat": 2, "skill": "lanes", "variants": 3, "mechanic": "lanes"},
 }
 
 
 ## M3: chunks that also work upside down (built in a holder rolled 180 deg about the run axis). Crawlers, Whistle-Blowers,
 ## wet floors, bells and mattresses still assume a floor below them, so those chunks only appear the right way up.
-const FLIP_OK := ["vault_row", "shutter_row", "wallrun_pit", "double_gap", "ambush_lane", "quiet_hall", "beam_hall", "beam_pews"]
+const FLIP_OK := ["vault_row", "shutter_row", "wallrun_pit", "double_gap", "ambush_lane", "quiet_hall", "beam_hall", "beam_pews", "number_fork"]
 const GLYPH_IDS := ["rewrite_hall"]
 ## height of the walkable surface in a flipped chunk: the glyph chunk's LOW ceiling, so a flip is a 3 m fall, not a 7 m one
 const FLIP_F := 3.2
 
 
-static func build(id: String, parent: Node3D, mirror: float, variant := 0) -> ChunkBuilder:
+static func build(id: String, parent: Node3D, mirror: float, variant := 0, ctx := {}) -> ChunkBuilder:
 	var c := ChunkBuilder.new(parent, LEN, mirror)
 	c.variant = variant
 	c.id = id
+	c.ctx = ctx
 	match id:
 		"vault_row": _vault_row(c)
 		"shutter_row": _shutter_row(c)
@@ -58,6 +60,7 @@ static func build(id: String, parent: Node3D, mirror: float, variant := 0) -> Ch
 		"quiet_hall": _quiet_hall(c)
 		"records_threshold": _records_threshold(c)
 		"beam_hall", "beam_pews": _beam(c)
+		"number_fork": _number_fork(c)
 	c.lights()
 	return c
 
@@ -117,6 +120,48 @@ static func _beam(c: ChunkBuilder) -> void:
 	c.window(-40.0, -1.0)
 	if v.has("sign"):
 		c.sign(String(v.sign), Vector3(5.9, 3.0, -8.0), -90.0, 0.015, Color(1.0, 0.95, 0.8))
+
+
+## NOW SERVING LANES (doc 19 2.2): a three-lane fork. Dividers from z -16 to -40; the called lane is clear, the others
+## are a queue (two benches each). c.ctx may carry "rng" and "memory_number" (the Director's).
+static func _number_fork(c: ChunkBuilder) -> void:
+	var vs := Mechanics.variants(c.id)
+	var v: Dictionary = vs[clampi(c.variant, 0, vs.size() - 1)] if not vs.is_empty() else {}
+	var cfg := NumberLanes.load_cfg()
+	var rng: RandomNumberGenerator = c.ctx.get("rng", RandomNumberGenerator.new())
+	c.floor_seg(0.0, -LEN)
+	c.walls()
+	var nl := NumberLanes.new()
+	nl.memory = v.get("memory", false)
+	var xs: Array = cfg.lanes_x
+	for x: Variant in xs:
+		nl.lanes_x.append(c.mx(float(x)))
+	while nl.numbers.size() < xs.size():
+		var n := NumberLanes.make_number(rng)
+		if not nl.numbers.has(n) and n != "0447":
+			nl.numbers.append(n)
+	nl.called = rng.randi() % xs.size()
+	if nl.memory and String(c.ctx.get("memory_number", "")) != "":
+		nl.numbers[nl.called] = String(c.ctx.memory_number)
+	if v.get("yours", false):
+		nl.yours = (nl.called + 1 + rng.randi() % (xs.size() - 1)) % xs.size()
+		nl.numbers[nl.yours] = "0447"
+	c.root.add_child(nl)
+	c.lanes = nl
+	for sx in [-2.0, 2.0]:
+		c.box(Vector3(sx, 1.2, -28.0), Vector3(0.3, 2.4, 24.0), "wall")
+	c.threat(-15.0, "fork", 1.5)
+	c.step(-12.0, float(xs[nl.called]), "lane")
+	c.step(-28.0, float(xs[nl.called]), "none")
+	for i in xs.size():
+		if i == nl.called:
+			continue
+		var lx := float(xs[i])
+		c.box(Vector3(lx, 0.45, -23.0), Vector3(3.4, 0.9, 1.2), "hazard")
+		c.box(Vector3(lx, 0.45, -33.0), Vector3(3.4, 0.9, 1.2), "hazard")
+	c.threat(-23.0, "queue_bench", 0.5)
+	c.threat(-33.0, "queue_bench", 0.5)
+	c.window(-44.0, 1.0)
 
 
 static func _pew_maze(c: ChunkBuilder) -> void:

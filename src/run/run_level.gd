@@ -348,6 +348,7 @@ func start_run(seed := -1) -> void:
 	dial.reset()
 	planned_flip = false
 	waiting_glyph = null
+	mech_ctx.clear()
 	_since_glyph = 0
 	_glyph_every = _rng.randi_range(5, 7)
 	pursuer.begin(player)
@@ -520,7 +521,7 @@ func _director_pick() -> String:
 	var best_score := -1e9
 	for id: String in pool:
 		var m: Dictionary = ChunkLib.META[id]
-		if not Mechanics.allowed(id, dist, planned_flip, want):
+		if not Mechanics.allowed(id, dist, planned_flip, want, mech_ctx):
 			continue                                          # variety: teach, then twist (Mechanics)
 		if m.has("mechanic") and history.slice(-4).any(func(h: Dictionary) -> bool: return ChunkLib.META.get(h.id, {}).get("mechanic", "") == m.mechanic):
 			continue                                          # variety: the same mechanic at most once in five chunks
@@ -564,8 +565,9 @@ func _add_chunk(id: String, mirror: float) -> void:
 	var meta: Dictionary = ChunkLib.META.get(id, {"heat": 0, "skill": "rest", "variants": 1})
 	var variant := _rng.randi() % int(meta.variants) if history.size() >= 5 and _forced.is_empty() else _forced_variant      # enemy variants only after the first wave (tests: explicit)
 	if Mechanics.mechanic_of(id) != "":
-		variant = Mechanics.pick_variant(id, -next_z0 + origin_shift, flip, _rng, _forced_variant if not _forced.is_empty() else -1)
-	var b := ChunkLib.build(id, holder, mirror, variant)
+		variant = Mechanics.pick_variant(id, -next_z0 + origin_shift, flip, _rng, _forced_variant if not _forced.is_empty() else -1, mech_ctx)
+	var b := ChunkLib.build(id, holder, mirror, variant, {"rng": _rng, "memory_number": String(mech_ctx.get("memory_number", ""))})
+	_variety_after_build(id, b, holder, variant)
 	var t1 := Time.get_ticks_usec()
 	var len := b.length
 	for th in b.threats:
@@ -608,6 +610,24 @@ func _add_chunk(id: String, mirror: float) -> void:
 	chunks.append({"id": id, "mirror": mirror, "z0": next_z0, "len": len, "node": holder, "builder": b, "flip": flip})
 	_last_id = id
 	next_z0 -= len
+
+
+## variety (doc 19): state the Director carries between chunks
+var mech_ctx := {}
+
+func _variety_after_build(id: String, b: ChunkBuilder, holder: Node3D, variant: int) -> void:
+	# NOW SERVING LANES, memory twist: a breather shows YOUR NUMBER on a PA board; the next memory fork calls it
+	if id == "number_fork" and b.lanes and b.lanes.memory:
+		mech_ctx.erase("memory_number")
+	var heat := int(ChunkLib.META.get(id, {"heat": 1}).heat)
+	var dist := -next_z0 + origin_shift
+	if heat == 0 and id == "quiet_hall" and Progress.flag("seen_lanes") and not mech_ctx.has("memory_number") \
+			and dist >= float(NumberLanes.load_cfg().memory_pa_after_m):
+		var n := NumberLanes.make_number(_rng)
+		mech_ctx["memory_number"] = n
+		var pa := NumberLanes.PA.new()
+		pa.number = n
+		b.root.add_child(pa)
 
 
 func _process(dt: float) -> void:

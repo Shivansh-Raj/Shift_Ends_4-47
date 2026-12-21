@@ -1069,6 +1069,105 @@
     "event": "beam_still"
    },
    "text": "Boring. Effective. Boring."
+  },
+  {
+   "id": "lanes_call_a",
+   "who": "azrael",
+   "priority": 3,
+   "when": {
+    "event": "lanes_call"
+   },
+   "text": "Number $number. That lane."
+  },
+  {
+   "id": "lanes_memory_a",
+   "who": "azrael",
+   "priority": 3,
+   "when": {
+    "event": "lanes_memory"
+   },
+   "text": "Your number. You remember it."
+  },
+  {
+   "id": "lanes_memory_m",
+   "who": "malice",
+   "priority": 3,
+   "when": {
+    "event": "lanes_memory"
+   },
+   "text": "I wasn't listening. Were you?"
+  },
+  {
+   "id": "lanes_yours_m",
+   "who": "malice",
+   "priority": 3,
+   "when": {
+    "event": "lanes_yours"
+   },
+   "text": "That's YOU, Boss. Don't."
+  },
+  {
+   "id": "lanes_right_m",
+   "who": "malice",
+   "priority": 2,
+   "when": {
+    "event": "lanes_right"
+   },
+   "text": "Called. Served. Next!"
+  },
+  {
+   "id": "lanes_right_a",
+   "who": "azrael",
+   "priority": 2,
+   "when": {
+    "event": "lanes_right"
+   },
+   "text": "Correct. Keep moving."
+  },
+  {
+   "id": "lanes_wrong_a",
+   "who": "azrael",
+   "priority": 2,
+   "when": {
+    "event": "lanes_wrong"
+   },
+   "text": "That was a queue."
+  },
+  {
+   "id": "lanes_wrong_m",
+   "who": "malice",
+   "priority": 2,
+   "when": {
+    "event": "lanes_wrong"
+   },
+   "text": "Queues. My favourite. Not."
+  },
+  {
+   "id": "lanes_took_yours_a",
+   "who": "azrael",
+   "priority": 2,
+   "when": {
+    "event": "lanes_took_yours"
+   },
+   "text": "...Noted. Your seat was warm."
+  },
+  {
+   "id": "lanes_took_yours_m",
+   "who": "malice",
+   "priority": 2,
+   "when": {
+    "event": "lanes_took_yours"
+   },
+   "text": "Why would you DO that."
+  },
+  {
+   "id": "lanes_remember_a",
+   "who": "azrael",
+   "priority": 2,
+   "when": {
+    "event": "lanes_remember"
+   },
+   "text": "$number. Remember it."
   }
  ]
 }

@@ -269,7 +269,7 @@ func _set_tests() -> void:
 func _fragment_tests() -> void:
 	Meta.fragments = []
 	var frs := Meta.load_fragments()
-	check("fragments: 12 in story order (f_001..f_012)", frs.size() == 12 and frs[11].id == "f_012" and frs[6].id == "f_007", "%d" % frs.size())
+	check("fragments: 12 in story order (f_001..f_012) + the secret f_013", frs.size() == 13 and frs[11].id == "f_012" and frs[6].id == "f_007" and frs[12].get("secret", false), "%d" % frs.size())
 	var titles := frs.map(func(f: Dictionary) -> String: return String(f.title))
 	check("fragments: doc 18's six new ones", titles.has("THE EMAIL THREAD") and titles.has("THE MATCHBOOK") and titles.has("THE GUARD'S ROUND") and titles.has("A CARD FROM HOME") and titles.has("THE LIFT THAT ONLY GOES DOWN") and titles.has("YOUR COAT ON THE CHAIR"))
 	var bad := []
