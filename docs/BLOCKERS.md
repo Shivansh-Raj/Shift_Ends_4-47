@@ -1,6 +1,7 @@
 # Blockers and questions (most important first)
 
-Updated for `gore-chaos`. Items marked RESOLVED stay here so the history is in one place.
+Updated for `story-variety` (items 8-12 are new; 0-7 carried over from `gore-chaos`). Items marked RESOLVED stay here so the
+history is in one place.
 
 0. **Rare GPU driver hang (MoltenVK): CONTAINED, not proven fixed.**
    - **Before:** 1 in about 840 level rebuilds under `tools/stress.sh`.
@@ -56,3 +57,42 @@ Updated for `gore-chaos`. Items marked RESOLVED stay here so the history is in o
    - I did **not** rewrite history, per your rule. To reclaim the space would mean rewriting this branch's history; only with your OK.
 
 7. **Still open from before:** the Aileron font licence (believed CC0, unverified); whether to drop web builds for good; the first launch takes about 60 s behind the loading screen.
+
+8. **story-variety: the prologue's art is 3D rendered through a comic pass, not drawn.** As agreed (doc 18, the hybrid).
+   - Panels I judge weakest, looking at the screenshots: 1 (the opening wide shot is very dark), 5 (the vending machine
+     reflection is busy; the bib's "47" reads louder than the blank ticket-face), 13 (the head on the desk is a rough
+     bone pose, not a convincing slump), 3 (no hands: the employee's sleeve only; doc 18 lists it for an illustrator).
+   - An illustrator can replace any panel without code: `"layers": [{"png": "res://...", "depth": 0..1}]` in
+     `config/prologue.json`.
+
+9. **Readability of the new tells, as MEASURED by the existing table** (`docs/variety/readability_variety3.md`,
+   480x270 measurement, hue-aware column):
+   - Beam pass: the service-board marker 30 m (1.36 s at 22 m/s: short of doc 19's 1.5 s at Overdrive; the audio tell
+     starts at 45 m = 2.05 s); the floor patch 12 m; the doorway, seen edge-on, never.
+   - Form lectern title: 20 m (0.91 s at 22 m/s).
+   - Lanes (text metric, a new mode for thin lettering): the board 12 m, a lane's number 10 m. Both PASS at 25 m but
+     fail at 12-15 m; I believe the ring catches the ceiling lights there, but that is my judgement, not verified. On the
+     screenshots the numbers read clearly from the chunk entry (~45 m). Azrael also reads the number aloud from 50 m.
+   - **Your eyes in play would settle these.** Dev: F10 cycles forced chunk types (the new ids are in the list).
+
+10. **Deviations from doc 19, decided while building:**
+    - The beam sweeps ACROSS the corridor (a patch moving wall to wall), not along it: a band moving along the run axis
+      cannot be threaded at all. Standing still in it stops the Gap draining (otherwise "freeze" was a trap: the
+      pursuer drains ~2 s of Gap per second of standing still).
+    - The beam got a **service board** hung above the band, with a lit marker tracking the patch: a floor shape alone
+      measured readable only from 12 m.
+    - Pews in the beam variant stand before and after the band, not in it (the bot steered into them; a player would too).
+    - The Staff Corridor is its own chunk (heat 1, a quiet main hall) rather than a variant of quiet_hall / vault_row;
+      its inner vault was removed (3 m before the trench, no fair line through both).
+    - Lanes: the called lane is clear rather than a wet-floor boost (wet floors do not work upside down).
+    - Malice's door sign is his HUD pink-red rather than fire-exit red (red is the threat colour).
+    - Not built: the optional variety-6 LIGHTS OUT breaker (its rule exists as Form 9), NOTICES and INSOMNIA levels
+      (doc 19 section 5, optional). The Director's "never first inside a combo" rule is in (Mechanics.allowed).
+
+11. **The frame budget (item 2) still does not hold over minutes, with or without the new mechanics.** Measured 120 s,
+    gore Stylised, the stress tool: with every mechanic chunk forced in, avg 13.5 ms / p99 28.3 ms / 570 draws; the
+    same without them, avg 16.2 ms / p99 45.6 ms / 707 draws. The mechanic chunks are sparser than the combat chunks, so
+    they cost less, not more. The prologue: avg 9.3 ms, p99 29.6 ms (page turns build the next page's panel viewports).
+
+12. **Fonts:** the captions ask the OS for a typewriter face (American Typewriter on this Mac) and fall back to Godot's
+    default font elsewhere. No font file is shipped. To fix the look everywhere: add an OFL typewriter font (your pick).

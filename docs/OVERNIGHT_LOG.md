@@ -46,3 +46,13 @@ Provisional choices. Each one stays switchable.
   - the new Crawler body (a human on all fours with an upside-down doll face) replaces the "hand-spider" description;
   - running into walls 3–15° off head-on now slides instead of stopping;
   - the Whistle-Blower is a seated adult clerk (deliberately not small).
+
+## story-variety (after the design docs were approved: "go with the hybrid and all five mechanics")
+- story-1/2: the comic player, comic pass, lettering, office set (Blender), 16 panels, sounds, entry points; the key
+  bug of the day was a TextureRect sized before its expand mode, which showed every panel as a 1:1 crop.
+- story-3: fragments as panels, f_007-f_012, run echoes (4:44/4:47, 0447, email signs, poster, desk, matchbook).
+- variety-1..5: Beam Pass, Now Serving Lanes, Stamp the Form, Two Doors, Staff Corridor. Each with validator, rule tests,
+  a bot run right way up and upside down, screenshots, and (where they apply) readability rows.
+- Found and fixed on the way: an events test that counted a clipped line as a started one; a flaky Dread sign test;
+  the ink grade eating thin lettering at range (heavy lettering now); the prologue rendering the hidden run behind it.
+- Report: docs/story_variety/REPORT.md. Open items: docs/BLOCKERS.md #8-#12.

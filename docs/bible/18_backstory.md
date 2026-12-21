@@ -1,6 +1,8 @@
 # 18. Backstory: the prologue ("THE NIGHT SHIFT")
 
-**Status:** a design proposal, for your approval. Nothing here is built yet.
+**Status:** APPROVED and BUILT (story-1 .. story-3, branch `story-variety`). The hybrid: an in-engine comic from 3D sets
+through `shaders/comic.gdshader`; fragments as panels. Data: `config/prologue.json`, `config/fragments.json`.
+Pages: `docs/story/prologue_page1-4.jpg`; fragments: `docs/story/fragments_*.jpg`. What is weak: `docs/BLOCKERS.md` #8.
 
 **Branch:** `story-variety` (from `gore-chaos`).
 
