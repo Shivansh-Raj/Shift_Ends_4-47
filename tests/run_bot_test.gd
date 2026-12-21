@@ -226,15 +226,18 @@ func _beam_target() -> float:
 	var d2 := float(ahead[1][0])
 	var best := -1.0
 	var best_x := px
-	var xs := range(-18, 19).map(func(k: int) -> float: return k * 0.25)
+	var xs := range(-9, 10).map(func(k: int) -> float: return k * 0.5)
+	# the second beam's margins are computed ONCE each (inside the loop it cost ~10 000 sweep evaluations a tick and
+	# showed up as 250 ms frames in the soak: the harness's own cost, not the game's)
+	var m2: Array = xs.map(func(x: float) -> float: return _beam_margin(second, x, d2, v))
 	for x1: float in xs:
 		if absf(x1 - px) > 0.42 * d1 + 0.5:
 			continue
 		var c1 := _beam_margin(first, x1, d1, v)
-		for x2: float in xs:
-			if absf(x2 - x1) > 0.42 * (d2 - d1) + 0.3:
+		for i2 in xs.size():
+			if absf(float(xs[i2]) - x1) > 0.42 * (d2 - d1) + 0.3:
 				continue
-			var score := minf(c1, _beam_margin(second, x2, d2, v))
+			var score := minf(c1, float(m2[i2]))
 			if score > best + 0.02 or (absf(score - best) <= 0.02 and absf(x1 - px) < absf(best_x - px)):
 				best = score
 				best_x = x1

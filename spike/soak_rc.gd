@@ -3,7 +3,7 @@ extends "res://tests/run_bot_test.gd"
 ## mechanic unlocked, and the run bot playing (fighting, stamping, choosing doors). Records every frame over 30 ms with
 ## what was going on. Runs restart every `run_min` minutes (restarts are part of what a long session does).
 ## usage: HOME=<throwaway> Godot --path . res://spike/soak_rc.tscn -- secs=1800 run_min=6 out=<file>
-var A := {"secs": "1800", "run_min": "6", "out": "", "gore": "2"}
+var A := {"secs": "1800", "run_min": "6", "out": "", "gore": "2", "only": ""}   ## only=beam_hall,quiet_hall: force these chunks in a loop
 var main: Node
 var frames: Array[float] = []
 var hitches: Array = []                 ## [t_s, ms, chunk, events, since_restart_s]
@@ -99,6 +99,17 @@ func _begin_run() -> void:
 	InputRouter.sim_reset()
 	level.force_sequence([])
 	level._forced = []
+	if A.only != "":
+		var seq: Array = []
+		var k := 0
+		for id: String in String(A.only).split(","):
+			var spec := id.split(":")                  # "beam_hall:2" = that variant only
+			for v in int(ChunkLib.META[spec[0]].variants):
+				if spec.size() > 1 and v != int(spec[1]):
+					continue
+				seq.append([spec[0], 1.0 if k % 2 == 0 else -1.0, false, v])
+				k += 1
+		level.force_sequence(seq)
 	level.start_run(4000 + runs)
 	_done.clear()
 	_queued.clear()
