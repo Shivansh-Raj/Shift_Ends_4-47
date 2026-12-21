@@ -26,9 +26,19 @@ static func play(host: Node, replay: bool, path := PATH) -> PanelSequence:
 	seq.setup(path, OfficeSet.new() if with_set else null)
 	Game.cutscene = true
 	tree.paused = true
+	# the paused run behind the page needs no GPU while it cannot be seen: stop rendering it until the last panel
+	var view: Variant = host.get("view") if "view" in host else null
+	var vp: SubViewport = view.get("viewport") if view is Node and "viewport" in view else null
+	if vp:
+		vp.render_target_update_mode = SubViewport.UPDATE_DISABLED
+		seq.panel_started.connect(func(i: int) -> void:
+			if i >= seq.panels.size() - 1 and is_instance_valid(vp):
+				vp.render_target_update_mode = SubViewport.UPDATE_ALWAYS)
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 	seq.finished.connect(func(_skipped: bool) -> void:
 		Game.cutscene = false
+		if vp and is_instance_valid(vp):
+			vp.render_target_update_mode = SubViewport.UPDATE_ALWAYS
 		if replay:
 			tree.paused = was_paused
 			Input.mouse_mode = was_mouse

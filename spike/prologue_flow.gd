@@ -21,6 +21,7 @@ func _ready() -> void:
 	Game.run_mode = true
 	get_window().content_scale_mode = Window.CONTENT_SCALE_MODE_DISABLED
 	get_window().size = Vector2i(1920, 1080)
+	DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_DISABLED)
 	_ok("prologue needed on a fresh save", Prologue.needed())
 	var main: Node = load("res://scenes/main.tscn").instantiate()
 	add_child(main)
@@ -41,8 +42,13 @@ func _ready() -> void:
 	var handoff := [false]
 	seq.handoff.connect(func() -> void: handoff[0] = true)
 	var mid := false
+	var frame_ms: Array[float] = []
+	var last := Time.get_ticks_usec()
 	while is_instance_valid(seq) and not seq.done:
 		await get_tree().process_frame
+		var now := Time.get_ticks_usec()
+		frame_ms.append((now - last) / 1000.0)
+		last = now
 		if not is_instance_valid(seq) or seq.done:
 			break
 		if not mid and seq.index == 10 and seq.t > 4.0:
@@ -50,6 +56,12 @@ func _ready() -> void:
 			_shot("2_panel11")
 		if seq.index == 15 and seq._phase == "handoff" and seq._phase_t > 0.9 and not handoff[0]:
 			_shot("3_handoff")
+	frame_ms.sort()
+	if frame_ms.size() > 10:
+		var sum := 0.0
+		for f in frame_ms:
+			sum += f
+		print("PROLOGUE PERF frames %d avg %.2f ms p99 %.2f ms max %.1f ms" % [frame_ms.size(), sum / frame_ms.size(), frame_ms[int(frame_ms.size() * 0.99)], frame_ms[-1]])
 	_ok("hands off into the run", handoff[0])
 	await _frames(10)
 	_ok("the tree runs again", not get_tree().paused and not Game.cutscene)
