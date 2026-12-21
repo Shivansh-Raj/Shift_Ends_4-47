@@ -144,6 +144,8 @@ func _physics_process(dt: float) -> void:
 	var heat := int(ChunkLib.META.get(nxt.id, {"heat": 0}).heat)
 	if heat < 2:
 		return                                       # never a breather (or an easy stretch)
+	if ChunkLib.META.get(nxt.id, {}).has("mechanic"):
+		return                                       # variety: a mechanic chunk is already the moment (doc 19)
 	var p := 0.10 + 0.12 * heat + 0.04 * minf(dist / 1000.0, 3.0)
 	if _big_due:
 		p = 1.0

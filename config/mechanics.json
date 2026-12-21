@@ -1,0 +1,26 @@
+{
+  "_doc": "Gameplay variety (doc 19). Data for the mechanics; chunk variants name what to build. Times in seconds, sizes in metres, Gap deltas in seconds.",
+  "beam": {
+    "_doc": "THE BEAM PASS (doc 19 2.1). The Usher's search beam sweeps ACROSS the corridor from a doorway: a lit patch patch_w wide (x) and patch_d deep (z) moving wall to wall. Moving inside it (>= still_speed) = noticed: Gap gap_caught and his glove reaches for grip_s (break it with a dash or slide, no reward; unbroken costs gap_grip more). Standing still inside it = seated: he passes on, the Gap does not drain. Period per speed tier; at least 75% of the width is always dark, so it can always be threaded.",
+    "patch_w": 3.0,
+    "patch_d": 3.0,
+    "still_speed": 1.5,
+    "gap_caught": -0.8,
+    "grip_s": 1.4,
+    "gap_grip": -0.7,
+    "tell_m": 45.0,
+    "period": {"cruise": 2.6, "flow": 2.2, "overdrive": 1.9},
+    "tier_speed": {"flow": 17.0, "overdrive": 21.0},
+    "first_after_m": 800.0,
+    "variants": {
+      "beam_hall": [
+        {"name": "teach", "beams": [{"z": -26.0, "side": -1, "period_k": 1.35}], "sign": "PLEASE REMAIN STILL\nWHILE BEING SERVED."},
+        {"name": "crossed", "after_m": 1600.0, "beams": [{"z": -20.0, "side": -1}, {"z": -33.0, "side": 1, "phase": 0.5}], "sign": "PLEASE WAIT TO BE SEEN."},
+        {"name": "wet", "after_m": 2400.0, "flip_ok": false, "beams": [{"z": -27.0, "side": 1}], "wet": [-21.0, -33.0], "sign": "CAUTION: WET FLOOR.\nPLEASE REMAIN STILL."}
+      ],
+      "beam_pews": [
+        {"name": "pews", "after_m": 1600.0, "beams": [{"z": -26.0, "side": -1, "period_k": 1.1}], "pews": [-8.0, -42.0], "sign": "PLEASE BE SEATED\nWHILE BEING SERVED."}
+      ]
+    }
+  }
+}

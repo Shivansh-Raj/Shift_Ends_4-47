@@ -44,6 +44,9 @@ var elapsed := 0.0
 var min_gap := START_GAP
 var last_reason := ""
 var reach_cd := 0.0           ## > 0: the glove was just broken; it cannot grab again / be broken again yet
+var hold_t := 0.0             ## variety-1: > 0 = you are still in his beam, "seated": he passes on, the Gap does not drain
+var noticed_t := 0.0          ## variety-1: > 0 = his beam caught you moving; his glove reaches whatever the Gap
+var _grip_cost := 0.0
 var _speed_hist: Array[float] = []
 var _hist_t := 0.0
 var _chain := 0
@@ -67,6 +70,8 @@ func begin(p: PlayerController) -> void:
 	active = true
 	last_reason = ""
 	reach_cd = 0.0
+	hold_t = 0.0
+	noticed_t = 0.0
 	if not player.damaged.is_connected(_on_damaged):
 		player.damaged.connect(_on_damaged)
 		player.dodged.connect(func() -> void: change(D_NEAR_MISS, "dodge"))
@@ -83,13 +88,35 @@ func begin(p: PlayerController) -> void:
 
 ## 0 = no glove, 1 = fingers on your collar (Gap 1.5 -> 0). Hidden while the break cooldown runs.
 func reach_amount() -> float:
+	if active and noticed_t > 0.0 and reach_cd <= 0.0:
+		return maxf(0.55, clampf(1.0 - gap / REACH_AT, 0.0, 1.0))
 	if not active or reach_cd > 0.0 or gap >= REACH_AT:
 		return 0.0
 	return clampf(1.0 - gap / REACH_AT, 0.05, 1.0)
 
 
+## variety-1 THE BEAM PASS: caught moving in his beam. Costs `cost` now; the glove reaches for `grip_s`: a dash or slide
+## knocks it away (no Gap reward: being noticed is never worth it), otherwise it costs `grip_cost` more when it closes.
+func notice(cost: float, grip_s: float, grip_cost: float) -> void:
+	if not active:
+		return
+	change(cost, "beam")
+	noticed_t = grip_s
+	_grip_cost = grip_cost
+
+
+## variety-1: you are standing still in his beam this frame
+func beam_hold(dt: float) -> void:
+	hold_t = maxf(hold_t, dt * 2.0)
+
+
 ## Dash or slide while REACHING: knocks the glove back. Returns true if it broke.
 func try_break_reach() -> bool:
+	if active and noticed_t > 0.0 and reach_cd <= 0.0 and gap >= REACH_AT:
+		noticed_t = 0.0                            # the beam's grip: knocked away, no reward
+		reach_cd = REACH_COOLDOWN
+		reach_broken.emit()
+		return true
 	if not active or reach_cd > 0.0 or gap >= REACH_AT:
 		return false
 	reach_cd = REACH_COOLDOWN
@@ -163,6 +190,11 @@ func _physics_process(dt: float) -> void:
 		return
 	elapsed += dt
 	reach_cd = maxf(0.0, reach_cd - dt)
+	hold_t = maxf(0.0, hold_t - dt)
+	if noticed_t > 0.0:
+		noticed_t -= dt
+		if noticed_t <= 0.0 and reach_cd <= 0.0:
+			change(_grip_cost, "beam_grip")             # he had your sleeve
 	if dev_pin > 0.0 and Game.dev:
 		gap = dev_pin
 		_update_phase()
@@ -185,6 +217,8 @@ func _physics_process(dt: float) -> void:
 	var usher_v := USHER_SPEED_FACTOR * maxf(avg_speed, CRUISE_FLOOR)
 	var rate := (v - usher_v) / maxf(v, 6.0)       # seconds of Gap per second
 	rate = clampf(rate, -2.2, 0.35)
+	if hold_t > 0.0:
+		rate = maxf(rate, 0.0)                       # seated in his beam: he passes on
 	if absf(rate) > 0.0:
 		gap = clampf(gap + rate * dt, 0.0, MAX_GAP)
 		min_gap = minf(min_gap, gap)

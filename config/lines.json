@@ -1005,6 +1005,70 @@
    },
    "once": true,
    "callback": true
+  },
+  {
+   "id": "beam_ahead_a",
+   "who": "azrael",
+   "priority": 3,
+   "when": {
+    "event": "beam_ahead"
+   },
+   "text": "His beam. Still, or between."
+  },
+  {
+   "id": "beam_ahead_m",
+   "who": "malice",
+   "priority": 3,
+   "when": {
+    "event": "beam_ahead"
+   },
+   "text": "Run through it, coward."
+  },
+  {
+   "id": "beam_caught_m",
+   "who": "malice",
+   "priority": 2,
+   "when": {
+    "event": "beam_caught"
+   },
+   "text": "He saw you, Boss."
+  },
+  {
+   "id": "beam_caught_a",
+   "who": "azrael",
+   "priority": 2,
+   "when": {
+    "event": "beam_caught"
+   },
+   "text": "Noticed. Shake him off."
+  },
+  {
+   "id": "beam_slide_a",
+   "who": "azrael",
+   "priority": 2,
+   "when": {
+    "event": "beam_slide"
+   },
+   "text": "Sliding is moving.",
+   "once": true
+  },
+  {
+   "id": "beam_still_a",
+   "who": "azrael",
+   "priority": 2,
+   "when": {
+    "event": "beam_still"
+   },
+   "text": "Good. Be furniture."
+  },
+  {
+   "id": "beam_still_m",
+   "who": "malice",
+   "priority": 2,
+   "when": {
+    "event": "beam_still"
+   },
+   "text": "Boring. Effective. Boring."
   }
  ]
 }

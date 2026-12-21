@@ -180,6 +180,23 @@ func bell(z: float, x: float, y := 2.1) -> ParryBell:
 	return b
 
 
+## variety-1: a doorway in the side wall (side -1/+1 before mirroring) whose beam sweeps across the corridor at z
+func beam(z: float, side: float, period_k := 1.0, phase := 0.0) -> BeamPass:
+	var b := BeamPass.new()
+	b.z = z
+	b.side = signf(mx(side))
+	b.period_k = period_k
+	b.phase = phase
+	root.add_child(b)
+	threat(z, "beam", 1.5)
+	step(z, 0.0, "beam")
+	beams.append(b)
+	return b
+
+
+var beams: Array[BeamPass] = []
+
+
 func mattress(z: float, x0: float, x1: float) -> BounceMattress:
 	var m := BounceMattress.new()
 	m.size = Vector3(absf(x1 - x0), 0.5, 3.0)

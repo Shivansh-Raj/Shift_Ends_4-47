@@ -520,6 +520,10 @@ func _director_pick() -> String:
 	var best_score := -1e9
 	for id: String in pool:
 		var m: Dictionary = ChunkLib.META[id]
+		if not Mechanics.allowed(id, dist, planned_flip, want):
+			continue                                          # variety: teach, then twist (Mechanics)
+		if m.has("mechanic") and history.slice(-4).any(func(h: Dictionary) -> bool: return ChunkLib.META.get(h.id, {}).get("mechanic", "") == m.mechanic):
+			continue                                          # variety: the same mechanic at most once in five chunks
 		var score := -absf(float(m.heat) - want) * 2.2 + _rng.randf() * 2.4
 		if id == _last_id:
 			score -= 10.0                                     # never the same chunk twice in a row
@@ -543,8 +547,8 @@ func _director_pick() -> String:
 func _add_next() -> void:
 	var p := _pick()
 	_forced_variant = int(p[3]) if p.size() > 3 else 0
-	if p.size() > 2:
-		planned_flip = p[2]                       # tests / validator: build this one for an explicit state
+	if p.size() > 2 and p[2] != null:
+		planned_flip = p[2]                       # tests / validator: build this one for an explicit state (null: keep)
 	if planned_flip and not (p[0] in ChunkLib.FLIP_OK or p[0] in ChunkLib.GLYPH_IDS):
 		p[0] = ChunkLib.FLIP_OK[_seq_i % ChunkLib.FLIP_OK.size()]
 	_add_chunk(p[0], p[1])
@@ -559,6 +563,8 @@ func _add_chunk(id: String, mirror: float) -> void:
 	var t0 := Time.get_ticks_usec()
 	var meta: Dictionary = ChunkLib.META.get(id, {"heat": 0, "skill": "rest", "variants": 1})
 	var variant := _rng.randi() % int(meta.variants) if history.size() >= 5 and _forced.is_empty() else _forced_variant      # enemy variants only after the first wave (tests: explicit)
+	if Mechanics.mechanic_of(id) != "":
+		variant = Mechanics.pick_variant(id, -next_z0 + origin_shift, flip, _rng, _forced_variant if not _forced.is_empty() else -1)
 	var b := ChunkLib.build(id, holder, mirror, variant)
 	var t1 := Time.get_ticks_usec()
 	var len := b.length

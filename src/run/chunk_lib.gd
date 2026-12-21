@@ -7,7 +7,8 @@ extends RefCounted
 const LEN := 48.0
 
 const IDS := ["vault_row", "shutter_row", "wallrun_pit", "double_gap", "ambush_lane", "wet_shutters",
-	"crawler_drop", "whistle_line", "bell_lane", "mattress_gap", "pew_maze", "coat_rail", "turnstiles", "quiet_hall"]
+	"crawler_drop", "whistle_line", "bell_lane", "mattress_gap", "pew_maze", "coat_rail", "turnstiles", "quiet_hall",
+	"beam_hall", "beam_pews"]
 
 ## M4 Director metadata. heat 0 = breather (quiet window for dialogue, safe place to rebase the origin), 3 = hardest.
 ## skill = the main thing the chunk asks of you (the Director never deals the same skill three times in a row).
@@ -21,12 +22,14 @@ const META := {
 	"crawler_drop": {"heat": 3, "skill": "fight", "variants": 2}, "whistle_line": {"heat": 3, "skill": "fight", "variants": 1},
 	"turnstiles": {"heat": 3, "skill": "vault", "variants": 1}, "quiet_hall": {"heat": 0, "skill": "rest", "variants": 1},
 	"rewrite_hall": {"heat": 1, "skill": "rewrite", "variants": 1}, "records_threshold": {"heat": 0, "skill": "rest", "variants": 1},
+	# variety (doc 19): mechanic chunks. Data and teach/twist gating in config/mechanics.json (Mechanics); they host no events
+	"beam_hall": {"heat": 2, "skill": "beam", "variants": 3, "mechanic": "beam"}, "beam_pews": {"heat": 3, "skill": "beam", "variants": 1, "mechanic": "beam"},
 }
 
 
 ## M3: chunks that also work upside down (built in a holder rolled 180 deg about the run axis). Crawlers, Whistle-Blowers,
 ## wet floors, bells and mattresses still assume a floor below them, so those chunks only appear the right way up.
-const FLIP_OK := ["vault_row", "shutter_row", "wallrun_pit", "double_gap", "ambush_lane", "quiet_hall"]
+const FLIP_OK := ["vault_row", "shutter_row", "wallrun_pit", "double_gap", "ambush_lane", "quiet_hall", "beam_hall", "beam_pews"]
 const GLYPH_IDS := ["rewrite_hall"]
 ## height of the walkable surface in a flipped chunk: the glyph chunk's LOW ceiling, so a flip is a 3 m fall, not a 7 m one
 const FLIP_F := 3.2
@@ -54,6 +57,7 @@ static func build(id: String, parent: Node3D, mirror: float, variant := 0) -> Ch
 		"turnstiles": _turnstiles(c)
 		"quiet_hall": _quiet_hall(c)
 		"records_threshold": _records_threshold(c)
+		"beam_hall", "beam_pews": _beam(c)
 	c.lights()
 	return c
 
@@ -91,6 +95,30 @@ static func _rewrite_hall(c: ChunkBuilder) -> void:
 
 
 ## M4. Half-width benches alternate sides: you WEAVE (no jump needed), or jump them if you hold the lane.
+## THE BEAM PASS (doc 19 2.1), built from config/mechanics.json: beams from doorways, optional wet floor or pews.
+## Beams are threats with a "beam" route step (the bot reads the BeamPass itself to thread the dark part).
+static func _beam(c: ChunkBuilder) -> void:
+	var vs := Mechanics.variants(c.id)
+	var v: Dictionary = vs[clampi(c.variant, 0, vs.size() - 1)] if not vs.is_empty() else {}
+	c.floor_seg(0.0, -LEN)
+	c.walls()
+	for b: Dictionary in v.get("beams", []):
+		c.beam(float(b.z), float(b.side), float(b.get("period_k", 1.0)), float(b.get("phase", 0.0)))
+	if v.has("wet"):
+		var w: Array = v.wet
+		c.wet(float(w[0]), float(w[1]), -ChunkBuilder.HALF_W, ChunkBuilder.HALF_W)
+		c.threat(float(w[0]), "wet", 1.0, absf(float(w[1]) - float(w[0])))
+		c.step(float(w[0]) + 0.5, 0.0, "beam_wet", {"until": float(w[1])})
+	var left := true
+	for z: Variant in v.get("pews", []):
+		c.bench(float(z), -6.0 if left else 0.5, -0.5 if left else 6.0)
+		c.step(float(z) + 2.5, 3.2 if left else -3.2, "none")
+		left = not left
+	c.window(-40.0, -1.0)
+	if v.has("sign"):
+		c.sign(String(v.sign), Vector3(5.9, 3.0, -8.0), -90.0, 0.015, Color(1.0, 0.95, 0.8))
+
+
 static func _pew_maze(c: ChunkBuilder) -> void:
 	c.floor_seg(0.0, -LEN)
 	c.walls()

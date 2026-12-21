@@ -296,6 +296,10 @@ func run() -> void:
 				if int(ChunkLib.META[id].heat) == 0:
 					check("breather has a long quiet window: %s" % id, plan.longest_empty_m >= 30.0)
 					continue
+				if ChunkLib.META[id].has("mechanic"):
+					# variety (doc 19): a mechanic's TEACHING variant is deliberately one thing alone in a hall
+					check("mechanic plan ok (teaching variant: one thing, room to see it): %s" % id, plan.count >= 1 and plan.first_m >= 6.0 and plan.last_m >= 4.0 and plan.longest_empty_m <= 30.0, "longest empty %.0f m" % plan.longest_empty_m)
+					continue
 				check("threat plan ok: %s" % id, plan.count >= 2 and plan.first_m >= 6.0 and plan.last_m >= 4.0 and plan.longest_empty_m <= 26.0,
 					"longest empty %.0f m" % plan.longest_empty_m)
 			holder.queue_free()

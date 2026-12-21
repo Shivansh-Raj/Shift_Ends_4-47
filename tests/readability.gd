@@ -27,6 +27,9 @@ const CLASSES := [
 	["Queue Jumper (dormant)", "ambush_lane", 9.0, "jumper"],
 	["Queue Jumper (TELL: bib lit)", "ambush_lane", 9.0, "jumper_tell"],
 	["Usher window (gap 2 s)", "vault_row", 2.0, "window"],
+	["Beam pass: the lit patch (mid-sweep)", "beam_hall", 9.0, "beam_patch"],
+	["Beam pass: the doorway's light", "beam_hall", 9.0, "beam_door"],
+	["Beam pass: the service-rail marker", "beam_hall", 9.0, "beam_rail"],
 ]
 
 var main: Node
@@ -121,6 +124,13 @@ func _find(kind: String, holder: Node3D, z0: float) -> Array:
 		"window":
 			var bb := AABB(Vector3(5.9, 1.5, z0 - 32.0), Vector3(0.1, 3.4, 4.0))
 			return [bb, bb.end.z]
+		"beam_patch", "beam_door", "beam_rail":
+			for bp: BeamPass in holder.find_children("*", "BeamPass", true, false):
+				bp.process_mode = Node.PROCESS_MODE_DISABLED       # hold the sweep mid-corridor
+				bp.phase = 0.25
+				bp._place(0.0)
+				var bb := _aabb_of([{"beam_patch": bp._patch, "beam_door": bp._door_glow, "beam_rail": bp.tracker}[kind]])
+				return [bb, bb.end.z]
 	return []
 
 

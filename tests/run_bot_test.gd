@@ -140,6 +140,11 @@ func bot() -> void:
 				tap("dash")
 				_dash_cd = 120
 				break
+	# variety-1: thread a beam's dark part (the side the patch will not be on when we arrive)
+	for bp: BeamPass in get_tree().get_nodes_in_group("beam_pass"):
+		var bx := bp.bot_x(player)
+		if not is_nan(bx):
+			tx = bx
 	# steer
 	# (M3) steer about the player's own UP, so it works on the ceiling too
 	var want := Vector3(tx - px, 0.0, -9.0).normalized()

@@ -85,11 +85,15 @@ func _sign_test() -> void:
 		await get_tree().process_frame
 		l.global_position = cam.global_position - cam.global_basis.z * 8.0
 	var seen_same := l.text == Dread.SIGN_TEXTS[0]
-	# behind you: it rewrites itself
-	for i in 240:
+	# behind you: it rewrites itself (a random moment, ~0.8 per second: watch for up to 6 s)
+	var changed := false
+	for i in 720:
 		await get_tree().process_frame
 		l.global_position = cam.global_position + cam.global_basis.z * 8.0
-	check("signs rewrite themselves only while you are not looking", seen_same and l.text != Dread.SIGN_TEXTS[0], "in view kept '%s', behind became '%s'" % [seen_same, l.text])
+		if l.text != Dread.SIGN_TEXTS[0]:
+			changed = true
+			break
+	check("signs rewrite themselves only while you are not looking", seen_same and changed, "in view kept '%s', behind became '%s'" % [seen_same, l.text])
 	l.queue_free()
 
 
