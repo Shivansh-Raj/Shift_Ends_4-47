@@ -3,6 +3,7 @@ extends Control
 ## THE COUNTER (M6, minimal): Mr. Dunmore's desk between runs. View the fragments you have; look at the Permits you
 ## cannot buy yet (the shop is a shell until Phase 2). Opened with C on the Seated screen; C / Esc / Space closes it.
 
+const LIST_ROWS := 5
 const PERMITS := [
 	["MANTLE", "Grab ledges.", 120], ["SLIDE-KICK", "Kick through a low enemy.", 150], ["COYOTE VAULT", "A late jump still counts.", 90],
 	["AZRAEL'S BARRIER", "Absorbs one hit.", 200], ["MALICE'S ABSORB", "A parry refunds a dash.", 200], ["APPEAL (LONG)", "More reach, slower swings.", 180]]
@@ -21,10 +22,11 @@ func _ready() -> void:
 	bg.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	bg.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(bg)
-	_body = _mk(Vector2(80, 60), 22, Color(0.95, 0.88, 0.7))
-	_list = _mk(Vector2(80, 300), 18, Color(0.85, 0.85, 0.8))
+	_body = _mk(Vector2(80, 36), 22, Color(0.95, 0.88, 0.7))
+	_list = _mk(Vector2(80, 214), 18, Color(0.85, 0.85, 0.8))
 	strip = FragmentStrip.new()
-	strip.position = Vector2(1060, 60)
+	strip.position = Vector2(930, 190)
+	strip.vertical = true
 	add_child(strip)
 	visible = false
 
@@ -35,7 +37,7 @@ func _mk(pos: Vector2, size: int, col: Color) -> Label:
 	l.add_theme_font_size_override("font_size", size)
 	l.add_theme_color_override("font_color", col)
 	l.autowrap_mode = TextServer.AUTOWRAP_WORD
-	l.size = Vector2(1100, 600)
+	l.size = Vector2(820, 600)                    # (the fragment's panels sit to the right of the text)
 	add_child(l)
 	return l
 
@@ -50,9 +52,11 @@ func refresh() -> void:
 	Progress.ensure()
 	var have: Array = Progress.data.fragments
 	_body.text = "THE COUNTER.\nMR. DUNMORE (stamp-rack, short sleeves, one straight eyebrow): \"Form 7-B. Please do not read it. Thank you.\"\n\nSTUBS: %d      BEST: %d m      RUNS: %d" % [int(Progress.data.stubs), int(Progress.data.best.distance), Progress.count("runs")]
-	var t := "MEMORY FRAGMENTS (Up/Down to read)\n"
 	var frs := Meta.load_fragments()
-	for i in frs.size():
+	var n_got := frs.filter(func(f: Dictionary) -> bool: return have.has(f.id)).size()
+	var t := "MEMORY FRAGMENTS  %d of %d   (Up/Down to read)\n" % [n_got, frs.size()]
+	var first := clampi(_pick - 2, 0, maxi(0, frs.size() - LIST_ROWS))      # a window: the whole list does not fit on screen
+	for i in range(first, mini(first + LIST_ROWS, frs.size())):
 		var fr: Dictionary = frs[i]
 		var got := have.has(fr.id)
 		t += "%s %d. %s\n" % [">" if i == _pick else " ", i + 1, fr.title if got else "? ? ?"]
@@ -62,9 +66,7 @@ func refresh() -> void:
 			strip.show_fragment(frs[_pick])
 	elif strip:
 		strip.clear()
-	t += "\nPERMITS  (not yet issued: Phase 2)\n"
-	for p in PERMITS:
-		t += "   %-18s %-30s %4d stubs   %s\n" % [p[0], p[1], p[2], "AFFORDABLE" if int(Progress.data.stubs) >= p[2] else ""]
+	t += "\nPERMITS  (not yet issued: Phase 2)   " + ",  ".join(PERMITS.map(func(p: Array) -> String: return String(p[0]))) + "\n"
 	t += "\nFORM 0  \"The night in question. Please do not read it.\"   [P] read it anyway"
 	t += "\n[C] / [ESC] back to your seat"
 	_list.text = t

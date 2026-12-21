@@ -62,11 +62,9 @@ func _ready() -> void:
 	_score.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_frag = _mk(_seated, 18, Color(0.85, 0.92, 1.0))
 	_frag.set_anchors_and_offsets_preset(Control.PRESET_CENTER_TOP)
-	_frag.offset_left = -420; _frag.offset_right = 420; _frag.offset_top = 222; _frag.offset_bottom = 330
+	_frag.offset_left = -420; _frag.offset_right = 420; _frag.offset_top = 184; _frag.offset_bottom = 300
 	_frag.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	strip = FragmentStrip.new()
-	strip.set_anchors_and_offsets_preset(Control.PRESET_CENTER_TOP)
-	strip.offset_top = 14
 	_seated.add_child(strip)
 	counter = CounterView.new()
 	root.add_child(counter)
@@ -111,14 +109,13 @@ func _on_ended(rec: Dictionary) -> void:
 	var r: Dictionary = m.get("run", {})
 	_score.text = "+%d STUBS   (total %d)     BEST CHAIN x%d     KILLS %d     NEAR-MISSES %d%s" % [m.get("stubs", 0), m.get("total_stubs", 0), r.get("best_chain", 0), r.get("kills", 0), r.get("near_misses", 0), "\nPERSONAL BEST" if m.get("pb", false) else ""]
 	var fr: Dictionary = m.get("fragment", {})
-	_frag.text = "" if fr.is_empty() else "MEMORY FRAGMENT: %s\n%s\n(%s)" % [fr.title, "\n".join(fr.text), String(fr.voiced_by).to_upper()]
+	_frag.text = "" if fr.is_empty() else "MEMORY FRAGMENT: %s  (%s)\n%s" % [fr.title, String(fr.voiced_by).to_upper(), "\n".join(fr.text)]
+	_layout_seated(not fr.is_empty())
 	if fr.is_empty():
 		strip.clear()
 	else:
 		strip.show_fragment(fr)
-		strip.offset_left = -strip.size.x * 0.5
-		strip.offset_right = strip.size.x * 0.5
-		strip.offset_bottom = strip.offset_top + strip.size.y
+		strip.position = Vector2((_seated.size.x - strip.size.x) * 0.5, 10.0)      # centred at the top
 		strip.modulate.a = 0.0
 	_score.modulate.a = 0.0
 	_frag.modulate.a = 0.0
@@ -161,6 +158,18 @@ func _write_report() -> void:
 	var card := IncidentReport.compose(run, m.get("quip", []))
 	var path: String = await IncidentReport.render(self, card)
 	_prompt.text = "INCIDENT REPORT SAVED:  %s" % path
+
+
+## With a memory fragment (panels on top, its words under them) the rest of the Seated screen moves down; without one it
+## sits centred. Offsets are from the centre of the 720-high canvas.
+func _layout_seated(with_fragment: bool) -> void:
+	var y: Array = [-50.0, 38.0, 172.0, 78.0] if with_fragment else [-170.0, -20.0, 120.0, 30.0]
+	for i in 3:
+		var l: Label = [_head, _stats, _prompt][i]
+		l.offset_top = y[i]
+		l.offset_bottom = y[i] + (84.0 if i == 0 else 40.0)
+	_score.offset_top = y[3]
+	_score.offset_bottom = y[3] + 70.0
 
 
 func _on_reach_broken() -> void:
@@ -216,6 +225,7 @@ func _process(dt: float) -> void:
 		_prompt.modulate.a = clampf((_seated_t - 1.3) * 2.0, 0.0, 1.0) * (0.75 + 0.25 * sin(_seated_t * 5.0))
 		_score.modulate.a = clampf((_seated_t - 1.0) * 2.0, 0.0, 1.0)
 		_frag.modulate.a = clampf((_seated_t - 1.6) * 1.5, 0.0, 1.0)
+		strip.modulate.a = _frag.modulate.a            # the panels fade in with their words
 	elif Input.is_action_just_pressed("restart_run") and Game.dev and false:
 		pass
 	_comfort_t -= dt

@@ -8,6 +8,10 @@ extends "res://tests/run_bot_test.gd"
 
 
 func run() -> void:
+	if OS.get_environment("EV_ONLY") in ["", "misc"]:
+		player = level.player
+		await step(5)
+		_killed_enemies_test()
 	player = level.player
 	player.fell.connect(func() -> void: fall_count += 1)
 	await step(20)
@@ -57,6 +61,21 @@ func _hosts(eid: String, flip: bool) -> Array:
 			en.free()
 		root.free()
 	return out
+
+
+## found by the clean first-launch check: an event asked for clear space after you had killed the chunk's enemies
+func _killed_enemies_test() -> void:
+	var holder := Node3D.new()
+	level.add_child(holder)
+	var b := ChunkLib.build("ambush_lane", holder, 1.0, 1)
+	for e in b.enemies:
+		holder.add_child(e)
+	var n := b.enemies.size()
+	for e in b.enemies:
+		e.free()
+	var ok := RunEvent.clear(b, AABB(Vector3(-1, 0.05, -10), Vector3(1, 1, 1)))
+	check("event placement still works after the chunk's enemies are dead (no script error)", n > 0 and ok == true, "%d enemies freed, clear -> %s" % [n, ok])
+	holder.free()
 
 
 func _bot_all_events() -> void:

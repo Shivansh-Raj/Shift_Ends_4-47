@@ -5,8 +5,10 @@ extends Control
 ## A fragment's "panels" in config/fragments.json use the prologue's panel format (shot, set, anim, captions, at).
 ## Without a renderer (headless tests) the panels are paper placeholders with their note.
 
-const PANEL := Vector2(400, 225)
-const GAP := 18.0
+const GAP := 12.0
+
+var panel_size := Vector2(300, 169)   ## per panel (the HUD canvas is 1280 x 720)
+var vertical := false                 ## the Counter stacks a two-panel fragment
 
 var views: Array[PanelView] = []
 var shown_id := ""
@@ -47,14 +49,20 @@ func show_fragment(fr: Dictionary) -> void:
 		_set = OfficeSet.new()
 		_vp.add_child(_set)
 		_set.build()
-	size = Vector2(ps.size() * PANEL.x + (ps.size() - 1) * GAP, PANEL.y)
+	var step := Vector2(0, panel_size.y + GAP) if vertical else Vector2(panel_size.x + GAP, 0)
+	size = panel_size + step * (ps.size() - 1)
 	for i in ps.size():
 		var p: Dictionary = PanelSequence.resolve(ps[i], Game.disturbing, Game.comfort_roll)
 		p["dur"] = float(p.get("dur", 6.0))
+		for cap: Dictionary in p.get("captions", []):          # lettering sized to these small panels, inside their frame
+			cap["size"] = int(panel_size.x / 20.0)
+			cap["wrap"] = 0.8
+			var at: Array = cap.pos
+			cap["pos"] = [clampf(float(at[0]), 0.45, 0.55), clampf(float(at[1]), 0.14, 0.86)]
 		var v := PanelView.new()
 		v.panel = p
-		v.rect = Rect2(Vector2(i * (PANEL.x + GAP), 0), PANEL)
-		v.render_scale = 1.6
+		v.rect = Rect2(step * i, panel_size)
+		v.render_scale = 2.0
 		v.world = _vp.world_3d if with_set else null
 		v.render_3d = with_set
 		add_child(v)

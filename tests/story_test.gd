@@ -297,7 +297,7 @@ func _fragment_tests() -> void:
 	st.queue_free()
 	var ui_src := FileAccess.get_file_as_string("res://src/run/run_ui.gd")
 	var ctr_src := FileAccess.get_file_as_string("res://src/meta/counter_view.gd")
-	check("the Seated screen and the Counter show the panels (source check)", ui_src.contains("strip.show_fragment(fr)") and ctr_src.contains("strip.show_fragment("))
+	check("the Seated screen and the Counter show the panels (source check)", ui_src.contains("strip.show_fragment(fr)") and ui_src.contains("strip.modulate.a = _frag.modulate.a") and ctr_src.contains("strip.show_fragment("))
 
 
 func _echo_tests() -> void:

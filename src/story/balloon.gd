@@ -25,6 +25,7 @@ var size_px := 30
 var shown_at := 0.0               ## panel time it appears
 var who := ""
 var _age := -1.0                  ## < 0: not shown yet
+var wrap := 0.0                   ## text width as a fraction of the panel (0 = the style's default)
 var _font: Font
 var _lines: PackedStringArray = []
 var _box := Vector2.ZERO
@@ -44,6 +45,7 @@ static func make(spec: Dictionary, panel_px: Vector2) -> Balloon:
 	if spec.has("tail"):
 		b.tail = Vector2(spec.tail[0], spec.tail[1])
 	b.size_px = int(spec.get("size", {"sfx": 72, "small": 22, "caption": 24}.get(b.style, 27)))
+	b.wrap = float(spec.get("wrap", 0.0))
 	b._panel = panel_px
 	b.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	b.size = panel_px
@@ -68,7 +70,7 @@ static func font_for(st: String) -> Font:
 func _layout() -> void:
 	_font = font_for(style)
 	var t := text if style in ["small", "caption"] else text.to_upper()
-	var maxw := _panel.x * (0.42 if style != "sfx" else 0.9)
+	var maxw := _panel.x * (wrap if wrap > 0.0 else (0.42 if style != "sfx" else 0.9))
 	_lines = _wrap(t, maxw)
 	var w := 0.0
 	for l in _lines:

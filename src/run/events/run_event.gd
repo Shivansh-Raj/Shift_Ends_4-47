@@ -194,8 +194,8 @@ static func clear(b: ChunkBuilder, box: AABB) -> bool:
 	for s in b.solids:
 		if s.intersects(box):
 			return false
-	for e in b.enemies:
-		if e is Node3D and e.has_meta("local_pos"):
+	for e: Variant in b.enemies:                        # (the chunk keeps listing enemies you have killed: freed ones are skipped)
+		if is_instance_valid(e) and e is Node3D and e.has_meta("local_pos"):
 			var lp: Vector3 = e.get_meta("local_pos")
 			if box.grow(0.4).has_point(lp + Vector3(0, 0.9, 0)):
 				return false
