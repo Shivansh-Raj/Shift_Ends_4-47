@@ -48,6 +48,8 @@ func _ready() -> void:
 	_home_y = global_position.y
 	_col.disabled = true
 	_hp_label.visible = false
+	if Game.new_art:
+		_art_body()
 	# the landing shadow (one quad per crawler; same shader everywhere, so no per-spawn compile)
 	_shadow = MeshInstance3D.new()
 	var q := QuadMesh.new()
@@ -186,6 +188,9 @@ func _land_check() -> void:
 func take_hit(info: DamageInfo) -> bool:
 	if c == C.CEIL:
 		return false          # still inside the tile
+	if body and not dead:
+		body.hit(info.direction, 1.4 if info.heavy else 1.0)
+		Gore.hit(aim_point(), info.direction, info.heavy, body, info)
 	return super.take_hit(info)
 
 
@@ -195,4 +200,38 @@ func _on_frozen() -> void:
 
 func _die() -> void:
 	_shadow.visible = false
+	if body:
+		var carry := _player.velocity if _player else Vector3.ZERO
+		var d := last_info.direction if last_info else Vector3(0, 0, -1)
+		body.scale = Vector3.ONE
+		Gore.die(body, cause(), d, carry, get_parent())
+		body = null
 	super._die()
+
+
+# ------------------------------------------------------------------ gore-chaos: the modelled body
+var body: JumperBody
+
+
+func _art_body() -> void:
+	for ch in get_children():
+		if ch is MeshInstance3D and ch != _shadow:
+			(ch as MeshInstance3D).visible = false
+	body = JumperBody.new()
+	body.kind = "crawler"
+	body.host = self
+	add_child(body)
+
+
+func _own_death() -> bool:
+	return body != null and Gore.active()
+
+
+func _process(_dt: float) -> void:
+	if body == null:
+		return
+	body.scale = Vector3.ONE / scale.max(Vector3.ONE * 0.05)      # the gameplay squash stays on the placeholder only
+	var v := velocity - grav_dir() * velocity.dot(grav_dir())
+	if v.length() > 0.5:
+		var want := Basis.looking_at(-v.normalized(), -grav_dir())
+		body.global_basis = body.global_basis.slerp(want, 0.25).orthonormalized().scaled(body.scale)

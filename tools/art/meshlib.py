@@ -116,6 +116,12 @@ class Part:
         for lp in me.loops: uvl.data[lp.index].uv = self.uv[lp.vertex_index]
         me.polygons.foreach_set("use_smooth", [True] * len(me.polygons)); me.materials.append(mat)
         me.normals_split_custom_set_from_vertices(self.normals()); me.update()
+        # REST POSITION in a colour attribute (Godot space: x, height, -y; mapped to 0..1). The character shader pins
+        # wounds and cut planes to it, so they stick to the body however it animates (skinning runs before the shader).
+        ca = me.color_attributes.new("rest", "FLOAT_COLOR", "POINT")
+        for i, p in enumerate(self.v):
+            ca.data[i].color = ((p[0] + 1) / 2, (p[2] + .2) / 2.4, (-p[1] + 1) / 2, 1.0)
+        me.color_attributes.active_color = ca
         ob = bpy.data.objects.new(self.name, me); bpy.context.scene.collection.objects.link(ob)
         if arm:
             groups = {}
@@ -177,5 +183,6 @@ class Clips:
 def export(path):
     os.makedirs(os.path.dirname(path), exist_ok=True)
     bpy.ops.export_scene.gltf(filepath=path, export_format="GLB", export_animation_mode="NLA_TRACKS", export_materials="PLACEHOLDER", export_tangents=True,
-                              export_force_sampling=True, export_optimize_animation_size=False, export_yup=True, export_apply=False, export_skins=True, export_def_bones=False)
+                              export_force_sampling=True, export_optimize_animation_size=False, export_yup=True, export_apply=False, export_skins=True, export_def_bones=False,
+                              export_vertex_color="ACTIVE")
     print("exported", path, os.path.getsize(path) // 1024, "KB")

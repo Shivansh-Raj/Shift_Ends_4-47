@@ -41,6 +41,8 @@ func _process(dt: float) -> void:
 func prewarm_audio() -> void:
 	for id in ["jump", "double_jump", "walljump", "land", "dash", "dash_ready", "swing", "hit", "hit_heavy", "hit_weak", "shot", "parry", "parry_ready", "telegraph", "hurt", "reflect", "launch", "enemy_die", "enemy_shot", "freeze", "ignite", "detonate", "shatter", "vote_open", "vote_pick", "usher_step", "usher_keys", "shutter_warn", "shutter_slam", "seated", "crawler_rattle", "crawler_land", "whistle_inhale", "whistle_blow", "bell", "mattress", "usher_hum", "usher_cough", "reach_in", "reach_break", "rule_low_gravity", "rule_glass", "rule_overclock", "rule_gunslinger", "rule_wildfire", "rule_inversion", "rule_gag_order", "rule_final_audit"]:
 		play(id, -80.0)
+	for id in GoreSfx.ids():
+		play(id, -80.0)
 
 
 ## JUICE BUDGET: while a telegraph (enemy wind-up, shutter warning...) is within 25 m of the player, flashes,

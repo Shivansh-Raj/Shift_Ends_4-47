@@ -160,6 +160,13 @@ for st in F.STYLES: objs.append(head_part(st).to_object(MH[st], arm))
 tk = Part("ticket"); M = hands["R"]; c = M @ Vector((.150, .020, -.020))
 tk.box((0, 0, 0), (.004, .085, .085), REG["ticket"], "fingb.R", Matrix.Translation(c) @ Matrix.Rotation(math.radians(12), 4, "X")); tk.to_object(MB, arm)
 
+# ---- the Whistle-Blower's whistle (hidden on the others): a referee's black whistle, too big, on a string round the neck
+wh = Part("whistle"); W0 = HC + Vector((0, -.118, -.058))
+wh.tube([dict(c=W0 + Vector((0, -y, 0)), u=X, v=Z, ru=r, rv=r * .8, w="jaw") for y, r in ((-.010, .016), (.020, .017), (.060, .016), (.072, .012))], REG["shoe"], segs=10, caps=(REG["shoe"], REG["shoe"]))
+wh.ball(W0 + Vector((0, -.040, -.022)), (.024, .030, .020), REG["shoe"], "jaw", 10, 7)
+wh.tube([dict(c=p, u=X, v=Vector((0, -.7, .7)), ru=.0025, rv=.0025, w=w) for p, w in (((0, -.12, 1.70), "jaw"), ((.05, -.09, 1.62), "chest"), ((.07, -.02, 1.58), "chest"), ((0, .05, 1.57), "chest"))], REG["shirt"], segs=4)
+wh.to_object(MB, arm)
+
 # ------------------------------------------------------------------ clips (30 fps). Character space: see Clips.
 C = ml.Clips(arm)
 def LR(b, v, r=None):
@@ -248,6 +255,30 @@ C.add("death", {
     12: P(LR("thigh", (-62, -4, 6)), CURL(10), hips=((26, 6, 0), (0, 0, -.56)), spine=(26, 4, 0), chest=(20, 0, 0)),
     20: P(LR("uarm", (-70, -10, 0)), hips=((78, 14, 10), (.06, -.12, -.82)), spine=(14, 6, 0), chest=(8, 0, 0), thigh__L=(-40, -8, 6), thigh__R=(-70, 8, -6), shin__L=(80, 0, 0), shin__R=(96, 0, 0), neck=(4, 0, 0), head=(0, 10, 30), bib=(-20, 0, 0)),
     26: P(hips=((84, 14, 10), (.06, -.14, -.86)))}, interp={0: "LINEAR"})
+
+# ================================================================== gore-chaos: the Crawler and the Whistle-Blower share this body
+# CRAWLER: on all fours, elbows bent the WRONG way, the face turned upside down (and at runtime the forearms are stretched).
+QUAD = P(hips=((78, 0, 0), (0, .10, -.52)), spine=(6, 0, 0), chest=(4, 0, 0), neck=(-48, 0, 0), head=(-30, 180, 0), jaw=(30, 0, 0), bib=(-70, 0, 0))
+ck = {}
+for fr in range(0, 13):
+    ph = fr / 12 * 2 * math.pi; a = math.sin(ph); up = max(0.0, math.cos(ph)); up2 = max(0.0, -math.cos(ph))
+    ck[fr] = P(QUAD, hips=((78 + 4 * a, 6 * a, 0), (0, .10, -.52 + .03 * abs(a))), chest=(4, -8 * a, 6 * a),
+               thigh__L=(-74 + 22 * a, -6, 8), shin__L=(96 + 20 * up, 0, 0), foot__L=(-10, 0, 0), thigh__R=(-74 - 22 * a, 6, -8), shin__R=(96 + 20 * up2, 0, 0), foot__R=(-10, 0, 0),
+               uarm__L=(-84 - 24 * a, -18, 0), farm__L=(38 + 18 * up2, 0, 0), hand__L=(-40, 0, 0), uarm__R=(-84 + 24 * a, 18, 0), farm__R=(38 + 18 * up, 0, 0), hand__R=(-40, 0, 0),
+               finga__L=(0, -30, 0), fingb__L=(0, 40, 0), finga__R=(0, -30, 0), fingb__R=(0, 40, 0), head=(-30, 180, 10 * a))
+C.add("crawl-loop", ck)
+C.add("fall-loop", {0: P(STAND, LR("uarm", (-30, -100, 0)), LR("farm", (40, 0, 0)), SPLAY, LR("thigh", (-30, -30, 0)), LR("shin", (60, 0, 0)), hips=((-10, 0, 0), (0, 0, 0)), head=(-20, 180, 0), jaw=(50, 0, 0), bib=(-90, 0, 0)),
+                    6: P(LR("uarm", (-40, -110, 0)), LR("thigh", (-40, -36, 0)), head=(-26, 180, 20), jaw=(56, 0, 0)), 12: P(LR("uarm", (-30, -100, 0)), LR("thigh", (-30, -30, 0)), head=(-20, 180, 0), jaw=(50, 0, 0))})
+C.add("land", {0: P(QUAD, LR("thigh", (-100, -20, 10)), LR("shin", (140, 0, 0)), LR("uarm", (-60, -50, 0)), LR("farm", (60, 0, 0)), hips=((80, 0, 0), (0, .10, -.70))),
+               5: P(QUAD, LR("thigh", (-74, -6, 8)), LR("shin", (96, 0, 0)), LR("uarm", (-84, -18, 0)), LR("farm", (38, 0, 0)))}, interp={0: "LINEAR"})
+# WHISTLE-BLOWER: an adult clerk who sits far too upright, hands flat on his knees. INHALE swells him back, BLOW snaps forward.
+SIT = P(LR("thigh", (-88, -4, 4)), LR("shin", (88, 0, 0)), LR("foot", (0, 0, 0)), LR("uarm", (-22, -6, 0)), LR("farm", (-58, 0, 0)), LR("hand", (10, 0, 0)), CURL(4),
+        hips=((0, 0, 0), (0, .06, -.46)), spine=(-3, 0, 0), chest=(-2, 0, 0), neck=(4, 0, 0), head=(4, 0, 0), jaw=(0, 0, 0), bib=(4, 0, 0))
+C.add("sit-loop", {0: SIT, 30: P(chest=(-4, 0, 0), head=(3, 4, 0)), 60: P(chest=(-2, 0, 0), head=(4, 0, 0))})
+C.add("inhale", {0: SIT, 18: P(SIT, LR("clav", (0, 0, -16)), LR("uarm", (-34, -28, 0)), LR("farm", (-70, 0, 0)), spine=(-10, 0, 0), chest=(-18, 0, 0), neck=(-10, 0, 0), head=(-22, 0, 0), jaw=(-4, 0, 0), bib=(-16, 0, 0))})
+C.add("blow", {0: P(SIT, chest=(-18, 0, 0), head=(-22, 0, 0)), 2: P(SIT, LR("uarm", (-50, -8, 0)), LR("farm", (-30, 0, 0)), SPLAY, spine=(16, 0, 0), chest=(22, 0, 0), neck=(6, 0, 0), head=(12, 0, 0), jaw=(-6, 0, 0), bib=(-40, 0, 0)),
+               14: P(SIT, spine=(10, 0, 0), chest=(14, 0, 0), head=(8, 0, 0))}, interp={0: "LINEAR"})
+C.add("slump", {0: SIT, 8: P(SIT, LR("uarm", (8, -4, 0)), LR("farm", (-10, 0, 0)), CURL(20), spine=(20, 0, 0), chest=(24, 0, 0), neck=(30, 0, 0), head=(34, 10, 12), jaw=(18, 0, 0), bib=(10, 0, 0))})
 
 bpy.ops.wm.save_as_mainfile(filepath=os.path.join(ml.ROOT, "assets", "models", "src", "queue_jumper.blend")) if os.path.isdir(os.path.join(ml.ROOT, "assets", "models", "src")) else None
 ml.export(os.path.join(ml.ROOT, "assets", "models", "queue_jumper.glb"))

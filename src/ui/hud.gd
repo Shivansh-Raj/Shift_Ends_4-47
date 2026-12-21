@@ -26,6 +26,9 @@ var _sens_slider: HSlider
 var _sens_label: Label
 
 
+var hurt: HurtFx
+
+
 func _ready() -> void:
 	layer = 10
 	process_mode = Node.PROCESS_MODE_ALWAYS
@@ -33,6 +36,10 @@ func _ready() -> void:
 	root.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	root.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(root)
+	if Game.run_mode and Game.new_art:
+		hurt = HurtFx.new()
+		hurt.name = "HurtFx"
+		root.add_child(hurt)
 
 	# crosshair
 	var ch := ColorRect.new()

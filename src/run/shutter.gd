@@ -21,6 +21,10 @@ const CEIL := 7.0
 
 var high := true
 var phase_offset := 0.0       ## seconds, so neighbouring shutters don't sync
+## gore-chaos shutter cascade: slam ONCE after `event_delay` s, stay shut while `event_hold`, then open and stay open
+var event_mode := false
+var event_delay := 0.0
+var event_hold := true
 var state := S.OPEN
 var _t := 0.0
 var _body: StaticBody3D
@@ -137,7 +141,7 @@ func _physics_process(dt: float) -> void:
 	var k := 0.0
 	match state:
 		S.OPEN:
-			if _t >= OPEN_T:
+			if _t >= (event_delay if event_mode else OPEN_T):
 				_go(S.WARN)
 		S.WARN:
 			k = 0.0
@@ -151,14 +155,17 @@ func _physics_process(dt: float) -> void:
 			if _t >= MOVE_T:
 				_go(S.CLOSED)
 				Juice.play("shutter_slam", -9.0 + _prox_db())
+				_crush_enemies()
 		S.CLOSED:
 			k = 1.0
-			if _t >= CLOSED_T:
+			if _t >= CLOSED_T and not (event_mode and event_hold):
 				_go(S.RETURN)
 		S.RETURN:
 			k = 1.0 - clampf(_t / RETURN_T, 0.0, 1.0)
 			if _t >= RETURN_T:
 				_go(S.OPEN)
+				if event_mode:
+					event_delay = INF
 	if state == S.WARN:
 		k = 0.0
 	# ghost: fades in over the last OPEN stretch, blinks hard during WARN, gone once it moves
@@ -210,3 +217,16 @@ func _check_player(k: float) -> void:
 		near_miss.emit()
 	if state == S.OPEN:
 		_was_inside = false
+
+
+## gore-chaos: anything standing in the slot when it slams is crushed (a world death; the player rule above is unchanged)
+func _crush_enemies() -> void:
+	for e in get_tree().get_nodes_in_group("enemy"):
+		if not (e is TrainingDummy) or e.dead:
+			continue
+		var lp := to_local((e as Node3D).global_position)
+		if absf(lp.z) < 0.8 and absf(lp.x) < WIDTH * 0.5:
+			var feet := lp.y
+			var hit := (feet + 1.8 > 1.2) if high else (feet < 1.0)
+			if hit:
+				e.env_kill("crush", global_basis.y * (-1.0 if high else 1.0))

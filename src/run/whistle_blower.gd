@@ -24,6 +24,14 @@ func _ready() -> void:
 	body_color = Color(0.35, 0.45, 0.62)
 	super._ready()
 	_hp_label.visible = false
+	if Game.new_art:
+		for ch in get_children():
+			if ch is MeshInstance3D:
+				(ch as MeshInstance3D).visible = false
+		body = JumperBody.new()
+		body.kind = "whistle"
+		body.host = self
+		add_child(body)
 	# the chair (visual only)
 	var seat := MeshInstance3D.new()
 	var bm := BoxMesh.new()
@@ -81,7 +89,33 @@ func _blow() -> void:
 	blew.emit()
 
 
+# ------------------------------------------------------------------ gore-chaos: the modelled body
+var body: JumperBody
+
+
+func _own_death() -> bool:
+	return body != null and Gore.active()
+
+
+func _process(_dt: float) -> void:
+	if body:
+		body.scale = Vector3.ONE / scale.max(Vector3.ONE * 0.05)     # the inhale swell is drawn by the clip, not a balloon
+
+
+func _die() -> void:
+	if body:
+		var p := get_tree().get_first_node_in_group("player") as PlayerController
+		var d := last_info.direction if last_info else Vector3(0, 0, -1)
+		body.scale = Vector3.ONE
+		Gore.die(body, cause(), d, p.velocity if p else Vector3.ZERO, get_parent())
+		body = null
+	super._die()
+
+
 func take_hit(info: DamageInfo) -> bool:
+	if body and not dead:
+		body.hit(info.direction, 1.0)
+		Gore.hit(aim_point(), info.direction, info.heavy, body, info)
 	var before := w
 	var killed := super.take_hit(info)
 	if before == W.INHALE and not killed:

@@ -66,7 +66,7 @@ func take_hit(info: DamageInfo) -> bool:
 	_last_kind = info.kind if info.kind in ["blast", "heavy"] else ("shot" if info.weak else "melee")
 	if body:
 		body.hit(info.direction, 1.6 if info.heavy else 1.0)
-		Gore.hit(aim_point(), info.direction, info.heavy)
+		Gore.hit(aim_point(), info.direction, info.heavy, body, info)
 	return super.take_hit(info)
 
 
@@ -81,6 +81,6 @@ func _die() -> void:
 	if body:
 		var carry := _player.velocity if _player else Vector3.ZERO
 		body.visible = true
-		Gore.kill(body, _last_dir, _last_kind, frozen_t > 0.0 or _shatter_next, carry, get_parent())
+		Gore.die(body, cause(), _last_dir, carry, get_parent())
 		body = null
 	super._die()

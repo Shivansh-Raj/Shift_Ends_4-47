@@ -69,6 +69,11 @@ var _sun: DirectionalLight3D
 var _chair: Node3D
 var _house := 1.0             ## 1 = house lights up, 0 = dark (SEATED scene fades them down)
 var _house_target := 1.0
+## gore-chaos events: the dead lamp band (world z, from >= to) and the room dimmer (power failure)
+var dark_from_z := -INF
+var dark_to_z := INF
+var event_dim := 1.0
+var events: EventDirector
 var seated_at_ms := 0
 const SUN_E := 0.85
 const AMB_E := 0.75
@@ -123,6 +128,10 @@ func _ready() -> void:
 	dial.name = "Dial"
 	dial.level = self
 	add_child(dial)
+	events = EventDirector.new()
+	events.name = "Events"
+	events.level = self
+	add_child(events)
 	voice = LineDirector.new()
 	voice.name = "Voice"
 	voice.level = self
@@ -192,6 +201,7 @@ func _prewarm() -> void:
 	await get_tree().process_frame
 	Fx.prewarm(player.camera)
 	Gore.prewarm(player.camera.global_position - player.camera.global_basis.z * 3.0)
+	events.prewarm(player.camera.global_position - player.camera.global_basis.z * 3.0)
 	Juice.prewarm_audio()
 	player.combat.viewmodel.play_shot()
 	if look:
@@ -282,6 +292,8 @@ func juice_event(kind: String) -> void:
 # ------------------------------------------------------------------ run lifecycle
 
 func start_run(seed := -1) -> void:
+	if look:
+		look.on_restart()
 	_stuck_t = 0.0
 	rescues = 0
 	last_rescue = {}
@@ -344,6 +356,7 @@ func start_run(seed := -1) -> void:
 	if tut:
 		tutorial.begin()
 	music.start()
+	events.begin_run()
 	run_started.emit()
 
 
@@ -356,8 +369,8 @@ func _apply_house() -> void:
 	if look:
 		look.house = _house
 		return
-	_sun.light_energy = SUN_E * _house
-	(_world_env.environment as Environment).ambient_light_energy = AMB_E * _house
+	_sun.light_energy = SUN_E * _house * event_dim
+	(_world_env.environment as Environment).ambient_light_energy = AMB_E * _house * lerpf(0.35, 1.0, event_dim)
 
 
 ## where the player can stand again: under them, or past the pit if they are over one
@@ -388,6 +401,8 @@ func _on_seated() -> void:
 	var hazard := _hazard_of(pursuer.last_reason)
 	var rec := end_run("seated")
 	var run := score.summary(dist, telemetry.t)
+	run["events"] = events.survived
+	run["events_big"] = events.survived_big
 	run["run_no"] = Progress.count("runs")
 	last_meta = Meta.close_run(run)
 	voice.on_seated(dist, hazard, last_meta.pb)
@@ -647,6 +662,9 @@ func _shift(dz: float) -> void:
 		ch.z0 += dz
 	next_z0 += dz
 	telemetry.shift(dz)
+	if is_finite(dark_from_z):
+		dark_from_z += dz
+		dark_to_z += dz
 
 
 func current_chunk() -> Dictionary:

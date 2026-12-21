@@ -120,6 +120,7 @@ func local_hitstop(d: float) -> void:
 func take_hit(info: DamageInfo) -> bool:
 	if dead:
 		return false
+	last_info = info
 	info.amount *= _hit_mult(info) * Rules.mod("dmg_to_enemy")
 	if frozen_t > 0.0:
 		info.amount *= 1.25
@@ -148,7 +149,32 @@ func _own_death() -> bool:
 	return false
 
 
+## gore-chaos: the killing hit, and the death it was drawn with (Deaths.classify; looks only, never gameplay)
+var last_info: DamageInfo
+var death_cause := ""
+
+
+func cause() -> String:
+	if death_cause == "":
+		death_cause = Deaths.classify(self, last_info)
+	return death_cause
+
+
+## a death by the WORLD: "crush" (shutter), "fall" (pit), "gravity" (a flip dropped it), "slam"
+func env_kill(why: String, dir := Vector3.ZERO) -> void:
+	if dead:
+		return
+	var info := DamageInfo.new()
+	info.kind = why
+	info.direction = dir
+	info.amount = hp + 1.0
+	last_info = info
+	hp = 0.0
+	_die()
+
+
 func _die() -> void:
+	cause()
 	dead = true
 	died.emit()
 	Juice.play("enemy_die", -6.0)
@@ -299,6 +325,16 @@ func _physics_process(dt: float) -> void:
 	if immobile:
 		return
 	_move_tick(dt)
+	_fall_check()
+
+
+## knocked into a pit: once it is falling fast with nothing under it, it is gone (a world death)
+func _fall_check() -> void:
+	if velocity.dot(grav_dir()) < 14.0:
+		return
+	var q := PhysicsRayQueryParameters3D.create(global_position, global_position + grav_dir() * 12.0, PlayerController.LAYER_WORLD)
+	if get_world_3d().direct_space_state.intersect_ray(q).is_empty():
+		env_kill("fall", grav_dir())
 
 
 func _frozen_tick(dt: float) -> void:

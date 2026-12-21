@@ -14,7 +14,9 @@ var new_art := true            ## art spike: modelled enemies/hands instead of t
 var jumper_face := 0           ## index into ArtLib.FACES (0 mask, 1 doll, 2 clerk)
 var grade := 1                 ## 0 pixel/dither at 540p, 1 ink/paper at 1080p, 2 plain 1080p
 var damage_numbers := false    ## arcade numbers over enemies: off with the new art (they kill the dread)
-var brutality := 1             ## 0 off, 1 stylised (paper/ink/stuffing), 2 extreme (adds red ichor): looks only, never balance
+var brutality := 1             ## 0 off, 1 stylised (paper/ink/stuffing), 2 extreme (wet ichor): looks only, never balance
+var disturbing := true         ## gore-chaos: body-horror props and scenes (wrong people, organic walls...). Looks only
+var content_notice_seen := false   ## the first-launch content notice was shown and answered
 var force_boot := false  ## perf tools: show the staged loader even in test mode
 var is_test := false  ## set by headless tests to skip UI/mouse-capture logic
 
@@ -53,7 +55,9 @@ func _ready() -> void:
 		render_height = int(cf.get_value("video", "render_height", 270))
 		jumper_face = int(cf.get_value("art", "face", 0))
 		grade = int(cf.get_value("art", "grade", 1))
-		brutality = int(cf.get_value("art", "brutality", 1))
+		brutality = clampi(int(cf.get_value("art", "brutality", 1)), 0, 2)
+		disturbing = bool(cf.get_value("content", "disturbing", true))
+		content_notice_seen = bool(cf.get_value("content", "notice_seen", false))
 		run_mode = bool(cf.get_value("game", "run_mode", true))
 		comfort_roll = bool(cf.get_value("game", "comfort_roll", false))
 		volume = float(cf.get_value("audio", "volume", 0.8))
@@ -87,6 +91,19 @@ func set_render_height(v: int) -> void:
 	settings_changed.emit()
 
 
+## content settings (looks only: no gameplay reads either of them)
+signal content_changed
+func set_brutality(v: int) -> void:
+	brutality = clampi(v, 0, 2)
+	ArtLib.set_gore_tier(Gore.tier())
+	content_changed.emit()
+
+
+func set_disturbing(v: bool) -> void:
+	disturbing = v
+	content_changed.emit()
+
+
 func save_settings() -> void:
 	var cf := ConfigFile.new()
 	cf.set_value("input", "mouse_sens", mouse_sens)
@@ -99,6 +116,8 @@ func save_settings() -> void:
 	cf.set_value("art", "face", jumper_face)
 	cf.set_value("art", "grade", grade)
 	cf.set_value("art", "brutality", brutality)
+	cf.set_value("content", "disturbing", disturbing)
+	cf.set_value("content", "notice_seen", content_notice_seen)
 	cf.set_value("audio", "volume", volume)
 	cf.save(SETTINGS_PATH)
 

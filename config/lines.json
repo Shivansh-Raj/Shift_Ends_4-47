@@ -723,6 +723,272 @@
     "event": "tut_again"
    },
    "text": "That's not death. Again?"
+  },
+  {
+   "id": "ev_power_failure_m",
+   "who": "malice",
+   "priority": 2,
+   "when": {
+    "event": "ev_power_failure"
+   },
+   "text": "Who forgot to feed the meter?",
+   "reply": {
+    "who": "azrael",
+    "text": "Everyone. For years."
+   }
+  },
+  {
+   "id": "ev_power_failure_a",
+   "who": "azrael",
+   "priority": 2,
+   "when": {
+    "event": "ev_power_failure"
+   },
+   "text": "Lights. Keep to the strips."
+  },
+  {
+   "id": "ev_ceiling_collapse_a",
+   "who": "azrael",
+   "priority": 2,
+   "when": {
+    "event": "ev_ceiling_collapse"
+   },
+   "text": "Ceiling. Mind the clear lane."
+  },
+  {
+   "id": "ev_ceiling_collapse_m",
+   "who": "malice",
+   "priority": 2,
+   "when": {
+    "event": "ev_ceiling_collapse"
+   },
+   "text": "Renovations! Finally!",
+   "reply": {
+    "who": "azrael",
+    "text": "Demolition."
+   }
+  },
+  {
+   "id": "ev_stampede_m",
+   "who": "malice",
+   "priority": 2,
+   "when": {
+    "event": "ev_stampede"
+   },
+   "text": "Oh, they ALL have tickets."
+  },
+  {
+   "id": "ev_stampede_a",
+   "who": "azrael",
+   "priority": 2,
+   "when": {
+    "event": "ev_stampede"
+   },
+   "text": "Crowd. Cut through or go round."
+  },
+  {
+   "id": "ev_shutter_cascade_a",
+   "who": "azrael",
+   "priority": 2,
+   "when": {
+    "event": "ev_shutter_cascade"
+   },
+   "text": "Closing time. Under, over, under."
+  },
+  {
+   "id": "ev_shutter_cascade_m",
+   "who": "malice",
+   "priority": 2,
+   "when": {
+    "event": "ev_shutter_cascade"
+   },
+   "text": "They really don't want you leaving."
+  },
+  {
+   "id": "ev_flood_m",
+   "who": "malice",
+   "priority": 2,
+   "when": {
+    "event": "ev_flood"
+   },
+   "text": "Slide. It's free. Nothing here is free."
+  },
+  {
+   "id": "ev_flood_a",
+   "who": "azrael",
+   "priority": 2,
+   "when": {
+    "event": "ev_flood"
+   },
+   "text": "Wet floor. Use it."
+  },
+  {
+   "id": "ev_gravity_storm_a",
+   "who": "azrael",
+   "priority": 2,
+   "when": {
+    "event": "ev_gravity_storm"
+   },
+   "text": "The floor is negotiable today."
+  },
+  {
+   "id": "ev_gravity_storm_m",
+   "who": "malice",
+   "priority": 2,
+   "when": {
+    "event": "ev_gravity_storm"
+   },
+   "text": "Wheee. Keep your lunch, Boss."
+  },
+  {
+   "id": "ev_pa_number_m",
+   "who": "malice",
+   "priority": 2,
+   "when": {
+    "event": "ev_pa_number"
+   },
+   "text": "They called your number. Rude."
+  },
+  {
+   "id": "ev_pa_number_a",
+   "who": "azrael",
+   "priority": 2,
+   "when": {
+    "event": "ev_pa_number"
+   },
+   "text": "Not ours yet. Keep moving."
+  },
+  {
+   "id": "ev_burning_corridor_m",
+   "who": "malice",
+   "priority": 2,
+   "when": {
+    "event": "ev_burning_corridor"
+   },
+   "text": "I was told to warm the place up.",
+   "reply": {
+    "who": "azrael",
+    "text": "You were told no."
+   }
+  },
+  {
+   "id": "ev_burning_corridor_a",
+   "who": "azrael",
+   "priority": 2,
+   "when": {
+    "event": "ev_burning_corridor"
+   },
+   "text": "Fire left. Lane right. Go."
+  },
+  {
+   "id": "ev_evacuation_alarm_a",
+   "who": "azrael",
+   "priority": 2,
+   "when": {
+    "event": "ev_evacuation_alarm"
+   },
+   "text": "Ignore the arrows. They lie."
+  },
+  {
+   "id": "ev_evacuation_alarm_m",
+   "who": "malice",
+   "priority": 2,
+   "when": {
+    "event": "ev_evacuation_alarm"
+   },
+   "text": "Fire drill! Nobody panic! Everybody panic!"
+  },
+  {
+   "id": "ev_walls_closing_a",
+   "who": "azrael",
+   "priority": 2,
+   "when": {
+    "event": "ev_walls_closing"
+   },
+   "text": "Centre. Now."
+  },
+  {
+   "id": "ev_walls_closing_m",
+   "who": "malice",
+   "priority": 2,
+   "when": {
+    "event": "ev_walls_closing"
+   },
+   "text": "Cosy. Hate it."
+  },
+  {
+   "id": "ev_mass_echo_m",
+   "who": "malice",
+   "priority": 2,
+   "when": {
+    "event": "ev_mass_echo"
+   },
+   "text": "Oh no. There's more of you."
+  },
+  {
+   "id": "ev_mass_echo_a",
+   "who": "azrael",
+   "priority": 2,
+   "when": {
+    "event": "ev_mass_echo"
+   },
+   "text": "Keep moving. They're always a beat late."
+  },
+  {
+   "id": "ev_survive_0",
+   "who": "malice",
+   "priority": 1,
+   "when": {
+    "event": "event_survived"
+   },
+   "text": "I'll be taking credit for that."
+  },
+  {
+   "id": "ev_survive_1",
+   "who": "malice",
+   "priority": 1,
+   "when": {
+    "event": "event_survived"
+   },
+   "text": "Put that on my tab. The good tab."
+  },
+  {
+   "id": "ev_survive_2",
+   "who": "azrael",
+   "priority": 1,
+   "when": {
+    "event": "event_survived"
+   },
+   "text": "Noted. Barely."
+  },
+  {
+   "id": "ev_survive_3",
+   "who": "malice",
+   "priority": 1,
+   "when": {
+    "event": "event_survived"
+   },
+   "text": "Tell the Usher I did that."
+  },
+  {
+   "id": "ev_survive_4",
+   "who": "malice",
+   "priority": 1,
+   "when": {
+    "event": "event_survived",
+    "flag": "big_event"
+   },
+   "text": "THAT was the big one. You're welcome."
+  },
+  {
+   "id": "ev_survive_5",
+   "who": "azrael",
+   "priority": 1,
+   "when": {
+    "event": "event_survived",
+    "flag": "big_event"
+   },
+   "text": "Survived. Let's not make it a habit."
   }
  ]
 }

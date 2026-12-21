@@ -34,7 +34,15 @@ func mx(x: float) -> float:
 
 
 ## solid box with mirrored x. centre/size in chunk space.
+## every solid box inside the corridor (not floor, walls or ceiling), chunk-local AABBs: events place things clear of them
+var solids: Array[AABB] = []
+
+
 func box(center: Vector3, size: Vector3, kind: String, wallrun := false, collide := true) -> Node3D:
+	if collide:
+		var bb := AABB(Vector3(mx(center.x), center.y, center.z) - size * 0.5, size)
+		if bb.end.y > 0.05 and bb.position.y < CEIL_Y - 0.05 and absf(bb.get_center().x) < HALF_W - 0.01 and bb.size.x < HALF_W * 2.0 - 0.01:
+			solids.append(bb)
 	return LevelBuilder.box(root, Vector3(mx(center.x), center.y, center.z), size, kind, wallrun, Basis.IDENTITY, collide)
 
 

@@ -143,6 +143,43 @@ func _guard() -> void:
 		call_deferred("_safe_note")
 
 
+var gpu := GpuGuard.new()
+var _last_us := 0
+var _spot_dark := 0.0
+
+
+func _watchdog(dt: float) -> void:
+	var now := Time.get_ticks_usec()
+	var ms := (now - _last_us) / 1000.0 if _last_us > 0 else 0.0
+	_last_us = now
+	if _spot_dark > 0.0:
+		_spot_dark -= dt
+		if _spot_dark <= 0.0 and not safe_mode:
+			level.usher._spot.shadow_enabled = true
+	if gpu.feed(ms, dt, not level.prewarm_done):
+		enter_safe("A FRAME TOOK %.1f s (THE GPU NEARLY STALLED): FOG AND SHADOWS OFF FOR THIS SESSION." % (ms / 1000.0))
+
+
+## the level is being rebuilt (restart): the Usher's shadowed spot stays off while it happens
+func on_restart() -> void:
+	gpu.restart()
+	if not safe_mode:
+		level.usher._spot.shadow_enabled = false
+		_spot_dark = GpuGuard.RESTART_DARK_S
+
+
+func enter_safe(msg: String) -> void:
+	safe_mode = true
+	env.volumetric_fog_enabled = false
+	env.ssao_enabled = false
+	level.usher._spot.shadow_enabled = false
+	level._sun.shadow_enabled = false
+	Gore.set_governor(maxi(Gore.governor, 1))
+	push_warning("GPU GUARD: " + msg)
+	toast(msg)
+	_toast_t = 8.0
+
+
 func _safe_note() -> void:
 	toast("THE LAST SESSION ENDED ABRUPTLY: STARTED WITHOUT FOG AND SHADOWS. CLOSE NORMALLY AND REOPEN TO RESTORE THEM.")
 	_toast_t = 8.0
@@ -363,6 +400,7 @@ func _eye(holder: Node3D, pos: Vector3, yaw: float, size: float) -> void:
 
 func _process(dt: float) -> void:
 	_t += dt
+	_watchdog(dt)
 	var pz := level.player.global_position.z
 	# the lamps breathe; the nearest six fixtures ahead share six real lights
 	while not _lamp_z.is_empty() and _lamp_z[0] > pz + 24.0:
@@ -375,11 +413,12 @@ func _process(dt: float) -> void:
 			continue
 		var z := _lamp_z[i]
 		o.global_position = _lamp_p[i]
-		o.light_energy = (1.5 + 0.6 * breath(z)) * house
+		o.light_energy = (1.5 + 0.6 * breath(z)) * house * _lit(z)
 	for tr: MeshInstance3D in get_tree().get_nodes_in_group("troffer"):
-		tr.set_instance_shader_parameter("glow", Color(0.82, 1.0, 0.86, (1.4 + 1.8 * breath(tr.global_position.z)) * house))
-	level._sun.light_energy = 0.30 * house
-	env.ambient_light_energy = 0.34 * house
+		var tz := tr.global_position.z
+		tr.set_instance_shader_parameter("glow", Color(0.82, 1.0, 0.86, (1.4 + 1.8 * breath(tz)) * house * _lit(tz)))
+	level._sun.light_energy = 0.30 * house * level.event_dim
+	env.ambient_light_energy = 0.34 * house * lerpf(0.35, 1.0, level.event_dim)
 	# dread closes in: the fog thickens slightly with him
 	env.volumetric_fog_density = lerpf(0.018, 0.034, level.pursuer.closeness())
 	# eyelids: shut while you can see them coming, opening as you pass, so you only ever catch the end of it
@@ -408,6 +447,11 @@ func _process(dt: float) -> void:
 	_toast.modulate.a = clampf(_toast_t, 0.0, 1.0)
 
 
+## gore-chaos power failure: lamps whose z is inside the level's dead band are off (one panel at a time as it grows)
+func _lit(z: float) -> float:
+	return 0.0 if z <= level.dark_from_z and z >= level.dark_to_z else 1.0
+
+
 func breath(z: float) -> float:
 	return 0.5 + 0.5 * sin(TAU * _t / BREATH + z * 0.02)
 
@@ -424,7 +468,8 @@ func _input(e: InputEvent) -> void:
 		if v: v.apply_grade()
 		toast("GRADE: " + ["PIXEL / DITHER (540p)", "INK / PAPER (1080p)", "PLAIN (1080p)"][Game.grade])
 	elif e.is_action_pressed("art_brutality"):
-		Game.brutality = (Game.brutality + 1) % 3
+		Game.set_brutality((Game.brutality + 1) % 3)
+		Game.save_settings()
 		toast("BRUTALITY: " + ["OFF", "STYLISED", "EXTREME"][Game.brutality])
 	elif e.is_action_pressed("art_face"):
 		Game.jumper_face = (Game.jumper_face + 1) % 3

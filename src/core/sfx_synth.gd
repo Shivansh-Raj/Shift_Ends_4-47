@@ -66,7 +66,9 @@ static func get_sfx(id: String) -> AudioStreamWAV:
 		"vote_open": s = _mix(_tone(0.12, 520.0, 780.0, 0.25, 0.0), _tone(0.16, 780.0, 1040.0, 0.2, 0.0), 1.0)
 		"vote_pick": s = _tone(0.12, 700.0, 1400.0, 0.3, 0.0)
 		_:
-			if id.begins_with("rule_") and RULE_SFX.has(id.substr(5)):
+			if id.begins_with("g_"):
+				s = GoreSfx.make(id)
+			elif id.begins_with("rule_") and RULE_SFX.has(id.substr(5)):
 				var r: Array = RULE_SFX[id.substr(5)]
 				s = _mix(_tone(0.7, r[0], r[1], 0.55, r[2]), _noise(0.6, r[3] * 0.6, 0.35, true, 0.05), 1.0)
 			else:

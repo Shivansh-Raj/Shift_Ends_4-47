@@ -13,6 +13,7 @@ func run() -> void:
 		await _corner_test(flip)
 		await _guard_test(flip)
 	await _bot_no_rescue()
+	_gpu_guard_test()
 	print("\n=== STABILITY TESTS ===")
 	for rr in results:
 		print(rr)
@@ -136,3 +137,18 @@ func _bot_no_rescue() -> void:
 			break
 	check("bot, 90 s on the stall seed (strikes every glyph): no soft-lock and no rescue needed", not stalled and level.rescues == 0,
 		"stalled %s rescues %d %s" % [stalled, level.rescues, level.last_rescue])
+
+
+## BLOCKERS #0 containment: the watchdog logic (the real hang cannot be produced headless; tools/gpu_regress.sh does that)
+func _gpu_guard_test() -> void:
+	var g := GpuGuard.new()
+	var trips_loading := g.feed(9000.0, 0.016, true)
+	var trips_grace := g.feed(4500.0, 0.016, false)
+	for i in 300:
+		g.feed(9.0, 0.016, false)
+	var normal := g.tripped
+	var trip := g.feed(4482.0, 0.016, false)
+	var again := g.feed(4482.0, 0.016, false)
+	check("GPU watchdog: loading frames and the post-restart grace never trip; a normal run never trips",
+		not trips_loading and not trips_grace and not normal, "loading %s grace %s normal %s" % [trips_loading, trips_grace, normal])
+	check("GPU watchdog: one 4.5 s frame (the recorded near-hang) trips it, once", trip and not again and g.trips == 1, "trip %s again %s trips %d" % [trip, again, g.trips])

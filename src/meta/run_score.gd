@@ -58,7 +58,8 @@ func highlight(text: String, score: float) -> void:
 
 static func stubs_for(r: Dictionary) -> int:
 	return int(floor(float(r.get("distance", 0)) / 100.0)) + int(r.get("kills", 0)) + 2 * int(r.get("near_misses", 0)) + 2 * int(r.get("parries", 0)) \
-		+ 3 * int(r.get("rewrites", 0)) + int(r.get("best_chain", 0)) + (5 if r.get("pb", false) else 0)
+		+ 3 * int(r.get("rewrites", 0)) + int(r.get("best_chain", 0)) + (5 if r.get("pb", false) else 0) \
+		+ EventDirector.STUBS * int(r.get("events", 0)) + (EventDirector.STUBS_BIG - EventDirector.STUBS) * int(r.get("events_big", 0))
 
 
 func summary(distance: float, time_s: float) -> Dictionary:

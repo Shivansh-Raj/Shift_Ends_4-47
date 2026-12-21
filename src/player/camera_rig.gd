@@ -13,6 +13,8 @@ var _bob_phase := 0.0
 var _bob := Vector2.ZERO
 var _dip := 0.0
 var _roll := 0.0
+var stagger := 0.0          ## gore-chaos hurt feedback: 1 = a full stagger, decays over a second (visual only: you still run straight)
+var _stag_t := 0.0
 var _fov := 90.0
 var _dash_punch := 0.0
 var _kick := 0.0
@@ -80,6 +82,10 @@ func _process(dt: float) -> void:
 	var strafe := InputRouter.axis("move_left", "move_right")
 	var roll_target := deg_to_rad(cfg.wallrun_tilt_deg) * player.wall_side()  # tilt away from the wall
 	roll_target += deg_to_rad(-strafe * 1.2) if player.state != PlayerController.State.WALLRUN else 0.0
+	if stagger > 0.0:
+		_stag_t += dt
+		stagger = maxf(0.0, stagger - dt)
+		roll_target += sin(_stag_t * 11.0) * deg_to_rad(3.2) * stagger
 	_roll = lerpf(_roll, roll_target, 1.0 - exp(-10.0 * dt))
 
 	# FOV: speed kick, slide, dash punch
@@ -99,5 +105,6 @@ func _process(dt: float) -> void:
 	var sy := _noise.get_noise_2d(0.0, _noise_t) * shake
 	var sr := _noise.get_noise_2d(_noise_t, 50.0) * shake
 
-	camera.position = Vector3(_bob.x + sx * 0.08, _bob.y + _dip + sy * 0.08, 0.0)
+	var sway := sin(_stag_t * 5.5) * 0.05 * stagger
+	camera.position = Vector3(_bob.x + sx * 0.08 + sway, _bob.y + _dip + sy * 0.08 - absf(sway) * 0.6, 0.0)
 	camera.rotation = Vector3(sy * 0.04 + _kick, sx * 0.04, _roll + sr * 0.05)

@@ -144,6 +144,8 @@ func blackout() -> bool:
 	var g := level.waiting_glyph
 	if g and is_instance_valid(g) and g.armed and not g.resolved:
 		return true
+	if level.events and level.events.busy():
+		return true                              # gore-chaos: an event's hazard (or the end of its tell) is a decision window
 	return false
 
 

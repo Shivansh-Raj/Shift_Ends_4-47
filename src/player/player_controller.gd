@@ -186,11 +186,15 @@ func teleport(pos: Vector3, yaw_deg := 0.0, pitch_deg := 0.0) -> void:
 
 
 ## Apply damage. Returns false if the hit was avoided (dash i-frames).
+var last_hurt_from := Vector3.ZERO   ## where the last hit came from (hurt feedback: which edge the spatter lands on)
+
+
 func take_damage(amount: float, from_pos: Vector3) -> bool:
 	if is_dash_invulnerable() or safe_t > 0.0:
 		return false
 	if not Game.run_mode:
 		health -= amount * Rules.mod("dmg_to_player")   # Run Mode has no HP: the Pursuer listens to `damaged` and the Gap pays
+	last_hurt_from = from_pos
 	damaged.emit(amount * Rules.mod("dmg_to_player"))
 	Juice.flash(Color(1.0, 0.1, 0.1), 0.35)
 	Juice.shake(0.4)
