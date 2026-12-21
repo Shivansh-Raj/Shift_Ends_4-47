@@ -32,6 +32,7 @@ static var movers := []                   ## [{n, v, spin, g, t, life, land}]
 static var governor := 0                  ## 0 full, 1 reduced, 2 minimal
 static var avg_ms := 8.0
 static var test_mode := false             ## headless tests: run the logic without a GPU
+static var governor_in_tests := false     ## perf tools: keep the governor working although Game.is_test is set
 static var peak := {"gibs": 0, "decals": 0, "corpses": 0, "halves": 0, "movers": 0, "particles": 0}
 static var _born := {}
 static var _good := 0.0
@@ -317,7 +318,7 @@ static func tick(dt: float) -> void:
 				k.queue_free()
 	_move(dt)
 	_track_peak()
-	if avg_ms > 15.0 and governor < 2 and not Game.is_test and Engine.get_frames_per_second() < 59:
+	if avg_ms > 15.0 and governor < 2 and (not Game.is_test or governor_in_tests) and Engine.get_frames_per_second() < 59:
 		set_governor(governor + 1)
 	elif governor > 0:
 		_good = _good + dt if avg_ms < 13.0 or Engine.get_frames_per_second() >= 59 else 0.0

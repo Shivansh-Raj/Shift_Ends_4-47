@@ -1,7 +1,7 @@
 extends Node
 ## Performance of the REAL run with the new look: the player is carried at `speed`, up to 12 Queue Jumpers stay alive around them and are
 ## killed steadily. usage: ... res://spike/perf_real.tscn -- secs=40 grade=1 gore=1 vsync=0 [out=file] [boot=1]
-var A := {"secs": "40", "grade": "1", "gore": "1", "vsync": "0", "out": "", "speed": "16", "boot": "1", "n": "12", "events": "0", "recipes": "1", "chunk_log": "0"}
+var A := {"secs": "40", "grade": "1", "gore": "1", "vsync": "0", "out": "", "speed": "16", "boot": "1", "n": "12", "events": "0", "recipes": "1", "chunk_log": "0", "governor": "0"}
 
 func _ready() -> void:
 	for a in OS.get_cmdline_user_args():
@@ -12,6 +12,7 @@ func _ready() -> void:
 	Game.grade = int(A.grade)
 	Game.brutality = int(A.gore)
 	Game.disturbing = true
+	Gore.governor_in_tests = A.governor == "1"
 	DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_ENABLED if A.vsync == "1" else DisplayServer.VSYNC_DISABLED)
 	get_window().content_scale_mode = Window.CONTENT_SCALE_MODE_DISABLED
 	get_window().size = Vector2i(1920, 1080)
@@ -95,7 +96,7 @@ func _ready() -> void:
 					n_ev += 1
 		if mem_t < (Time.get_ticks_msec() - start) / 1000.0:
 			mem_t += 60.0
-			mem.append("%d:%.0f" % [int(mem_t / 60.0), Performance.get_monitor(Performance.MEMORY_STATIC) / 1048576.0])
+			mem.append("%d:%.0fMB/%.1fms/g%d" % [int(mem_t / 60.0), Performance.get_monitor(Performance.MEMORY_STATIC) / 1048576.0, _win_avg(w, 600), Gore.governor])
 	var s := w.duplicate()
 	s.sort()
 	var tot := 0.0
@@ -115,3 +116,12 @@ func _ready() -> void:
 		f.seek_end()
 		f.store_line(line)
 	get_tree().quit()
+
+
+func _win_avg(w: Array[float], n: int) -> float:
+	var t := 0.0
+	var k := 0
+	for i in range(maxi(0, w.size() - n), w.size()):
+		t += w[i]
+		k += 1
+	return t / maxf(k, 1)

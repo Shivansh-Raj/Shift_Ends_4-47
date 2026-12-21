@@ -34,3 +34,15 @@ Provisional choices. Each one stays switchable.
 - 21 Dec 03:11 **M6 done**: score and chains, Stubs, fragments 1-6 in order, Seated screen, Incident Report PNG, the Counter (Permit shell), atomic versioned save. 13/13 suites green. Tags `mpr-m4`, `mpr-m5`, `mpr-m6` (same commit). Report: doc 16.
 - 21 Dec 03:35 **M7 done**: scripted first run with a catch at about 600 m (bot: 603 m, 43 s), hints after two failures, Esc menu (volume, comfort roll, restart, replay tutorial, quit), hard test timeouts, fully seeded runs. 14/14 suites green; final 60-run soak: 0 dropped, flat memory, 1 known stall. Tag `mpr-m7`. Report: doc 17.
 - 21 Dec 05:09 **nightly** = art-spike + M3-M7 merged and made consistent (lamps follow the origin rebase; the tutorial slows the modelled Queue Jumper's tell). 14/14 suites green. Real run at 1080p ink: 99 fps, GPU 9.6 ms, 464 draws max. Stress: **1 GPU hang in about 840 rebuilds** (BLOCKERS #0).
+
+## gore-chaos (branch from nightly; not merged into main)
+- `gore-1` = 56e99b9: BLOCKERS #3 fixed at the root (Godot's 15° wall stop at bench corners); stuck guard; stability suite.
+- `gore-3` = 8ce1e5c: the gore system (19 death recipes, 7 of them finishers), wounds, cut halves, gore audio, hurt feedback; EventDirector with 11 events plus validator; Dread; content notice and settings; GPU watchdog. 18 suites green.
+- `gore-4`: batched props, readability (including massacre mode), 30-minute soak, GPU stress with Extreme gore, report. 18 suites green.
+- Found and fixed along the way:
+  - the stuck guard fired after every origin rebase and every new run;
+  - `tools/run_timeout.sh` left an orphaned `sleep` holding the output pipe, so every suite idled to its timeout.
+- **Needs my judgement:**
+  - the new Crawler body (a human on all fours with an upside-down doll face) replaces the "hand-spider" description;
+  - running into walls 3–15° off head-on now slides instead of stopping;
+  - the Whistle-Blower is a seated adult clerk (deliberately not small).
