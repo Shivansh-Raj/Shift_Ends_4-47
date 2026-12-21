@@ -18,29 +18,29 @@
      "shot": {
       "from": {
        "pos": [
-        6.5,
-        2.3,
-        8.5
+        3.4,
+        1.35,
+        3.2
        ],
        "look": [
-        0.0,
-        0.9,
+        -0.9,
+        1.0,
         -1.0
        ],
-       "fov": 52
+       "fov": 24
       },
       "to": {
        "pos": [
-        3.4,
-        1.8,
-        4.6
+        2.7,
+        1.3,
+        2.5
        ],
        "look": [
-        0.0,
-        0.9,
+        -0.9,
+        1.0,
         -1.0
        ],
-       "fov": 50
+       "fov": 22
       }
      },
      "set": {
@@ -51,7 +51,23 @@
       "employee": true,
       "sitters": false,
       "guard": "off",
-      "troffers": false
+      "troffers": false,
+      "ambient": 1.0,
+      "lamp_k": 2.2,
+      "screen_k": 2.4,
+      "key": {
+       "from": [
+        -1.0,
+        2.6,
+        1.6
+       ],
+       "at": [
+        0.0,
+        0.8,
+        0.5
+       ],
+       "angle": 38
+      }
      },
      "captions": [
       {
@@ -77,7 +93,21 @@
        "at": 5.5,
        "db": -20
       }
-     ]
+     ],
+     "focal": [
+      0.26,
+      0.1,
+      0.3,
+      0.8
+     ],
+     "ink": {
+      "exposure": 1.8,
+      "vignette": 0.8,
+      "fill": 0.03,
+      "vig_radius": 0.6,
+      "paper_level": 0.5,
+      "black_level": 0.06
+     }
     },
     {
      "id": "p02",
@@ -196,7 +226,8 @@
      },
      "set": {
       "hands": false,
-      "badge": true
+      "badge": true,
+      "ambient": 0.6
      },
      "captions": [
       {
@@ -286,37 +317,37 @@
      "shot": {
       "from": {
        "pos": [
-        -9.6,
-        1.25,
-        -8.9
-       ],
-       "look": [
         -10.2,
-        1.1,
-        -12.0
-       ],
-       "fov": 40
-      },
-      "to": {
-       "pos": [
-        -9.95,
-        1.42,
-        -10.1
+        1.4,
+        -9.0
        ],
        "look": [
         -10.3,
-        1.35,
-        -12.0
+        1.3,
+        -11.3
        ],
-       "fov": 40
+       "fov": 44
+      },
+      "to": {
+       "pos": [
+        -10.24,
+        1.45,
+        -9.7
+       ],
+       "look": [
+        -10.3,
+        1.32,
+        -11.3
+       ],
+       "fov": 42
       }
      },
      "set": {
       "reflection": true,
       "coin": true,
-      "sold_out": true
+      "sold_out": true,
+      "ambient": 1.0
      },
-     "anim": "coin",
      "captions": [
       {
        "text": "Cold. Why is it cold.",
@@ -370,7 +401,22 @@
       "disturbing_off": {
        "note": "The reflection is only a dark blur (no ticket-face)."
       }
-     }
+     },
+     "focal": [
+      0.28,
+      0.2,
+      0.44,
+      0.3
+     ],
+     "ink": {
+      "exposure": 1.4,
+      "vignette": 0.4,
+      "fill": 0.03,
+      "vig_radius": 0.95,
+      "paper_level": 0.55,
+      "black_level": 0.07
+     },
+     "anim": "coin"
     },
     {
      "id": "p06",
@@ -415,7 +461,8 @@
       "clock": "4:44",
       "reflection": false,
       "coin": false,
-      "sold_out": false
+      "sold_out": false,
+      "ambient": 0.45
      },
      "captions": [
       {
@@ -476,7 +523,8 @@
       }
      },
      "set": {
-      "sheets": true
+      "sheets": true,
+      "ambient": 0.6
      },
      "anim": "printer",
      "captions": [
@@ -550,7 +598,8 @@
      "set": {
       "sitters": true,
       "long_arm": true,
-      "sheets": true
+      "sheets": true,
+      "ambient": 0.85
      },
      "captions": [
       {
@@ -568,7 +617,8 @@
        "set": {
         "sitters": true,
         "long_arm": false,
-        "sheets": true
+        "sheets": true,
+        "ambient": 0.85
        },
        "note": "They are only still."
       }
@@ -765,7 +815,8 @@
      },
      "set": {
       "match": true,
-      "board": "NOW SERVING\n0446"
+      "board": "NOW SERVING\n0446",
+      "ambient": 1.6
      },
      "anim": "match",
      "balloons": [
@@ -860,7 +911,8 @@
       }
      },
      "set": {
-      "match": true
+      "match": true,
+      "ambient": 1.2
      },
      "anim": "fold",
      "balloons": [
@@ -919,16 +971,16 @@
      "shot": {
       "from": {
        "pos": [
-        -1.5,
+        1.9,
         1.0,
-        0.48
+        0.55
        ],
        "look": [
-        0.0,
-        0.93,
-        0.22
+        -0.05,
+        0.95,
+        0.12
        ],
-       "fov": 30
+       "fov": 19
       },
       "ease": "hold"
      },
@@ -936,7 +988,23 @@
       "head_down": true,
       "match": false,
       "clock": "4:47",
-      "desk_clock": "4:47"
+      "desk_clock": "4:47",
+      "ambient": 1.2,
+      "lamp_k": 3.6,
+      "screen_k": 2.6,
+      "key": {
+       "from": [
+        -0.6,
+        1.45,
+        0.95
+       ],
+       "at": [
+        0.0,
+        0.88,
+        0.12
+       ],
+       "angle": 30
+      }
      },
      "captions": [
       {
@@ -968,7 +1036,21 @@
        "at": 0.3,
        "db": -10
       }
-     ]
+     ],
+     "focal": [
+      0.26,
+      0.08,
+      0.34,
+      0.84
+     ],
+     "ink": {
+      "exposure": 2.0,
+      "vignette": 0.72,
+      "fill": 0.03,
+      "vig_radius": 0.55,
+      "paper_level": 0.5,
+      "black_level": 0.06
+     }
     },
     {
      "id": "p14",
@@ -1009,7 +1091,8 @@
       }
      },
      "set": {
-      "guard": "far"
+      "guard": "far",
+      "ambient": 0.85
      },
      "anim": "sweep",
      "sfx": [

@@ -372,7 +372,8 @@
             "head_down": false,
             "employee": true,
             "lamp": true,
-            "troffers": false
+            "troffers": false,
+            "ambient": 0.75
           },
           "anim": "sweep",
           "at": 2.0,
@@ -502,7 +503,8 @@
             "head_down": false,
             "employee": true,
             "lamp": true,
-            "troffers": false
+            "troffers": false,
+            "ambient": 0.9
           },
           "anim": "match",
           "at": 3.0,
@@ -568,7 +570,8 @@
             "head_down": false,
             "employee": true,
             "lamp": true,
-            "troffers": false
+            "troffers": false,
+            "ambient": 0.6
           },
           "anim": "sweep",
           "at": 1.5,
@@ -618,7 +621,8 @@
             "head_down": false,
             "employee": true,
             "lamp": true,
-            "troffers": false
+            "troffers": false,
+            "ambient": 0.6
           },
           "anim": "sweep",
           "at": 0.5,
@@ -684,7 +688,8 @@
             "head_down": false,
             "employee": true,
             "lamp": true,
-            "troffers": false
+            "troffers": false,
+            "ambient": 1.0
           },
           "captions": [
             {
@@ -813,7 +818,8 @@
             "head_down": false,
             "employee": false,
             "lamp": true,
-            "troffers": false
+            "troffers": false,
+            "ambient": 1.0
           },
           "captions": [
             {
@@ -877,7 +883,8 @@
             "reflection": false,
             "sheets": false,
             "head_down": false,
-            "glove": false
+            "glove": false,
+            "ambient": 0.75
           },
           "captions": [
             {
@@ -941,7 +948,8 @@
             "reflection": false,
             "sheets": false,
             "head_down": false,
-            "glove": false
+            "glove": false,
+            "ambient": 1.4
           },
           "captions": [
             {

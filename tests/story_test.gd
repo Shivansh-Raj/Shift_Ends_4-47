@@ -26,6 +26,7 @@ func _ready() -> void:
 	_entry_tests()
 	_audio_tests()
 	await _set_tests()
+	await _lighting_tests()
 	await _fragment_tests()
 	_echo_tests()
 	print("\n=== STORY TESTS ===")
@@ -258,7 +259,9 @@ func _set_tests() -> void:
 			check("set: the long arm only with Disturbing ON", st._arm_done)
 		else:
 			check("set: no long arm with Disturbing OFF", not st._arm_done)
-			check("set: the reflection's face is a grey blur with Disturbing OFF", (st.ticket_face.material_override as StandardMaterial3D).albedo_color.v < 0.5)
+			check("set: Disturbing OFF: the reflection's face is a frosted patch, not the ticket", st.frost_patch.visible and not st.ticket_face.visible)
+		if dist:
+			check("set: Disturbing ON: the blank ticket-face, no frost", st.ticket_face.visible and not st.frost_patch.visible)
 		check("set: the board ends on 0447 (%s)" % tag, st.board_text.text.contains("0447"))
 		check("set: the flame is Malice's warm colour (%s)" % tag, (st._flame_mat(1.0).albedo_texture as ImageTexture).get_image().get_pixel(48, 124).r > 0.6)
 		st.queue_free()
@@ -311,3 +314,29 @@ func _echo_tests() -> void:
 	check("echo: Malice's matchbook line, once, only after the prologue", mb.get("once", false) and mb.get("when", {}).get("flag", "") == "prologue_seen" and mb.who == "malice")
 	var look_src := FileAccess.get_file_as_string("res://src/art/spike_look.gd")
 	check("echo: run clocks stuck at 4:44, 4:47 when seated (source check)", look_src.contains("47.0 if level.seated else 44.0"))
+
+
+## The dark-panel fix (panels 1, 5, 13): regressions that made panels murky or warm
+func _lighting_tests() -> void:
+	var ps := _panels()
+	for i in [0, 4, 12]:
+		var p: Dictionary = ps[i]
+		var f: Array = p.get("focal", [])
+		check("lighting: %s names its focal area and has its own ink settings" % p.id, f.size() == 4 and float(f[0]) + float(f[2]) <= 1.0 and float(f[1]) + float(f[3]) <= 1.0 and p.has("ink"))
+	var st := OfficeSet.new()
+	add_child(st)
+	st.build()
+	var warm := []
+	for mi: MeshInstance3D in st.find_children("*", "MeshInstance3D", true, false):
+		if mi.material_override is ShaderMaterial and mi.get_parent() == st:
+			var rim: Variant = mi.get_instance_shader_parameter("rim")
+			if rim == null or float(rim) > 0.0:
+				warm.append(mi.name)
+	check("lighting: no office prop carries the shader's warm rim (warm is for threats)", warm.is_empty(), "%d props" % warm.size())
+	st.apply(PanelSequence.resolve(ps[12], true, false))
+	var a13 := st.env.ambient_light_energy
+	var k13 := st.lamp.light_energy
+	st.apply({"set": {}})
+	check("lighting: a panel's ambient and key light do not carry into the next panel", a13 > 0.5 and st.env.ambient_light_energy < 0.4 and st.lamp.light_energy < k13 and st.lamp.transform.is_equal_approx(st._lamp_default), "%.2f -> %.2f" % [a13, st.env.ambient_light_energy])
+	st.queue_free()
+	await get_tree().process_frame

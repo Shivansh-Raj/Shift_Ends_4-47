@@ -114,11 +114,14 @@ func _build_3d(parent: Control) -> void:
 	_mat.set_shader_parameter("src_size", Vector2(vp.size))
 	_mat.set_shader_parameter("tone_cell", clampf(vp.size.x / 230.0, 4.5, 9.0))
 	_mat.set_shader_parameter("paper_tex", load("res://assets/textures/paper.png"))
-	for k: String in ["black_level", "paper_level", "spot", "exposure", "pen"]:
+	for k: String in ["black_level", "paper_level", "spot", "exposure", "pen", "vignette", "vig_radius", "fill"]:
 		if panel.get("ink", {}).has(k):
 			_mat.set_shader_parameter(k, float(panel.ink[k]))
+	var fo: Array = panel.get("focal", [])
+	if fo.size() == 4:          # the focal rect doubles as the falloff's centre: one source of truth for "where to look"
+		_mat.set_shader_parameter("vig_center", Vector2(float(fo[0]) + float(fo[2]) * 0.5, float(fo[1]) + float(fo[3]) * 0.5))
 	_mat.set_shader_parameter("fade", 1.0)
-	tr.material = _mat
+	tr.material = _mat if OS.get_environment("STORY_RAW") == "" else null     # STORY_RAW=1: the 3D render without the comic pass (dev aid)
 	parent.add_child(tr)
 	art = tr
 	_shot(0.0)

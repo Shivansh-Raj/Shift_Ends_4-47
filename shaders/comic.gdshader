@@ -13,6 +13,10 @@ uniform float paper_level : hint_range(0.3, 1.0) = 0.70;   // above this: bare p
 uniform float spot : hint_range(0.0, 1.0) = 1.0;           // how much spot colour survives (0 = pure black and white)
 uniform float exposure = 1.35;
 uniform float fade : hint_range(0.0, 1.0) = 0.0;           // to paper (panel transitions)
+uniform float vignette : hint_range(0.0, 1.0) = 0.0;       // falloff away from the focal point: the focal is the brightest, the rest drops off
+uniform vec2 vig_center = vec2(0.5, 0.5);                    // (panel UV) the focal point
+uniform float vig_radius : hint_range(0.1, 2.0) = 0.75;      // where the falloff is complete, as a fraction of the panel's longer half-side
+uniform float fill : hint_range(0.0, 0.5) = 0.0;             // lifts the darkest values a little (a fill floor), before the tone is cut
 uniform sampler2D paper_tex : filter_linear, repeat_enable;
 
 const vec3 W = vec3(0.3, 0.59, 0.11);
@@ -24,6 +28,9 @@ const vec3 PAPER = vec3(0.94, 0.91, 0.84);
 void fragment() {
 	vec2 uv = UV;
 	vec3 col = texture(TEXTURE, uv).rgb * exposure;
+	float aspect = src_size.x / src_size.y;
+	float vd = length((uv - vig_center) * vec2(aspect, 1.0)) / (vig_radius * 0.5 * max(aspect, 1.0));
+	col = col * (1.0 - vignette * smoothstep(0.25, 1.0, vd)) + vec3(fill) * (1.0 - vignette * smoothstep(0.25, 1.0, vd) * 0.6);
 	float l = dot(col, W);
 	vec2 px = 1.0 / src_size;
 	// pen: Sobel at 1.6 px (a slightly heavy nib), normalised by local brightness so dark rooms still get lines

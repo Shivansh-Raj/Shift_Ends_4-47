@@ -32,6 +32,9 @@ var sitters: Array[JumperBody] = []
 var long_arm: JumperBody
 var reflection: Node3D
 var ticket_face: MeshInstance3D
+var frost_patch: MeshInstance3D
+var _lamp_default := Transform3D()
+var backdrop: MeshInstance3D
 var sheets: Array[MeshInstance3D] = []
 var printer: Node3D
 var circle: MeshInstance3D
@@ -118,6 +121,7 @@ func _put(piece: String, pos: Vector3, yaw := 0.0, parent: Node3D = null, scl :=
 	var mi := MeshInstance3D.new()
 	mi.mesh = pieces.get(piece)
 	mi.material_override = grey("props")
+	mi.set_instance_shader_parameter("rim", 0.0)        # the shader's default is a WARM rim (threats): nothing in the office has one
 	(parent if parent else self).add_child(mi)
 	mi.position = pos
 	mi.rotation.y = yaw
@@ -261,6 +265,7 @@ func _employee_desk() -> void:
 	add_child(lamp)
 	lamp.position = Vector3(-0.45, 1.1, -0.05)
 	lamp.rotation_degrees = Vector3(-80, -20, 0)
+	_lamp_default = lamp.transform
 	printer = _put("Printer", Vector3(2.4, 0, -0.6), -PI * 0.5)
 	_put("Partition", Vector3(-1.6, 0, -1.6), 0.0)
 	_put("Partition", Vector3(1.6, 0, -1.6), 0.0)
@@ -331,14 +336,16 @@ func _back_wall() -> void:
 	board_text = _label("", Vector3(8.3, 2.55, WALL_Z + 0.32), 0.0030, Color(0.72, 1.0, 0.82), null, 56)
 	board_text.shaded = false
 	var vend := _put("Vending", Vector3(-10.2, 0, WALL_Z + 0.45))
+	vend.material_override = _flat(Color(0.2, 0.22, 0.25))              # panel 5 is about ONE thing: the face in the glass. A flat cabinet
+	_box(Vector3(0, -0.4, 1.8), Vector3(0.86, 0.05, 0.1), _flat(Color(0.8, 0.92, 0.88), true), vend)      # (the lit header strip)
 	var glass := _put("VendingGlass", Vector3.ZERO, 0.0, vend)
 	var gm := StandardMaterial3D.new()
 	gm.albedo_color = Color(0.08, 0.1, 0.13, 0.55)
 	gm.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	gm.metallic_specular = 1.0
-	gm.roughness = 0.05
+	gm.metallic_specular = 0.0              # (a mirror-smooth glass turned the machine's own light into a bullseye on the figure)
+	gm.roughness = 0.9
 	glass.material_override = gm
-	sold_out = _label("SOLD OUT", Vector3(0.34, 1.25, 0.43), 0.0011, Color(0.6, 1.0, 0.7), vend, 32)
+	sold_out = _label("SOLD OUT", Vector3(0.0, 1.8, 0.47), 0.0016, Color(0.05, 0.08, 0.07), vend, 32)
 	var vglow := OmniLight3D.new()
 	vglow.light_color = Color(0.8, 0.9, 1.0)
 	vglow.light_energy = 1.2
@@ -361,8 +368,8 @@ func _people() -> void:
 	# the reflection in the vending machine's glass: you, standing, with a blank ticket for a face
 	reflection = Node3D.new()
 	add_child(reflection)
-	reflection.position = Vector3(-10.3, 0.12, WALL_Z + 0.42)
-	reflection.scale = Vector3.ONE * 0.88
+	reflection.position = Vector3(-10.3, 0.12, WALL_Z + 0.58)
+	reflection.scale = Vector3.ONE * 0.8
 	var rb := JumperBody.new()
 	rb.kind = "sitter"
 	reflection.add_child(rb)
@@ -371,7 +378,28 @@ func _people() -> void:
 	grey_body(rb)
 	rb.play("dormant", 0.0)
 	rb.anim.advance(0.4)
-	ticket_face = _box(Vector3(0, 1.6, 0.16), Vector3(0.2, 0.26, 0.01), _flat(Color(0.95, 0.93, 0.86), true), reflection)
+	for mi: MeshInstance3D in rb.parts.values():
+		mi.material_override = _flat(Color(0.07, 0.075, 0.09), true)          # a silhouette: no bib, no texture, nothing to read but its shape
+	backdrop = _box(Vector3(-10.3, 1.05, WALL_Z + 0.46), Vector3(0.62, 1.3, 0.02), _flat(Color(0.6, 0.66, 0.72), true))
+	backdrop.name = "GlassBackdrop"
+	var rim_ticket := _box(Vector3(0, 1.8, 0.158), Vector3(0.21, 0.27, 0.01), _flat(Color(0.05, 0.05, 0.06), true), reflection)
+	rim_ticket.name = "TicketBorder"
+	ticket_face = _box(Vector3(0, 1.8, 0.166), Vector3(0.17, 0.23, 0.01), _flat(Color(0.97, 0.95, 0.9), true), reflection)
+	# Disturbing OFF: condensation on the glass, a soft pale oval where the face would be. Dots thin out toward its edge under the comic pass
+	frost_patch = MeshInstance3D.new()
+	var fq := QuadMesh.new()
+	fq.size = Vector2(0.5, 0.56)
+	frost_patch.mesh = fq
+	var fm := StandardMaterial3D.new()
+	fm.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	fm.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	fm.albedo_texture = _soft_oval()
+	fm.albedo_color = Color(0.9, 0.94, 0.97, 0.78)           # a veil, not a mask: the head still shows through it
+	fm.cull_mode = BaseMaterial3D.CULL_DISABLED
+	frost_patch.material_override = fm
+	reflection.add_child(frost_patch)
+	frost_patch.position = Vector3(0, 1.78, 0.24)
+	frost_patch.visible = false
 	# the hands (panel 3, 11): the employee's own, from the rig the player uses
 	for w in ["R", "L"]:
 		var h := FpRig.make(w)
@@ -567,6 +595,17 @@ func _flame_mat(grin: float) -> StandardMaterial3D:
 	return m
 
 
+## a white oval that fades to nothing at its edge (the condensation patch)
+func _soft_oval() -> ImageTexture:
+	var n := 64
+	var img := Image.create(n, n, false, Image.FORMAT_RGBA8)
+	for y in n:
+		for x in n:
+			var d := Vector2((x + 0.5) / n * 2.0 - 1.0, (y + 0.5) / n * 2.0 - 1.0).length()
+			img.set_pixel(x, y, Color(1, 1, 1, clampf(1.15 - d * 1.15, 0.0, 1.0) * 0.95))
+	return ImageTexture.create_from_image(img)
+
+
 func _paper_figure() -> Node3D:
 	var n := Node3D.new()
 	var st := SurfaceTool.new()
@@ -654,13 +693,24 @@ func apply(panel: Dictionary) -> void:
 		sc.visible = on_sitters                 # their screens are on: heads in silhouette
 	_long_arm(on_sitters and bool(state.get("long_arm", false)) and Game.disturbing)
 	reflection.visible = bool(state.get("reflection", false))
-	ticket_face.visible = true          # ON: a blank ticket for a face. OFF: a plain grey blur over it (nothing to see)
-	ticket_face.material_override = _flat(Color(0.95, 0.93, 0.86), true) if Game.disturbing else _flat(Color(0.3, 0.31, 0.33), true)
-	ticket_face.scale = Vector3.ONE if Game.disturbing else Vector3(1.6, 1.4, 1.0)
-	for c in reflection.get_children():
-		if c is Label3D:
-			c.visible = Game.disturbing
+	backdrop.visible = reflection.visible
+	# ON: a blank ticket for a face. OFF: condensation on the glass over it (a deliberate soft patch, not a broken texture)
+	ticket_face.visible = Game.disturbing
+	reflection.get_node("TicketBorder").visible = Game.disturbing
+	frost_patch.visible = not Game.disturbing
 	lamp.visible = bool(state.get("lamp", true))
+	# LIGHTING IS PER PANEL (read from this panel's own "set", never carried over): ambient, lamp_k, screen_k, key
+	lamp.light_energy = 9.0 * float(s.get("lamp_k", 1.0))                # the key light
+	# "key": {"from": [x,y,z], "at": [x,y,z], "angle": deg}: where the key light stands and what it pools on (default: the desk lamp)
+	var key: Dictionary = s.get("key", {})
+	if key.has("from") and key.has("at"):
+		lamp.position = Vector3(key.from[0], key.from[1], key.from[2])
+		lamp.look_at(Vector3(key.at[0], key.at[1], key.at[2]), Vector3.UP)
+		lamp.spot_angle = float(key.get("angle", 52.0))
+	else:
+		lamp.transform = _lamp_default
+		lamp.spot_angle = 52.0
+	screen_light.light_energy = 0.9 * float(s.get("screen_k", 1.0))
 	_head_down(bool(state.get("head_down", false)))
 	employee.visible = bool(state.get("employee", true))
 	guard.visible = String(state.get("guard", "off")) != "off"
@@ -701,7 +751,7 @@ func apply(panel: Dictionary) -> void:
 	for t in troffers:
 		t.visible = true
 		t.set_instance_shader_parameter("glow", Color(1, 1, 1, 0.6 if tro else 0.0))
-	env.ambient_light_energy = float(state.get("ambient", 0.32))
+	env.ambient_light_energy = float(s.get("ambient", 0.32))
 	coin.visible = bool(state.get("coin", false))
 	sold_out.visible = coin.visible or bool(state.get("sold_out", false))
 

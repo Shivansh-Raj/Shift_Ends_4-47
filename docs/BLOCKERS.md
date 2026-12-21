@@ -59,9 +59,11 @@ history is in one place.
 7. **Still open from before:** the Aileron font licence (believed CC0, unverified); whether to drop web builds for good; the first launch takes about 60 s behind the loading screen.
 
 8. **story-variety: the prologue's art is 3D rendered through a comic pass, not drawn.** As agreed (doc 18, the hybrid).
-   - Panels I judge weakest, looking at the screenshots: 1 (the opening wide shot is very dark), 5 (the vending machine
-     reflection is busy; the bib's "47" reads louder than the blank ticket-face), 13 (the head on the desk is a rough
-     bone pose, not a convincing slump), 3 (no hands: the employee's sleeve only; doc 18 lists it for an illustrator).
+   - Panels 1, 5 and 13 were too dark: **FIXED** (before/after in `docs/story/dark_fix/`).
+   - Still weak, judged: 13 (the slump is a rough bone pose; the head reads as a dome more than a head), 5 (the coin of
+     the script is tiny at this framing; with Disturbing OFF the fogged head can read as a plain pale head),
+     3 (no hands: doc 18 lists it for an illustrator). Panels 6, 10 and 16 and fragments f_001 and f_004 are also very
+     dark; they were not part of the fix.
    - An illustrator can replace any panel without code: `"layers": [{"png": "res://...", "depth": 0..1}]` in
      `config/prologue.json`.
 
