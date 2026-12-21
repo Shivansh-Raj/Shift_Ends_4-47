@@ -71,19 +71,20 @@ runs). Raw: `docs/rc/soak_30min.txt`.
 | Frames | 159,315, **89 fps, average 11.30 ms**, median 9.87 ms |
 | Slow tail | p99 **23.6 ms**, p99.9 42.7 ms, 5.5% of frames over 17.5 ms |
 | **Hitches over 30 ms** | **394 (0.25%)**: 308 of 30-50 ms, 80 of 50-100 ms, **1 of 101.8 ms**, 5 within 3 s of a restart (worst 217 ms) |
-| Where the hitches are | 311 of 389 in play are at glyphs (`rewrite_hall`, 30-83 ms: three small frames instead of one big one); the rest are door forks and form halls |
+| Where the hitches are | 303 of the 394 are at glyphs (`rewrite_hall`, 30-83 ms: about three small frames instead of one big one); the rest are spread (door forks, form halls, a few events) |
 | Memory | RAM 181 to 198 MB (flat), VRAM 391 to 400 MB, nodes max 1,888 |
 | Gore peaks | gibs 20, decals 29, corpses 4, halves 3, particles 329 |
 | Events | 62 run, 62 survived; crowd max 10, event lights max 2, 1 active at a time |
-| Draw calls | max 309 (the 400 target was passed in the stress tool earlier, not in this run) |
+| Draw calls | max 309 in this run (BLOCKERS #1 measured 570-620 in the denser stress tool; the target is 400) |
 | Mechanics met | 15 lane forks (the called lane taken every time), 45 beam passes (0 noticed), 16 lecterns (12 stamped), 10 door forks, 12 staff corridors |
 | Failures | 0 stalls, 0 seated, **1 stuck-guard rescue** (turnstiles, touching two solids), 2 falls, 0 watchdog trips, 0 script errors |
 
 Honest limits: the bot threads every beam and takes the right lane every time, so the "caught" and "wrong lane" paths
 are not exercised here (the unit tests do). The soak's gore is lighter than the stress tool's (29 decals against 128).
 The screen was probably locked while it ran (lock-screen wallpaper was active); I kept the machine awake, and the timing
-looks normal, but I cannot rule out a small effect. Frame time rises a little over a run (10.1 ms in minute 1, 11 to 13.6
-in later minutes) and recovers after each restart: the old creep (BLOCKERS #2) is still there, smaller than before.
+looks normal, but I cannot rule out a small effect. Frame time drifts up a little within a run (10.1 ms in minute 1; 11 to 13.6 ms in later minutes, worst near minute 22) and
+comes back after restarts, so the old creep (BLOCKERS #2) is still there. This run's creep is milder than the 30-minute
+run in gore-chaos (13.3 ms average), but the runs are not like-for-like.
 
 ## 7. First launch from a clean save
 `spike/first_launch` with a throwaway `HOME` (your save untouched), real `Main`, windowed 1080p. Log:
