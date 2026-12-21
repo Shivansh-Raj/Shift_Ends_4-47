@@ -28,6 +28,10 @@ func run() -> void:
 		_forms_data_tests()
 		await _forms_rule_tests()
 		await _forms_bot_tests()
+	if only == "" or only == "doors":
+		_doors_data_tests()
+		await _doors_rule_tests()
+		await _doors_bot_tests()
 	if only == "" or only == "lanes":
 		_lanes_data_tests()
 		await _lanes_rule_tests()
@@ -579,3 +583,154 @@ func _bot_forms(tag: String, seq: Array, flip: bool) -> void:
 	check("bot, %s: stamps a form in each hall it passes (shooting at speed)" % tag, passed.size() >= 2 and stamped.size() >= 2, "%d stamped of %d passed" % [stamped.size(), passed.size()])
 	if flip:
 		check("bot, upside down: the halls really were upside down", passed.any(func(e: Array) -> bool: return e[1]))
+
+
+
+# ------------------------------------------------------------------ variety-4: TWO DOORS
+
+func _doors_data_tests() -> void:
+	var bad := []
+	for v in Mechanics.variants("door_fork").size():
+		for m in [1.0, -1.0]:
+			var errs := ChunkValidator.validate("door_fork", m, v)
+			if not errs.is_empty():
+				bad.append("v%d m%.0f: %s" % [v, m, errs])
+	check("doors: every variant x both mirrors passes the chunk validator", bad.is_empty(), str(bad))
+	check("doors: they work in both gravity states", ChunkLib.FLIP_OK.has("door_fork"))
+	var seen := Progress.flag("seen_doors")
+	Progress.set_flag("seen_doors", false)
+	check("doors: none before 1400 m; the rewriting signs only after you have chosen once", not Mechanics.allowed("door_fork", 1000.0, false, 1) and Mechanics.allowed_variants("door_fork", 3000.0, false) == [0])
+	Progress.set_flag("seen_doors", seen)
+
+
+## the door chunk built (forced), the player put just before the decision line in a lane
+func _door_run(variant: int, seq_after: Array = []) -> DoorFork:
+	InputRouter.sim_reset()
+	form_policy = "skip"
+	level.force_sequence([["vault_row", 1.0, false, 0], ["door_fork", 1.0, false, variant]] + seq_after)
+	level.start_run()
+	await step(6)
+	for ch: Dictionary in level.chunks:
+		if ch.id == "door_fork" and (ch.builder as ChunkBuilder).doors:
+			return (ch.builder as ChunkBuilder).doors
+	return null
+
+
+func _cross_in(df: DoorFork, who: String) -> void:
+	var par := df.get_parent() as Node3D
+	var side := df.azrael_side if who == "azrael" else -df.azrael_side
+	player.teleport(par.to_global(Vector3(side * df.lane_x, 0.05, df.decide_z + 2.0)), 0.0, 0.0)
+	for k in 40:
+		player.velocity = Vector3(0, 0, -12.0)
+		await get_tree().physics_frame
+
+
+func _doors_rule_tests() -> void:
+	var df := await _door_run(0)
+	check("doors: the door chunk is built with its two doors", df != null)
+	if df == null:
+		return
+	var n_before := level.chunks.size()
+	var last_id: String = level.chunks[-1].id
+	check("doors: nothing is built past the doors until you choose", last_id == "door_fork" and level.waiting_doors == df, "last %s" % last_id)
+	var aff := Progress.count("affinity_azrael")
+	level.pursuer.gap = 6.0
+	var g := level.pursuer.gap
+	await _cross_in(df, "azrael")
+	await step(4)
+	var after: Array = level.chunks.slice(level.chunks.find(level.chunks.filter(func(c: Dictionary) -> bool: return c.id == "door_fork")[0]) + 1)
+	check("doors (Azrael's): chosen by the lane you are in", df.choice == "azrael" and level.doors_chosen == ["azrael"])
+	check("doors (Azrael's): Gap +0.3, affinity Azrael +1", level.pursuer.gap >= g + 0.2 and Progress.count("affinity_azrael") == aff + 1, "gap %.2f -> %.2f" % [g, level.pursuer.gap])
+	check("doors (Azrael's): the chunks after it are built now", level.chunks.size() > n_before)
+	# the next two chunks follow the choice: Director heat 1
+	level.force_sequence([])
+	level._forced = []
+	var heats := []
+	level.door_plan = {"who": "azrael", "left": 2}
+	for k in 2:
+		heats.append(level.target_heat())
+		level.door_plan.left = int(level.door_plan.left) - 1
+	check("doors (Azrael's): the Director deals the next two at heat 1", heats == [1, 1], str(heats))
+	# Malice's door: heat +1, a guaranteed event, the Stubs bonus
+	df = await _door_run(0)
+	level.events.enabled = true
+	var affm := Progress.count("affinity_malice")
+	await _cross_in(df, "malice")
+	await step(2)
+	check("doors (Malice's): chosen by the lane, affinity Malice +1, an event guaranteed", df.choice == "malice" and Progress.count("affinity_malice") == affm + 1 and level.events.guarantee)
+	check("doors (Malice's): its chunks pay a Stubs bonus", level.score.doors_malice == 1 and RunScore.stubs_for({"doors_malice": 1}) == int(Mechanics.data("doors").stubs_malice))
+	level.door_plan = {"who": "malice", "left": 2}
+	var wave := level._wave_heat()
+	check("doors (Malice's): the Director deals hotter chunks (heat +1)", level.target_heat() == mini(3, wave + 1), "%d vs wave %d" % [level.target_heat(), wave])
+	level.door_plan = {}
+	level.events.enabled = false
+	level.events.guarantee = false
+	# the twist: the signs swap once, before the decision window
+	df = await _door_run(1)
+	var side0 := df.azrael_side
+	var par := df.get_parent() as Node3D
+	player.teleport(par.to_global(Vector3(0.0, 0.05, df.decide_z + 60.0)), 0.0, 0.0)
+	var swapped_at := -1.0
+	for k in 120 * 5:
+		player.velocity = Vector3(0, 0, -16.0)
+		await get_tree().physics_frame
+		var lp := par.to_local(player.global_position)
+		if df.azrael_side != side0 and swapped_at < 0.0:
+			swapped_at = (lp.z - df.decide_z) / 16.0
+		if df.choice != "":
+			break
+	check("doors (rewrite): the signs swap once, >= 1.5 s before the decision line", swapped_at >= 1.5, "%.2f s before" % swapped_at)
+	# the vote is early
+	var voted_at := -1.0
+	df = await _door_run(0)
+	par = df.get_parent() as Node3D
+	player.teleport(par.to_global(Vector3(-3.2, 0.05, df.decide_z + 70.0)), 0.0, 0.0)
+	var n0 := level.voice.log.size()
+	for k in 120 * 5:
+		player.velocity = Vector3(0, 0, -16.0)
+		await get_tree().physics_frame
+		if voted_at < 0.0:
+			for e: Array in level.voice.log.slice(n0):
+				if String(e[2]) in ["The quiet door. Please.", "Fire exit, Boss. Live a little."]:
+					voted_at = (par.to_local(player.global_position).z - df.decide_z) / 16.0
+		if df.choice != "":
+			break
+	check("doors: the companions vote before the decision window (>= 1.5 s), never in it", voted_at >= 1.5, "%.2f s before" % voted_at)
+
+
+func _doors_bot_tests() -> void:
+	for who in ["azrael", "malice"]:
+		await _bot_doors("right way up, %s's door" % who, who, [["vault_row", 1.0, false, 0], ["door_fork", 1.0, false, 0], ["vault_row", 1.0, false, 0], ["door_fork", -1.0, false, 0], ["quiet_hall", 1.0, false, 0]], false)
+	await _bot_doors("upside down", "malice", [["rewrite_hall", 1.0], ["door_fork", 1.0, null, 0], ["vault_row", 1.0, null, 0], ["door_fork", -1.0, null, 0], ["quiet_hall", 1.0, null, 0]], true)
+	door_policy = "azrael"
+
+
+func _bot_doors(tag: String, who: String, seq: Array, flip: bool) -> void:
+	InputRouter.sim_reset()
+	glyph_policy = "strike" if flip else "skip"
+	door_policy = who
+	level.force_sequence(seq)
+	level.start_run()
+	await step(8)
+	_done.clear()
+	_stall_t = 0.0
+	var r0 := level.rescues
+	var stalled := false
+	var upside := false
+	for k in 120 * 30:
+		await get_tree().physics_frame
+		bot()
+		if level.seated:
+			break
+		if _stall_t > 6.0:
+			stalled = true
+			break
+		for ch: Dictionary in level.chunks:
+			if ch.id == "door_fork" and (ch.node as Node3D).global_basis.y.y < 0.0:
+				upside = true
+		if level.current_chunk().get("id", "") == "quiet_hall" and (not flip or level.dial.flipped):
+			break
+	check("bot, %s: runs the door forks (no soft-lock, no rescue, not seated)" % tag, not stalled and not level.seated and level.rescues == r0, "chosen %s" % [level.doors_chosen])
+	check("bot, %s: takes that door both times" % tag, level.doors_chosen.size() >= 2 and level.doors_chosen.all(func(w: String) -> bool: return w == who), str(level.doors_chosen))
+	if flip:
+		check("bot, upside down: the door forks really were upside down", upside)

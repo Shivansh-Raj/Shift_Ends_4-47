@@ -197,6 +197,7 @@ func beam(z: float, side: float, period_k := 1.0, phase := 0.0) -> BeamPass:
 var beams: Array[BeamPass] = []
 var lanes: NumberLanes                ## variety-2: the fork's lanes
 var lecterns: Array[FormLectern] = [] ## variety-3
+var doors: DoorFork                   ## variety-4
 var ctx := {}                         ## variety: the Director's state for this chunk (rng, memory_number)
 
 

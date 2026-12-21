@@ -348,6 +348,9 @@ func start_run(seed := -1) -> void:
 	dial.reset()
 	planned_flip = false
 	waiting_glyph = null
+	waiting_doors = null
+	door_plan = {}
+	doors_chosen.clear()
 	mech_ctx.clear()
 	_pending_form_chunk = {}
 	forms_applied.clear()
@@ -358,7 +361,7 @@ func start_run(seed := -1) -> void:
 	pursuer.begin(player)
 	telemetry.begin(player)
 	_add_chunk("start", 1.0)
-	while waiting_glyph == null and next_z0 > -(AHEAD_CHUNKS * ChunkLib.LEN + START_LEN):
+	while waiting_glyph == null and waiting_doors == null and next_z0 > -(AHEAD_CHUNKS * ChunkLib.LEN + START_LEN):
 		_add_next()
 	run_count += 1
 	voice.begin_run()
@@ -503,6 +506,12 @@ func _pick() -> Array:
 ## HEAT CURVE: waves of rising heat with a breather after each wave; waves get hotter as the run goes on.
 ##   wave n: [1, 2, 2+, 3] (capped by how far in you are), then a heat-0 breather.
 func target_heat() -> int:
+	if int(door_plan.get("left", 0)) > 0:          # variety-4: the door you chose decides the next chunks
+		return 1 if door_plan.who == "azrael" else mini(3, _wave_heat() + 1)
+	return _wave_heat()
+
+
+func _wave_heat() -> int:
 	var i := history.size()
 	var pos := i % 5
 	if pos == 4:
@@ -668,7 +677,34 @@ func _apply_form_to(rule: String, ch: Dictionary) -> void:
 				for f in b.floors:
 					b.wet(f.x, f.y, -ChunkBuilder.HALF_W, ChunkBuilder.HALF_W)
 
+## TWO DOORS: the fork the Director is waiting on, and what was chosen for the chunks after it
+var waiting_doors: DoorFork
+var door_plan := {}
+var doors_chosen: Array = []           ## (tests) [who, ...]
+
+
+func _on_door(who: String) -> void:
+	waiting_doors = null
+	var cfg := Mechanics.data("doors")
+	door_plan = {"who": who, "left": int(cfg.get("chunks", 2))}
+	doors_chosen.append(who)
+	Progress.inc("affinity_" + who)
+	Progress.set_flag("seen_doors")
+	if who == "azrael":
+		pursuer.change(float(cfg.get("gap_azrael", 0.3)), "door_azrael")
+	else:
+		events.guarantee = true
+		score.doors_malice += 1
+	voice.event("doors_" + who)
+	telemetry.juice("door_" + who)
+
+
 func _variety_after_build(id: String, b: ChunkBuilder, holder: Node3D, variant: int) -> void:
+	if b.doors:
+		waiting_doors = b.doors
+		b.doors.chosen.connect(_on_door)
+	elif int(door_plan.get("left", 0)) > 0 and id != "start":
+		door_plan.left = int(door_plan.left) - 1
 	# STAMP THE FORM: a stamped form's rule covers the next chunks; ones not built yet get it here
 	for lec in b.lecterns:
 		lec.stamped.connect(func(rule: String) -> void: apply_form(rule, holder))
@@ -710,7 +746,9 @@ func _physics_process(_dt: float) -> void:
 		if waiting_glyph and waiting_glyph.resolved:
 			planned_flip = dial.flipped
 			waiting_glyph = null
-	while waiting_glyph == null and next_z0 > pz - AHEAD_CHUNKS * ChunkLib.LEN:
+	if waiting_doors and not is_instance_valid(waiting_doors):
+		waiting_doors = null
+	while waiting_glyph == null and waiting_doors == null and next_z0 > pz - AHEAD_CHUNKS * ChunkLib.LEN:
 		_add_next()
 	if stuck_guard:
 		_stuck_check(_dt)

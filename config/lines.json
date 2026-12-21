@@ -1223,6 +1223,68 @@
     "event": "form_7b"
    },
    "text": "Form 7-B. We weren't to read it."
+  },
+  {
+   "id": "doors_vote_a",
+   "who": "azrael",
+   "priority": 3,
+   "when": {
+    "event": "doors_vote"
+   },
+   "text": "The quiet door. Please.",
+   "reply": {
+    "who": "malice",
+    "text": "The LOUD one. Obviously."
+   }
+  },
+  {
+   "id": "doors_vote_m",
+   "who": "malice",
+   "priority": 3,
+   "when": {
+    "event": "doors_vote"
+   },
+   "text": "Fire exit, Boss. Live a little.",
+   "reply": {
+    "who": "azrael",
+    "text": "Or the quiet one. Breathe."
+   }
+  },
+  {
+   "id": "doors_azrael_a",
+   "who": "azrael",
+   "priority": 2,
+   "when": {
+    "event": "doors_azrael"
+   },
+   "text": "Thank you. Two quiet rooms."
+  },
+  {
+   "id": "doors_azrael_m",
+   "who": "malice",
+   "priority": 2,
+   "when": {
+    "event": "doors_azrael"
+   },
+   "text": "Boring. Fine. Boring."
+  },
+  {
+   "id": "doors_malice_m",
+   "who": "malice",
+   "priority": 2,
+   "when": {
+    "event": "doors_malice"
+   },
+   "text": "Alarm's going. Now we're having fun."
+  },
+  {
+   "id": "doors_malice_a",
+   "who": "azrael",
+   "priority": 2,
+   "when": {
+    "event": "doors_malice"
+   },
+   "text": "Noted. Hold on."
   }
  ]
 }

@@ -156,5 +156,24 @@
         }
       ]
     }
+  },
+  "doors": {
+    "_doc": "TWO DOORS (doc 19 2.3). Azrael's door: the next `chunks` chunks at heat 1, Gap gap_azrael. Malice's: heat +1, one guaranteed event, stubs_malice bonus Stubs (about double for those chunks). 'rewrite': the signs swap once, >= 2 s before the decision line.",
+    "chunks": 2,
+    "gap_azrael": 0.3,
+    "stubs_malice": 8,
+    "first_after_m": 1400.0,
+    "variants": {
+      "door_fork": [
+        {
+          "name": "teach"
+        },
+        {
+          "name": "rewrite",
+          "after_m": 2400.0,
+          "rewrite": true
+        }
+      ]
+    }
   }
 }

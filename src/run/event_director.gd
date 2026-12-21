@@ -44,6 +44,7 @@ var _since := 0.0
 var _last_chunk: Dictionary = {}
 var _zone := 0
 var _big_due := false
+var guarantee := false                 ## variety-4: Malice's door: the next eligible chunk gets an event
 var _force_i := 0
 var _recent: Array[String] = []
 
@@ -60,6 +61,7 @@ func begin_run() -> void:
 	_since = 0.0
 	_zone = 0
 	_big_due = false
+	guarantee = false
 	_last_chunk = {}
 	_recent.clear()
 	level.dark_from_z = -INF
@@ -139,7 +141,7 @@ func _physics_process(dt: float) -> void:
 	if nxt.is_empty() or nxt == _last_chunk:
 		return
 	_last_chunk = nxt
-	if active.size() >= MAX_ACTIVE or _since < MIN_GAP_S:
+	if active.size() >= MAX_ACTIVE or (_since < MIN_GAP_S and not guarantee):
 		return
 	var heat := int(ChunkLib.META.get(nxt.id, {"heat": 0}).heat)
 	if heat < 2:
@@ -147,13 +149,14 @@ func _physics_process(dt: float) -> void:
 	if ChunkLib.META.get(nxt.id, {}).has("mechanic"):
 		return                                       # variety: a mechanic chunk is already the moment (doc 19)
 	var p := 0.10 + 0.12 * heat + 0.04 * minf(dist / 1000.0, 3.0)
-	if _big_due:
+	if _big_due or guarantee:
 		p = 1.0
 	if randf() > p:
 		return
 	var id := pick(nxt)
 	if id != "":
 		start(id, nxt, _big_due)
+		guarantee = false
 
 
 func _chunk_ahead(lead: float) -> Dictionary:

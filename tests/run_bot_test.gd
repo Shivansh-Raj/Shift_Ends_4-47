@@ -22,6 +22,7 @@ var _shoot_cd := 0
 var _swing_cd := 0
 var glyph_policy := "skip"      ## M3: "strike" = shoot every glyph, "skip" = run past
 var form_policy := "stamp"      ## variety-3: "stamp" = shoot every form, "skip" = run past
+var door_policy := "azrael"     ## variety-4: which door the bot takes
 
 
 func _glyph_ahead() -> RuleGlyph:
@@ -149,6 +150,15 @@ func bot() -> void:
 				_aim_at(lec.aim_point())
 				tap("shoot")
 				break
+	# variety-4: take the chosen door (steer into its lane before the decision line)
+	for df: DoorFork in get_tree().get_nodes_in_group("door_fork"):
+		if df.get_parent() is Node3D:
+			var par := df.get_parent() as Node3D
+			var lp := par.to_local(player.global_position)
+			if lp.z - df.decide_z < 30.0 and lp.z > df.door_z - 1.0:
+				var want := door_policy if df.choice == "" else df.choice
+				var side := df.azrael_side if want == "azrael" else -df.azrael_side
+				tx = par.to_global(Vector3(side * df.lane_x, 0.0, lp.z)).x
 	# variety-1: thread a beam's dark part (the side the patch will not be on when we arrive)
 	for bp: BeamPass in get_tree().get_nodes_in_group("beam_pass"):
 		var bx := bp.bot_x(player)
