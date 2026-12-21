@@ -1,0 +1,18 @@
+PASS  the save is clean
+LAUNCH    2.0 s  content notice on screen (loader warm-up done)
+PASS  content notice shown on a clean save
+LAUNCH   12.7 s  prologue starts (level built and prewarmed)
+PASS  the prologue plays on a clean save
+LAUNCH  175.7 s  prologue finished after 163 s
+LAUNCH PERF prologue: 18575 frames avg 8.8 ms p99 17.8 max 112, over 30 ms: 16
+PASS  the first run is the tutorial
+LAUNCH  220.1 s  tutorial: seated=true at 603 m after 44 s (rescues 0, falls 0, hints 0)
+LAUNCH PERF tutorial: 3856 frames avg 11.4 ms p99 19.0 max 249, over 30 ms: 11
+PASS  the tutorial reaches its scripted catch (~600 m)
+PASS  the tutorial is marked done
+PASS  the second run is a real one (not the tutorial)
+LAUNCH  312.7 s  first run: reached 1257 m in 90 s (seated 0, rescues 0, Director violations 0)
+LAUNCH PERF first run: 6993 frames avg 12.9 ms p99 19.2 max 173, over 30 ms: 14
+PASS  the first real run plays (> 500 m, no rescue)
+PASS  it will not show the prologue or notice again
+FIRST LAUNCH: 0 failed
