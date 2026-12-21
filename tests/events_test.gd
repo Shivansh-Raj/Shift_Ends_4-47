@@ -229,10 +229,11 @@ func _misc_test() -> void:
 	check("reward: Stubs for events (2 each, big 5)", RunScore.stubs_for(r) == 2 * EventDirector.STUBS + (EventDirector.STUBS_BIG - EventDirector.STUBS), "%d" % RunScore.stubs_for(r))
 	# the dev key
 	var k := InputEventKey.new()
-	k.keycode = KEY_F6
+	Game.dev = true
+	k.keycode = KEY_F4
 	k.pressed = true
 	level.events._unhandled_input(k)
-	check("dev key F6 forces an event", level.events.active.size() >= 1, "%d active" % level.events.active.size())
+	check("dev key F4 forces an event", level.events.active.size() >= 1, "%d active" % level.events.active.size())
 	# two at most, even when forced
 	for i in 4:
 		level.events.force_next()

@@ -49,6 +49,8 @@ func _physics_process(dt: float) -> void:
 		trail.pop_front()
 	super._physics_process(dt)
 	for u: Dictionary in ups:
+		if not is_instance_valid(u.n):
+			continue                              # (a runner you killed and the game has freed)
 		var n: CrowdRunner = u.n
 		if not is_instance_valid(n) or n.dead:
 			continue
@@ -80,6 +82,8 @@ func _tell_tick(_dt: float) -> void:
 func _active_tick(_dt: float) -> void:
 	for sw: float in swings.duplicate():
 		for u: Dictionary in ups:
+			if not is_instance_valid(u.n):
+				continue                              # (a runner you killed and the game has freed)
 			var n: CrowdRunner = u.n
 			if not is_instance_valid(n) or n.dead or float(u.cut) >= sw:
 				continue

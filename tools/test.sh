@@ -9,8 +9,15 @@ rc=0
 for t in movement combat enemy power echo rules run m2 m3 m4 m5 m6 m7 runbot stability gore events dread story variety; do
   if [ "$WHICH" = "all" ] || [ "$WHICH" = "$t" ]; then
     echo "##### $t tests"
-    tools/run_timeout.sh "${TEST_TIMEOUT:-300}" "$GODOT" --headless --path . --fixed-fps 120 res://tests/${t//runbot/run_bot}_test.tscn 2>&1 | grep --line-buffered -v "^\s*$" | grep -E "^(PASS|FAIL|=== |COVERAGE|FREE RUN|FIGHT RUN|CHAOS|   t=|   FLAG|[0-9]+ failed|SCRIPT ERROR|ERROR|  *at:)"
-    st=${PIPESTATUS[0]}; if [ $st -ne 0 ]; then rc=1; echo "FAIL  suite $t exited with $st (142 = timed out)"; fi
+    log="${TMPDIR:-/tmp}/bad_omen_test_$t.log"
+    tools/run_timeout.sh "${TEST_TIMEOUT:-300}" "$GODOT" --headless --path . --fixed-fps 120 res://tests/${t//runbot/run_bot}_test.tscn > "$log" 2>&1
+    st=$?
+    grep -v "^\s*$" "$log" | grep -E "^(PASS|FAIL|=== |COVERAGE|FREE RUN|FIGHT RUN|CHAOS|   t=|   FLAG|[0-9]+ failed|SCRIPT ERROR|ERROR|  *at:)" | grep -v "^SCRIPT ERROR"
+    if [ $st -ne 0 ]; then rc=1; echo "FAIL  suite $t exited with $st (142 = timed out)"; fi
+    # a suite that "passes" while throwing is not passing: any script error fails it
+    n=$(grep -c "SCRIPT ERROR" "$log")
+    if [ "$n" -gt 0 ]; then rc=1; echo "FAIL  suite $t raised $n script errors:"; grep -A1 "SCRIPT ERROR" "$log" | grep -E "SCRIPT|at:" | sort | uniq -c | sort -rn | head -6; fi
+    rm -f "$log"
   fi
 done
 exit $rc

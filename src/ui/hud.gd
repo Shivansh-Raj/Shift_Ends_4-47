@@ -209,7 +209,7 @@ func _build_overlay(root: Control) -> void:
 		+ "watch your SHADOW and the WINDOWS, listen for the KEYS.\n" \
 		+ "SHOOT the Whistle-Blower before he blows, RING the gold bell (shoot / slash / parry) to jam shutters, BOUNCE on pink pads, SLIDE under dropping Crawlers.\n" \
 		+ "A WHITE GLOVE rising from the bottom = DASH or SLIDE to knock it away.   R = run again   F9 = switch to the Movement Gym\n" \
-		+ (("DEV: F6 gap number   F7 pin gap   F8 tailwind speed assist   F10 force chunk type\n") if Game.dev else "")) if Game.run_mode else \
+		+ (("DEV: F4 force event   F6 gap number   F7 pin gap   F8 tailwind speed assist   F10 force chunk type\n") if Game.dev else "")) if Game.run_mode else \
 		("Run at a VIOLET wall + hold forward = wall-run.   T rushers   Y echo   G flip gravity\n" \
 		+ "1 / 2 Shoulder Vote   F3 cycle rule   F4 vote     F9 = switch to RUN MODE\n")) \
 		+ "F1 debug   F2 tuning   Esc release mouse"

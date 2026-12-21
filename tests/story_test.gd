@@ -222,7 +222,7 @@ func _entry_tests() -> void:
 	var c := CounterView.new()
 	add_child(c)
 	c.refresh()
-	check("THE COUNTER offers Form 0 [P]", c._list.text.contains("FORM 0") and c._list.text.contains("[P]"))
+	check("THE COUNTER offers Form 0 [0] (not P: that is the perf overlay)", c._list.text.contains("FORM 0") and c._list.text.contains("[0]"))
 	c.queue_free()
 	var hud_src := FileAccess.get_file_as_string("res://src/ui/hud.gd")
 	check("Esc menu has 'Replay the prologue' (source check)", hud_src.contains("\"Replay the prologue\", \"prologue\"") and hud_src.contains("Prologue.play("))

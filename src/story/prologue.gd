@@ -2,7 +2,7 @@ class_name Prologue
 extends RefCounted
 ## THE NIGHT SHIFT (doc 18): where the prologue is played from.
 ##   * the first launch in Run Mode, after the content notice, before the first run (ends by handing off INTO the run)
-##   * THE COUNTER: [P] "Form 0. The night in question. Please do not read it."   (replay: back to the Counter)
+##   * THE COUNTER: [0] "Form 0. The night in question. Please do not read it."   (replay: back to the Counter)
 ##   * the Esc menu: "Replay the prologue"                                         (replay: back to the menu)
 ## While it plays the tree is paused (the run waits behind it) and Game.cutscene is set so Main leaves pausing alone.
 

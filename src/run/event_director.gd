@@ -6,7 +6,7 @@ extends Node
 ##  BIG     the "event of the run": once per ZONE_M, a bigger version of one event.
 ##  REWARD  survive it (still running when it ends) -> Gap + Stubs; Malice comments on the credit.
 ##  CAPS    MAX_LIGHTS event lights, MAX_CROWD crowd bodies in total.
-##  DEV     F6 forces the next event in the list (Shift+F6: the big version).
+##  DEV     F4 forces the next event in the list (Shift+F4: the big version). Dev builds only (F6 is the Gap readout).
 ## Each event is a RunEvent living in the chunk it happens in (see run_event.gd for the fairness rules).
 
 const IDS := ["power_failure", "ceiling_collapse", "stampede", "shutter_cascade", "flood", "gravity_storm", "pa_number",
@@ -254,7 +254,7 @@ func stubs() -> int:
 
 
 func _unhandled_input(ev: InputEvent) -> void:
-	if ev is InputEventKey and ev.pressed and not ev.echo and ev.keycode == KEY_F6:
+	if Game.dev and ev is InputEventKey and ev.pressed and not ev.echo and ev.keycode == KEY_F4:
 		var id := force_next(ev.shift_pressed)
 		if level.look:
 			level.look.toast("EVENT: %s%s" % [id.to_upper().replace("_", " "), " (BIG)" if ev.shift_pressed else ""] if id != "" else "NO CHUNK AHEAD FITS AN EVENT")

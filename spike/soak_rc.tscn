@@ -1,0 +1,6 @@
+[gd_scene load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://spike/soak_rc.gd" id="1"]
+
+[node name="SoakRC" type="Node"]
+script = ExtResource("1")

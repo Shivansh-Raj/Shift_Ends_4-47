@@ -1,7 +1,7 @@
 class_name CounterView
 extends Control
 ## THE COUNTER (M6, minimal): Mr. Dunmore's desk between runs. View the fragments you have; look at the Permits you
-## cannot buy yet (the shop is a shell until Phase 2). Opened with C on the Seated screen; C / Esc / Space closes it.
+## cannot buy yet (the shop is a shell until Phase 2). Opened with C on the Seated screen; C / Esc closes it. 0 = Form 0 (the prologue).
 
 const LIST_ROWS := 5
 const PERMITS := [
@@ -67,7 +67,7 @@ func refresh() -> void:
 	elif strip:
 		strip.clear()
 	t += "\nPERMITS  (not yet issued: Phase 2)   " + ",  ".join(PERMITS.map(func(p: Array) -> String: return String(p[0]))) + "\n"
-	t += "\nFORM 0  \"The night in question. Please do not read it.\"   [P] read it anyway"
+	t += "\nFORM 0  \"The night in question. Please do not read it.\"   [0] read it anyway"
 	t += "\n[C] / [ESC] back to your seat"
 	_list.text = t
 
@@ -78,7 +78,7 @@ func _unhandled_input(e: InputEvent) -> void:
 	match (e as InputEventKey).keycode:
 		KEY_UP: _pick = maxi(0, _pick - 1)
 		KEY_DOWN: _pick = mini(Meta.load_fragments().size() - 1, _pick + 1)
-		KEY_P:
+		KEY_0, KEY_KP_0:
 			Prologue.play(get_tree().current_scene, true)     # the prologue again; back to the Counter afterwards
 		KEY_C, KEY_ESCAPE:
 			visible = false

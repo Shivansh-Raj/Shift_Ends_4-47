@@ -58,6 +58,8 @@ func _tell_tick(_dt: float) -> void:
 		tell_light(Vector3(side * 5.0, 2.4, zm), Color(1.0, 0.45, 0.15), 3.5, 10.0)
 		tell_anim()
 	for r: Dictionary in runners:
+		if not is_instance_valid(r.n):
+			continue                              # (a runner you killed and the game has freed)
 		var n: CrowdRunner = r.n
 		if is_instance_valid(n) and n.body:
 			n.body.play("dormant", 0.0)
@@ -66,6 +68,8 @@ func _tell_tick(_dt: float) -> void:
 func _active_tick(_dt: float) -> void:
 	var pl := player_local()
 	for r: Dictionary in runners:
+		if not is_instance_valid(r.n):
+			continue                              # (a runner you killed and the game has freed)
 		var n: CrowdRunner = r.n
 		if not is_instance_valid(n) or n.dead:
 			continue
