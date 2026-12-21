@@ -259,9 +259,10 @@ func _set_tests() -> void:
 			check("set: the long arm only with Disturbing ON", st._arm_done)
 		else:
 			check("set: no long arm with Disturbing OFF", not st._arm_done)
-			check("set: Disturbing OFF: the reflection's face is a frosted patch, not the ticket", st.frost_patch.visible and not st.ticket_face.visible)
+			var p5 := PanelSequence.resolve(_panels()[4], false, false)
+			check("set: Disturbing OFF: no ticket on the reflection, condensation drawn over the face", not st.ticket_face.visible and p5.has("veil"))
 		if dist:
-			check("set: Disturbing ON: the blank ticket-face, no frost", st.ticket_face.visible and not st.frost_patch.visible)
+			check("set: Disturbing ON: the blank ticket-face, no veil", st.ticket_face.visible and not PanelSequence.resolve(_panels()[4], true, false).has("veil"))
 		check("set: the board ends on 0447 (%s)" % tag, st.board_text.text.contains("0447"))
 		check("set: the flame is Malice's warm colour (%s)" % tag, (st._flame_mat(1.0).albedo_texture as ImageTexture).get_image().get_pixel(48, 124).r > 0.6)
 		st.queue_free()

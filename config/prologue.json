@@ -399,7 +399,15 @@
      ],
      "variants": {
       "disturbing_off": {
-       "note": "The reflection is only a dark blur (no ticket-face)."
+       "note": "Condensation on the glass over the face (no ticket).",
+       "veil": {
+        "at": [
+         -10.3,
+         1.5,
+         -11.79
+        ],
+        "radius": 0.24
+       }
       }
      },
      "focal": [
@@ -444,16 +452,16 @@
       },
       "to": {
        "pos": [
-        1.6,
-        1.6,
-        -4.2
+        0.7,
+        1.85,
+        -6.2
        ],
        "look": [
-        -2.0,
+        -1.3,
         2.1,
         -12.4
        ],
-       "fov": 72
+       "fov": 58
       },
       "ease": "out"
      },
@@ -462,7 +470,8 @@
       "reflection": false,
       "coin": false,
       "sold_out": false,
-      "ambient": 0.45
+      "ambient": 0.45,
+      "clock_lit": true
      },
      "captions": [
       {
@@ -482,6 +491,20 @@
        "db": -26,
        "pitch": 0.5
       }
+     ],
+     "ink": {
+      "exposure": 1.45,
+      "paper_level": 0.6,
+      "black_level": 0.08,
+      "vignette": 0.65,
+      "vig_radius": 0.85,
+      "fill": 0.02
+     },
+     "focal": [
+      0.1,
+      0.2,
+      0.8,
+      0.45
      ]
     },
     {
@@ -701,32 +724,33 @@
       "from": {
        "pos": [
         8.3,
-        2.45,
-        -9.6
+        2.0,
+        -8.5
        ],
        "look": [
         8.3,
-        2.55,
+        2.05,
         -12.3
        ],
-       "fov": 40
+       "fov": 44
       },
       "to": {
        "pos": [
         8.3,
-        2.5,
-        -10.4
+        2.1,
+        -9.3
        ],
        "look": [
         8.3,
-        2.55,
+        2.15,
         -12.3
        ],
-       "fov": 40
+       "fov": 42
       }
      },
      "set": {
-      "board": "NOW SERVING\n0444"
+      "board": "NOW SERVING\n0444",
+      "ambient": 0.6
      },
      "anim": "board",
      "captions": [
@@ -772,6 +796,20 @@
        "at": 4.5,
        "db": -10
       }
+     ],
+     "ink": {
+      "exposure": 1.45,
+      "paper_level": 0.6,
+      "black_level": 0.08,
+      "vignette": 0.6,
+      "vig_radius": 0.75,
+      "fill": 0.02
+     },
+     "focal": [
+      0.2,
+      0.1,
+      0.6,
+      0.55
      ]
     },
     {
@@ -1249,7 +1287,10 @@
       "glove": false,
       "torch_high": false,
       "lamp": true,
-      "board": "NOW SERVING\n0447"
+      "board": "NOW SERVING\n0447",
+      "employee": false,
+      "ambient": 0.6,
+      "lamp_k": 1.4
      },
      "anim": "dive",
      "balloons": [
@@ -1280,6 +1321,20 @@
        "at": 6.2,
        "db": -8
       }
+     ],
+     "ink": {
+      "exposure": 1.55,
+      "paper_level": 0.6,
+      "black_level": 0.08,
+      "vignette": 0.6,
+      "vig_radius": 0.8,
+      "fill": 0.02
+     },
+     "focal": [
+      0.1,
+      0.25,
+      0.8,
+      0.55
      ]
     }
    ]

@@ -32,7 +32,6 @@ var sitters: Array[JumperBody] = []
 var long_arm: JumperBody
 var reflection: Node3D
 var ticket_face: MeshInstance3D
-var frost_patch: MeshInstance3D
 var _lamp_default := Transform3D()
 var backdrop: MeshInstance3D
 var sheets: Array[MeshInstance3D] = []
@@ -307,6 +306,7 @@ func _back_wall() -> void:
 		c.set_meta("h", hh)
 		c.set_meta("m", mm)
 		clocks.append(c)
+		_clock_lamp(c)
 	# side-wall clocks too (panel 6's pull back reveals more and more of them)
 	for z in [-9.0, -5.0, -1.0]:
 		var c2 := Node3D.new()
@@ -323,6 +323,7 @@ func _back_wall() -> void:
 		c2.set_meta("h", h2)
 		c2.set_meta("m", m2)
 		clocks.append(c2)
+		_clock_lamp(c2)
 	var posters := [["THERE IS NO \"I\"\nIN OVERTIME.", -6.9], ["SMILE!\nTHE CLIENT\nCAN HEAR IT.", -5.4], ["TEAMWORK\nmakes the\nDEADLINE\nwork.", 2.0]]
 	for p: Array in posters:
 		_box(Vector3(p[1], 1.65, WALL_Z + 0.015), Vector3(0.66, 0.9, 0.03), _flat(Color(0.05, 0.05, 0.06)))
@@ -333,8 +334,9 @@ func _back_wall() -> void:
 	var board := _put("NowServing", Vector3(8.3, 2.55, WALL_Z + 0.12))
 	board.material_override = _flat(Color(0.04, 0.045, 0.05))          # (its atlas face carries the Waiting Room's own number)
 	board.scale = Vector3(1.3, 1.0, 0.75)
-	board_text = _label("", Vector3(8.3, 2.55, WALL_Z + 0.32), 0.0030, Color(0.72, 1.0, 0.82), null, 56)
+	board_text = _label("", Vector3(8.3, 2.55, WALL_Z + 0.32), 0.0036, Color(0.72, 1.0, 0.82), null, 56)
 	board_text.shaded = false
+	board_text.font = FormLectern.bold_font()                       # heavy: the ink pen ate the thin number
 	var vend := _put("Vending", Vector3(-10.2, 0, WALL_Z + 0.45))
 	vend.material_override = _flat(Color(0.2, 0.22, 0.25))              # panel 5 is about ONE thing: the face in the glass. A flat cabinet
 	_box(Vector3(0, -0.4, 1.8), Vector3(0.86, 0.05, 0.1), _flat(Color(0.8, 0.92, 0.88), true), vend)      # (the lit header strip)
@@ -356,8 +358,22 @@ func _back_wall() -> void:
 	coin.rotation.x = PI * 0.5
 
 
+## a small cool lamp on each clock face ("clock_lit": panel 6, where the clocks ARE the subject)
+var clock_lamps: Array[OmniLight3D] = []
+
+func _clock_lamp(c: Node3D) -> void:
+	var l := OmniLight3D.new()
+	l.light_color = Color(0.85, 0.92, 1.0)
+	l.light_energy = 1.6
+	l.omni_range = 0.9
+	l.visible = false
+	c.add_child(l)
+	l.position = Vector3(0, 0.4, 0)
+	clock_lamps.append(l)
+
+
 func _people() -> void:
-	employee = _sitter(Vector3(0, 0, 0.6), PI, 0)
+	employee = _sitter(Vector3(0, 0, 0.6), PI, 2)         # the short-haired head: a head, not a mask strapped to one (face never shown)
 	for k in SITTER_DESKS.size():
 		var d: Vector2 = DESKS[SITTER_DESKS[k]]
 		var s := _sitter(Vector3(d.x, 0, d.y + 0.6), PI + deg_to_rad([24.0, -20.0, 28.0, -26.0, 22.0, -18.0][k]), k + 1)
@@ -385,21 +401,6 @@ func _people() -> void:
 	var rim_ticket := _box(Vector3(0, 1.8, 0.158), Vector3(0.21, 0.27, 0.01), _flat(Color(0.05, 0.05, 0.06), true), reflection)
 	rim_ticket.name = "TicketBorder"
 	ticket_face = _box(Vector3(0, 1.8, 0.166), Vector3(0.17, 0.23, 0.01), _flat(Color(0.97, 0.95, 0.9), true), reflection)
-	# Disturbing OFF: condensation on the glass, a soft pale oval where the face would be. Dots thin out toward its edge under the comic pass
-	frost_patch = MeshInstance3D.new()
-	var fq := QuadMesh.new()
-	fq.size = Vector2(0.5, 0.56)
-	frost_patch.mesh = fq
-	var fm := StandardMaterial3D.new()
-	fm.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	fm.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	fm.albedo_texture = _soft_oval()
-	fm.albedo_color = Color(0.9, 0.94, 0.97, 0.78)           # a veil, not a mask: the head still shows through it
-	fm.cull_mode = BaseMaterial3D.CULL_DISABLED
-	frost_patch.material_override = fm
-	reflection.add_child(frost_patch)
-	frost_patch.position = Vector3(0, 1.78, 0.24)
-	frost_patch.visible = false
 	# the hands (panel 3, 11): the employee's own, from the rig the player uses
 	for w in ["R", "L"]:
 		var h := FpRig.make(w)
@@ -595,17 +596,6 @@ func _flame_mat(grin: float) -> StandardMaterial3D:
 	return m
 
 
-## a white oval that fades to nothing at its edge (the condensation patch)
-func _soft_oval() -> ImageTexture:
-	var n := 64
-	var img := Image.create(n, n, false, Image.FORMAT_RGBA8)
-	for y in n:
-		for x in n:
-			var d := Vector2((x + 0.5) / n * 2.0 - 1.0, (y + 0.5) / n * 2.0 - 1.0).length()
-			img.set_pixel(x, y, Color(1, 1, 1, clampf(1.15 - d * 1.15, 0.0, 1.0) * 0.95))
-	return ImageTexture.create_from_image(img)
-
-
 func _paper_figure() -> Node3D:
 	var n := Node3D.new()
 	var st := SurfaceTool.new()
@@ -694,10 +684,9 @@ func apply(panel: Dictionary) -> void:
 	_long_arm(on_sitters and bool(state.get("long_arm", false)) and Game.disturbing)
 	reflection.visible = bool(state.get("reflection", false))
 	backdrop.visible = reflection.visible
-	# ON: a blank ticket for a face. OFF: condensation on the glass over it (a deliberate soft patch, not a broken texture)
+	# ON: a blank ticket for a face. OFF: no ticket; the panel draws condensation over the head (the panel's "veil", PanelView)
 	ticket_face.visible = Game.disturbing
 	reflection.get_node("TicketBorder").visible = Game.disturbing
-	frost_patch.visible = not Game.disturbing
 	lamp.visible = bool(state.get("lamp", true))
 	# LIGHTING IS PER PANEL (read from this panel's own "set", never carried over): ambient, lamp_k, screen_k, key
 	lamp.light_energy = 9.0 * float(s.get("lamp_k", 1.0))                # the key light
@@ -752,6 +741,8 @@ func apply(panel: Dictionary) -> void:
 		t.visible = true
 		t.set_instance_shader_parameter("glow", Color(1, 1, 1, 0.6 if tro else 0.0))
 	env.ambient_light_energy = float(s.get("ambient", 0.32))
+	for cl in clock_lamps:
+		cl.visible = bool(s.get("clock_lit", false))
 	coin.visible = bool(state.get("coin", false))
 	sold_out.visible = coin.visible or bool(state.get("sold_out", false))
 
@@ -874,15 +865,40 @@ func _long_arm(on: bool) -> void:
 	long_arm._add_rotation(long_arm._bone("uarm.L"), Quaternion(Vector3(0, 0, 1), -1.2))
 
 
-## 4:47. The head on the folded arms on the desk.
+## 4:47. A slump, not a fold: the curve runs through the spine, the shoulders round, the cheek turns onto the forearms,
+## which are placed on the desk (two-bone IK) with the elbows out.
+const SLUMP := {"spine": 0.66, "chest": 0.56, "neck": 0.30, "head": 0.14}
+
 func _head_down(on: bool) -> void:
 	if not on or _head_done or employee.skel == null:
 		return
 	_head_done = true
-	employee._add_rotation(employee._bone("spine"), Quaternion(Vector3.RIGHT, 0.35))
-	employee._add_rotation(employee._bone("chest"), Quaternion(Vector3.RIGHT, 0.45))
-	employee._add_rotation(employee._bone("neck"), Quaternion(Vector3.RIGHT, 0.35))
-	employee._add_rotation(employee._bone("head"), Quaternion(Vector3.RIGHT, 0.3))
-	for s in ["L", "R"]:
-		employee._add_rotation(employee._bone("uarm." + s), Quaternion(Vector3.RIGHT, 1.1))
-		employee._add_rotation(employee._bone("farm." + s), Quaternion(Vector3.UP, 1.2 * (1.0 if s == "L" else -1.0)))
+	for nm: String in SLUMP:
+		employee._add_rotation(employee._bone(nm), Quaternion(Vector3.RIGHT, float(SLUMP[nm])))
+	# shoulders rounded up and forward
+	employee._add_rotation(employee._bone("uarm.L"), Quaternion(Vector3(0, 0, 1), 0.25))
+	employee._add_rotation(employee._bone("uarm.R"), Quaternion(Vector3(0, 0, 1), -0.25))
+	# cheek on the arm: the head rolls to one side and turns away from the room
+	employee._add_rotation(employee._bone("neck"), Quaternion(Vector3(0, 0, 1), 0.28))
+	employee._add_rotation(employee._bone("head"), Quaternion(Vector3(0, 0, 1), 0.55))
+	employee._add_rotation(employee._bone("head"), Quaternion(Vector3.UP, -0.5))
+	# forearms across each other on the desk, under the head
+	_arm_to("L", Vector3(-0.33, 0.80, 0.22), Vector3(0.06, 0.80, 0.02))
+	_arm_to("R", Vector3(0.33, 0.80, 0.24), Vector3(-0.08, 0.83, 0.10))
+
+
+## put the elbow at `elbow_w` and the hand towards `hand_w` (world points)
+func _arm_to(side: String, elbow_w: Vector3, hand_w: Vector3) -> void:
+	_aim_bone(employee._bone("uarm." + side), employee._bone("farm." + side), elbow_w)
+	_aim_bone(employee._bone("farm." + side), employee._bone("hand." + side), hand_w)
+
+
+func _aim_bone(b: int, child: int, target_w: Vector3) -> void:
+	if b < 0 or child < 0:
+		return
+	var sk := employee.skel
+	var from := sk.get_bone_global_pose(b).origin
+	var cur := (sk.get_bone_global_pose(child).origin - from).normalized()
+	var want := (sk.global_transform.affine_inverse() * target_w - from).normalized()
+	if cur.cross(want).length() > 0.001:
+		employee._add_rotation(b, Quaternion(cur, want))

@@ -20,6 +20,46 @@ var _mat: ShaderMaterial
 var _age := 0.0
 var _layers: Array[TextureRect] = []
 var _lids: Lids
+var _veil: Veil
+
+
+## CONDENSATION on a pane (panel "veil": {"at": world point, "radius": metres}; used by panel 5 with Disturbing imagery off).
+## Drawn AFTER the comic pass, like the lettering: through the ink pass its beads turned into black splatter. A ragged pale
+## mist, a fine stipple, clear run-off trails and thin-rimmed beads, following the point on the glass as the camera moves.
+class Veil extends Control:
+	var centre := Vector2.ZERO
+	var r := 80.0
+	func _draw() -> void:
+		var g := RandomNumberGenerator.new()
+		g.seed = 447
+		var white := Color(0.95, 0.94, 0.9)
+		var ink := Color(0.1, 0.11, 0.14)
+		for i in 34:                                   # the mist: overlapping puffs, denser in the middle, ragged at the edge
+			var a := g.randf() * TAU
+			var d := sqrt(g.randf()) * r * 0.85
+			draw_circle(centre + Vector2(cos(a) * d, sin(a) * d * 1.15), g.randf_range(0.26, 0.48) * r, Color(white, 0.17))
+		for i in 420:                                  # grain
+			var a2 := g.randf() * TAU
+			var d2 := sqrt(g.randf()) * r * 1.2
+			draw_circle(centre + Vector2(cos(a2) * d2, sin(a2) * d2 * 1.15), g.randf_range(0.6, 1.4), Color(white, 0.9))
+		for i in 4:                                    # run-off trails: water wiping the mist, a bead at each end
+			var x := centre.x + (i - 1.5) * r * 0.36 + g.randf_range(-6.0, 6.0)
+			var y := centre.y + g.randf_range(-0.2, 0.3) * r
+			var ln := g.randf_range(0.6, 1.1) * r
+			var pts := PackedVector2Array()
+			for k in 14:
+				pts.append(Vector2(x + sin(k * 0.7 + i) * 1.8, y + ln * k / 13.0))
+			draw_polyline(pts, Color(ink, 0.30), 5.0, true)
+			draw_polyline(pts, Color(white, 0.55), 1.6, true)
+			_bead(pts[pts.size() - 1], r * 0.065, white, ink)
+		for i in 26:
+			var a3 := g.randf() * TAU
+			var d3 := sqrt(g.randf()) * r
+			_bead(centre + Vector2(cos(a3) * d3, sin(a3) * d3 * 1.15), g.randf_range(0.018, 0.045) * r, white, ink)
+	func _bead(at: Vector2, rad: float, white: Color, ink: Color) -> void:
+		draw_circle(at, rad, Color(white, 0.55))
+		draw_arc(at, rad, 0.0, TAU, 18, Color(ink, 0.55), 1.2, true)
+		draw_circle(at + Vector2(-rad, -rad) * 0.3, maxf(rad * 0.3, 0.8), Color(1, 1, 1, 1))
 
 
 ## panel 9: the brackets become closing eyelids over the last part of the panel ("eyelids": true)
@@ -64,6 +104,11 @@ func _ready() -> void:
 		_lids.size = rect.size
 		_lids.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		add_child(_lids)
+	if panel.has("veil"):
+		_veil = Veil.new()
+		_veil.size = rect.size
+		_veil.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		clip.add_child(_veil)
 	var frame := Panel.new()
 	var sb := StyleBoxFlat.new()
 	sb.draw_center = false
@@ -188,6 +233,16 @@ func tick(t: float, dt: float) -> void:
 	if _mat:
 		_mat.set_shader_parameter("fade", clampf(1.0 - _age / 0.35, 0.0, 1.0))
 	_shot(t)
+	if _veil:
+		var vl: Dictionary = panel.veil
+		var at := _v3(vl.at)
+		if cam:
+			var k := rect.size.x / float(vp.size.x)
+			_veil.centre = cam.unproject_position(at) * k
+			_veil.r = maxf(10.0, cam.unproject_position(at + Vector3(0, float(vl.radius), 0)).distance_to(cam.unproject_position(at)) * k)
+		else:
+			_veil.centre = rect.size * 0.5
+		_veil.queue_redraw()
 	if _lids:
 		_lids.k = smoothstep(0.6, 0.97, t / float(panel.get("dur", 8.0)))
 		_lids.queue_redraw()

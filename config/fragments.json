@@ -50,7 +50,8 @@
             "head_down": false,
             "employee": false,
             "lamp": true,
-            "troffers": true
+            "troffers": true,
+            "ambient": 0.85
           },
           "captions": [
             {
@@ -61,7 +62,15 @@
                 0.12
               ]
             }
-          ]
+          ],
+          "ink": {
+            "exposure": 1.6,
+            "paper_level": 0.58,
+            "black_level": 0.065,
+            "fill": 0.025,
+            "vignette": 0.35,
+            "vig_radius": 1.0
+          }
         }
       ]
     },
@@ -243,7 +252,8 @@
             "head_down": false,
             "employee": true,
             "lamp": true,
-            "troffers": true
+            "troffers": true,
+            "ambient": 0.75
           },
           "captions": [
             {
@@ -254,7 +264,15 @@
                 0.88
               ]
             }
-          ]
+          ],
+          "ink": {
+            "exposure": 1.6,
+            "paper_level": 0.58,
+            "black_level": 0.065,
+            "fill": 0.025,
+            "vignette": 0.35,
+            "vig_radius": 1.0
+          }
         }
       ]
     },
