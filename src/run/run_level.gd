@@ -349,6 +349,10 @@ func start_run(seed := -1) -> void:
 	planned_flip = false
 	waiting_glyph = null
 	mech_ctx.clear()
+	_pending_form_chunk = {}
+	forms_applied.clear()
+	dark_from_z = -INF
+	dark_to_z = INF
 	_since_glyph = 0
 	_glyph_every = _rng.randi_range(5, 7)
 	pursuer.begin(player)
@@ -608,14 +612,70 @@ func _add_chunk(id: String, mirror: float) -> void:
 			violations.append("skill triple %s at chunk %d" % [meta.skill, history.size()])
 		history.append({"id": id, "heat": meta.heat, "skill": meta.skill, "variant": variant, "flip": flip, "z0": next_z0 - origin_shift})
 	chunks.append({"id": id, "mirror": mirror, "z0": next_z0, "len": len, "node": holder, "builder": b, "flip": flip})
+	if not _pending_form_chunk.is_empty() and _pending_form_chunk.builder == b:
+		_apply_form_to(String(_pending_form_chunk.rule), chunks[-1])
+		_pending_form_chunk = {}
 	_last_id = id
 	next_z0 -= len
 
 
 ## variety (doc 19): state the Director carries between chunks
 var mech_ctx := {}
+var _pending_form_chunk := {}
+var forms_applied: Array = []          ## (tests) [rule, chunk id] in order
+
+
+## STAMP THE FORM (doc 19 2.4): the rule holds for the next `chunks` chunks after the one with the lectern, then lapses
+func apply_form(rule: String, holder: Node3D) -> void:
+	var n := int(Mechanics.data("forms").get("chunks", 2))
+	var at := -1
+	for i in chunks.size():
+		if chunks[i].node == holder:
+			at = i
+	var left := n
+	for i in range(at + 1, chunks.size()):
+		if left <= 0:
+			break
+		_apply_form_to(rule, chunks[i])
+		left -= 1
+	mech_ctx["form"] = {"rule": rule, "left": left}
+	voice.event("form_" + rule)
+	telemetry.juice("form_" + rule)
+	score.highlight("stamped FORM: %s" % String(FormLectern.FORMS[rule].word), 2.0)
+
+
+func _apply_form_to(rule: String, ch: Dictionary) -> void:
+	var holder: Node3D = ch.node
+	var b: ChunkBuilder = ch.builder
+	ch["form"] = rule
+	forms_applied.append([rule, ch.id])
+	match rule:
+		"shutters":
+			for s: Shutter in holder.find_children("*", "Shutter", true, false):
+				s.jam(600.0)
+		"queue":
+			for e in holder.get_children():
+				if e is Rusher and (e as Rusher).dormant:
+					(e as Rusher).trigger_dist = 0.0
+		"lights":
+			for bp in b.beams:
+				bp.set_enabled(false)
+			var z0 := holder.global_position.z
+			dark_from_z = z0 if not is_finite(dark_from_z) or dark_from_z == INF else maxf(dark_from_z, z0)
+			dark_to_z = z0 - float(ch.len) if not is_finite(dark_to_z) or dark_to_z == -INF else minf(dark_to_z, z0 - float(ch.len))
+		"wet":
+			if not ch.get("flip", false):
+				for f in b.floors:
+					b.wet(f.x, f.y, -ChunkBuilder.HALF_W, ChunkBuilder.HALF_W)
 
 func _variety_after_build(id: String, b: ChunkBuilder, holder: Node3D, variant: int) -> void:
+	# STAMP THE FORM: a stamped form's rule covers the next chunks; ones not built yet get it here
+	for lec in b.lecterns:
+		lec.stamped.connect(func(rule: String) -> void: apply_form(rule, holder))
+	var pend: Dictionary = mech_ctx.get("form", {})
+	if int(pend.get("left", 0)) > 0 and id != "form_hall":
+		pend.left = int(pend.left) - 1                               # applied once its chunk entry exists (_add_chunk)
+		_pending_form_chunk = {"rule": pend.rule, "builder": b, "holder": holder}
 	# NOW SERVING LANES, memory twist: a breather shows YOUR NUMBER on a PA board; the next memory fork calls it
 	if id == "number_fork" and b.lanes and b.lanes.memory:
 		mech_ctx.erase("memory_number")

@@ -24,6 +24,10 @@ func run() -> void:
 		await _director_tests()
 		await _beam_rule_tests()
 		await _beam_bot_tests()
+	if only == "" or only == "forms":
+		_forms_data_tests()
+		await _forms_rule_tests()
+		await _forms_bot_tests()
 	if only == "" or only == "lanes":
 		_lanes_data_tests()
 		await _lanes_rule_tests()
@@ -434,3 +438,144 @@ func _bot_lanes(tag: String, seq: Array, flip: bool) -> void:
 	check("bot, %s: reads the board and takes the called lane every time" % tag, done >= 2 and right == done, "%d/%d" % [right, done])
 	if flip:
 		check("bot, upside down: the forks really were upside down", upside)
+
+
+
+# ------------------------------------------------------------------ variety-3: STAMP THE FORM
+
+func _forms_data_tests() -> void:
+	var bad := []
+	for v in Mechanics.variants("form_hall").size():
+		for m in [1.0, -1.0]:
+			var errs := ChunkValidator.validate("form_hall", m, v)
+			if not errs.is_empty():
+				bad.append("v%d m%.0f: %s" % [v, m, errs])
+	check("forms: every variant x both mirrors passes the chunk validator", bad.is_empty(), str(bad))
+	var seen := Progress.flag("seen_forms")
+	Progress.set_flag("seen_forms", false)
+	check("forms: none before 1200 m; the first is the teaching one (SHUTTERS)", not Mechanics.allowed("form_hall", 1000.0, false, 1) and Mechanics.allowed_variants("form_hall", 3000.0, false) == [0] and Mechanics.variants("form_hall")[0].forms == ["shutters"])
+	Progress.set_flag("seen_forms", true)
+	check("forms: a choice of two from 1600 m, Dunmore's 7-B from 2200 m", Mechanics.allowed_variants("form_hall", 1700.0, false) == [0, 1] and Mechanics.allowed_variants("form_hall", 2300.0, false) == [0, 1, 2])
+	Progress.set_flag("seen_forms", seen)
+	check("forms: each one-word title is readable at a glance (<= 11 letters)", FormLectern.FORMS.values().all(func(f: Dictionary) -> bool: return String(f.word).length() <= 11))
+
+
+## a form hall with the given form, then `after` (the two chunks its rule covers), then one more
+func _form_run(form: String, after: Array) -> Dictionary:
+	InputRouter.sim_reset()
+	form_policy = "skip"
+	var seq := [["vault_row", 1.0, false, 0], ["form_hall", 1.0, false, 0]]
+	for a: Variant in after:
+		seq.append([a, 1.0, false, 0])
+	level.force_sequence(seq)
+	level.start_run()
+	await step(6)
+	for ch: Dictionary in level.chunks:
+		if ch.id == "form_hall" and not (ch.builder as ChunkBuilder).lecterns.is_empty():
+			var lec: FormLectern = (ch.builder as ChunkBuilder).lecterns[0]
+			lec.form = form
+			return {"lec": lec, "ch": ch}
+	return {}
+
+
+func _chunks_after(ch: Dictionary) -> Array:
+	var i := level.chunks.find(ch)
+	return level.chunks.slice(i + 1)
+
+
+func _forms_rule_tests() -> void:
+	# SHUTTERS, stamped with the sword (a melee hit): the next two chunks' shutters stay open, the third's do not
+	var r := await _form_run("shutters", ["shutter_row", "shutter_row", "shutter_row"])
+	check("forms: a form hall is built with its lectern", not r.is_empty())
+	if r.is_empty():
+		return
+	var info := DamageInfo.new()
+	info.kind = "melee"
+	r.lec.take_hit(info)
+	await step(2)
+	var nxt := _chunks_after(r.ch)
+	var jammed: Array = []
+	for ch: Dictionary in nxt.slice(0, 3):
+		var shs := (ch.node as Node3D).find_children("*", "Shutter", true, false)
+		jammed.append(shs.all(func(sh: Shutter) -> bool: return sh.is_jammed()) and not shs.is_empty())
+	check("forms (SHUTTERS, by sword): stamped", r.lec.done and r.lec.by_what == "melee")
+	check("forms (SHUTTERS): the next two chunks' shutters stay open, then it lapses", jammed.size() == 3 and jammed[0] and jammed[1] and not jammed[2], str(jammed))
+	# QUEUE, stamped by a shot: dormant jumpers never wake
+	r = await _form_run("queue", ["ambush_lane", "ambush_lane", "ambush_lane"])
+	var shot := DamageInfo.new()
+	shot.kind = "gun"
+	r.lec.take_hit(shot)
+	await step(2)
+	nxt = _chunks_after(r.ch)
+	var asleep := []
+	for ch: Dictionary in nxt.slice(0, 3):
+		var js := (ch.node as Node3D).get_children().filter(func(e: Node) -> bool: return e is Rusher)
+		asleep.append(not js.is_empty() and js.all(func(e: Rusher) -> bool: return e.trigger_dist == 0.0))
+	check("forms (QUEUE, by shot): the next two chunks' Queue Jumpers stay asleep, then it lapses", asleep.size() == 3 and asleep[0] and asleep[1] and not asleep[2], str(asleep))
+	# LIGHTS OUT + a beam pass: the beam is off and the hall is dark (the combo)
+	var seen := Progress.flag("seen_beam")
+	Progress.set_flag("seen_beam", true)
+	r = await _form_run("lights", ["beam_hall", "vault_row", "beam_hall"])
+	r.lec.stamp("test")
+	await step(2)
+	nxt = _chunks_after(r.ch)
+	var b1: BeamPass = (nxt[0].builder as ChunkBuilder).beams[0]
+	var b3: BeamPass = (nxt[2].builder as ChunkBuilder).beams[0]
+	var z1: float = (nxt[0].node as Node3D).global_position.z - 10.0
+	check("forms (LIGHTS) + beam: the next beam pass is dark (no beam)", not b1.enabled and b3.enabled)
+	check("forms (LIGHTS): the next two chunks are dark", z1 <= level.dark_from_z and z1 >= level.dark_to_z, "band %.0f..%.0f, z %.0f" % [level.dark_from_z, level.dark_to_z, z1])
+	Progress.set_flag("seen_beam", seen)
+	# WET: every floor a boost lane
+	r = await _form_run("wet", ["vault_row", "vault_row", "vault_row"])
+	r.lec.stamp("test")
+	await step(2)
+	nxt = _chunks_after(r.ch)
+	var wet := []
+	for ch: Dictionary in nxt.slice(0, 3):
+		wet.append((ch.node as Node3D).find_children("*", "WetFloor", true, false).size())
+	check("forms (WET): the next two chunks' floors are wet, then it lapses", wet[0] > 0 and wet[1] > 0 and wet[2] == 0, str(wet))
+	# 7-B: one of the four, revealed when stamped
+	r = await _form_run("7b", ["vault_row", "vault_row"])
+	r.lec.stamp("test")
+	check("forms (7-B): Dunmore's form turns out to be one of the four", FormLectern.RULES.has(r.lec.rule))
+	check("forms: a stamped form cannot be stamped twice", not r.lec.stamp("again"))
+	form_policy = "stamp"
+
+
+func _forms_bot_tests() -> void:
+	await _bot_forms("right way up", [["vault_row", 1.0, false, 0], ["form_hall", 1.0, false, 0], ["shutter_row", 1.0, false, 0], ["form_hall", -1.0, false, 1], ["quiet_hall", 1.0, false, 0]], false)
+	await _bot_forms("upside down", [["rewrite_hall", 1.0], ["form_hall", 1.0, null, 0], ["vault_row", 1.0, null, 0], ["form_hall", -1.0, null, 1], ["quiet_hall", 1.0, null, 0]], true)
+
+
+func _bot_forms(tag: String, seq: Array, flip: bool) -> void:
+	InputRouter.sim_reset()
+	glyph_policy = "strike" if flip else "skip"
+	form_policy = "stamp"
+	level.force_sequence(seq)
+	level.start_run()
+	await step(8)
+	_done.clear()
+	_stall_t = 0.0
+	var r0 := level.rescues
+	var lecs := {}
+	var stalled := false
+	for k in 120 * 30:
+		await get_tree().physics_frame
+		bot()
+		if level.seated:
+			break
+		if _stall_t > 6.0:
+			stalled = true
+			break
+		for ch: Dictionary in level.chunks:
+			for l: FormLectern in (ch.builder as ChunkBuilder).lecterns:
+				if is_instance_valid(l):
+					lecs[l.get_instance_id()] = [l.done, (ch.node as Node3D).global_basis.y.y < 0.0, l.global_position.z]
+		if level.current_chunk().get("id", "") == "quiet_hall" and (not flip or level.dial.flipped):
+			break
+	var passed := lecs.values().filter(func(e: Array) -> bool: return float(e[2]) > player.global_position.z)
+	var stamped := passed.filter(func(e: Array) -> bool: return e[0])
+	check("bot, %s: runs the form halls (no soft-lock, no rescue, not seated)" % tag, not stalled and not level.seated and level.rescues == r0)
+	check("bot, %s: stamps a form in each hall it passes (shooting at speed)" % tag, passed.size() >= 2 and stamped.size() >= 2, "%d stamped of %d passed" % [stamped.size(), passed.size()])
+	if flip:
+		check("bot, upside down: the halls really were upside down", passed.any(func(e: Array) -> bool: return e[1]))

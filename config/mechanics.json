@@ -116,5 +116,45 @@
         }
       ]
     }
+  },
+  "forms": {
+    "_doc": "STAMP THE FORM (doc 19 2.4). A form on a lectern; hit or shoot it; its rule holds for the next `chunks` chunks. Variants list the forms on lecterns ('random' = any of the four, distinct; '7b' = Dunmore's).",
+    "chunks": 2,
+    "first_after_m": 1200.0,
+    "variants": {
+      "form_hall": [
+        {
+          "name": "teach",
+          "forms": [
+            "shutters"
+          ],
+          "x": [
+            2.6
+          ]
+        },
+        {
+          "name": "choice",
+          "after_m": 1600.0,
+          "forms": [
+            "random",
+            "random"
+          ],
+          "x": [
+            -3.0,
+            3.0
+          ]
+        },
+        {
+          "name": "dunmore",
+          "after_m": 2200.0,
+          "forms": [
+            "7b"
+          ],
+          "x": [
+            -2.6
+          ]
+        }
+      ]
+    }
   }
 }

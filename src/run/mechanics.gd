@@ -6,7 +6,7 @@ extends RefCounted
 ##     and never as the first thing in a hot stretch (the Director only deals it when the target heat is <= 2)
 ##   * a variant marked flip_ok false never appears upside down
 
-const CHUNKS := {"beam_hall": "beam", "beam_pews": "beam", "number_fork": "lanes"}
+const CHUNKS := {"beam_hall": "beam", "beam_pews": "beam", "number_fork": "lanes", "form_hall": "forms"}
 
 
 static func mechanic_of(id: String) -> String:

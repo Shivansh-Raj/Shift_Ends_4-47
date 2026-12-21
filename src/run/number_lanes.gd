@@ -99,11 +99,14 @@ func _ready() -> void:
 
 func _label(t: String, pos: Vector3, px: float, col: Color, fs: int) -> Label3D:
 	var l := Label3D.new()
+	l.font = FormLectern.bold_font()
 	l.text = t
 	l.pixel_size = px
 	l.font_size = fs
 	l.modulate = Color(col.r * 2.2, col.g * 2.2, col.b * 2.2)      # lit lettering (HDR): bright strokes against the hall
 	l.outline_size = 14
+	l.render_priority = 1                                 # the fill always over its own outline
+	l.outline_render_priority = 0
 	l.outline_modulate = Color(0.02, 0.02, 0.03)
 	l.shaded = false
 	add_child(l)

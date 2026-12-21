@@ -21,6 +21,7 @@ var kills := 0
 var _shoot_cd := 0
 var _swing_cd := 0
 var glyph_policy := "skip"      ## M3: "strike" = shoot every glyph, "skip" = run past
+var form_policy := "stamp"      ## variety-3: "stamp" = shoot every form, "skip" = run past
 
 
 func _glyph_ahead() -> RuleGlyph:
@@ -139,6 +140,14 @@ func bot() -> void:
 			if e is Rusher and e.st == Rusher.St.TELEGRAPH and e.global_position.distance_to(player.global_position) < 7.0:
 				tap("dash")
 				_dash_cd = 120
+				break
+	# variety-3: stamp the form ahead from range (shoot it, as a player would at speed)
+	if form_policy == "stamp" and tick % 8 == 0:
+		for lec: FormLectern in get_tree().get_nodes_in_group("form_lectern"):
+			var ld: float = pz - lec.global_position.z
+			if not lec.done and ld > 3.0 and ld < 15.0:
+				_aim_at(lec.aim_point())
+				tap("shoot")
 				break
 	# variety-1: thread a beam's dark part (the side the patch will not be on when we arrive)
 	for bp: BeamPass in get_tree().get_nodes_in_group("beam_pass"):

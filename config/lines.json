@@ -1168,6 +1168,61 @@
     "event": "lanes_remember"
    },
    "text": "$number. Remember it."
+  },
+  {
+   "id": "form_ahead_a",
+   "who": "azrael",
+   "priority": 3,
+   "when": {
+    "event": "form_ahead"
+   },
+   "text": "A form. Stamp it.",
+   "once": true
+  },
+  {
+   "id": "form_shutters_a",
+   "who": "azrael",
+   "priority": 2,
+   "when": {
+    "event": "form_shutters"
+   },
+   "text": "Shutters stay open. Two rooms."
+  },
+  {
+   "id": "form_queue_a",
+   "who": "azrael",
+   "priority": 2,
+   "when": {
+    "event": "form_queue"
+   },
+   "text": "The queue is dismissed."
+  },
+  {
+   "id": "form_lights_m",
+   "who": "malice",
+   "priority": 2,
+   "when": {
+    "event": "form_lights"
+   },
+   "text": "LIGHTS OUT. You're welcome."
+  },
+  {
+   "id": "form_wet_m",
+   "who": "malice",
+   "priority": 2,
+   "when": {
+    "event": "form_wet"
+   },
+   "text": "Wet floors. No brakes, Boss."
+  },
+  {
+   "id": "form_7b_a",
+   "who": "azrael",
+   "priority": 2,
+   "when": {
+    "event": "form_7b"
+   },
+   "text": "Form 7-B. We weren't to read it."
   }
  ]
 }

@@ -8,7 +8,7 @@ const LEN := 48.0
 
 const IDS := ["vault_row", "shutter_row", "wallrun_pit", "double_gap", "ambush_lane", "wet_shutters",
 	"crawler_drop", "whistle_line", "bell_lane", "mattress_gap", "pew_maze", "coat_rail", "turnstiles", "quiet_hall",
-	"beam_hall", "beam_pews", "number_fork"]
+	"beam_hall", "beam_pews", "number_fork", "form_hall"]
 
 ## M4 Director metadata. heat 0 = breather (quiet window for dialogue, safe place to rebase the origin), 3 = hardest.
 ## skill = the main thing the chunk asks of you (the Director never deals the same skill three times in a row).
@@ -25,12 +25,13 @@ const META := {
 	# variety (doc 19): mechanic chunks. Data and teach/twist gating in config/mechanics.json (Mechanics); they host no events
 	"beam_hall": {"heat": 2, "skill": "beam", "variants": 3, "mechanic": "beam"}, "beam_pews": {"heat": 3, "skill": "beam", "variants": 1, "mechanic": "beam"},
 	"number_fork": {"heat": 2, "skill": "lanes", "variants": 3, "mechanic": "lanes"},
+	"form_hall": {"heat": 1, "skill": "forms", "variants": 3, "mechanic": "forms"},
 }
 
 
 ## M3: chunks that also work upside down (built in a holder rolled 180 deg about the run axis). Crawlers, Whistle-Blowers,
 ## wet floors, bells and mattresses still assume a floor below them, so those chunks only appear the right way up.
-const FLIP_OK := ["vault_row", "shutter_row", "wallrun_pit", "double_gap", "ambush_lane", "quiet_hall", "beam_hall", "beam_pews", "number_fork"]
+const FLIP_OK := ["vault_row", "shutter_row", "wallrun_pit", "double_gap", "ambush_lane", "quiet_hall", "beam_hall", "beam_pews", "number_fork", "form_hall"]
 const GLYPH_IDS := ["rewrite_hall"]
 ## height of the walkable surface in a flipped chunk: the glyph chunk's LOW ceiling, so a flip is a 3 m fall, not a 7 m one
 const FLIP_F := 3.2
@@ -61,6 +62,7 @@ static func build(id: String, parent: Node3D, mirror: float, variant := 0, ctx :
 		"records_threshold": _records_threshold(c)
 		"beam_hall", "beam_pews": _beam(c)
 		"number_fork": _number_fork(c)
+		"form_hall": _form_hall(c)
 	c.lights()
 	return c
 
@@ -162,6 +164,28 @@ static func _number_fork(c: ChunkBuilder) -> void:
 	c.threat(-23.0, "queue_bench", 0.5)
 	c.threat(-33.0, "queue_bench", 0.5)
 	c.window(-44.0, 1.0)
+
+
+## STAMP THE FORM (doc 19 2.4): one or two lecterns beside the lane, halfway down a plain hall (forms: config/mechanics.json)
+static func _form_hall(c: ChunkBuilder) -> void:
+	var vs := Mechanics.variants(c.id)
+	var v: Dictionary = vs[clampi(c.variant, 0, vs.size() - 1)] if not vs.is_empty() else {}
+	var rng: RandomNumberGenerator = c.ctx.get("rng", RandomNumberGenerator.new())
+	c.floor_seg(0.0, -LEN)
+	c.walls()
+	var pool: Array = FormLectern.RULES.duplicate()
+	var fs: Array = v.get("forms", ["shutters"])
+	var xs: Array = v.get("x", [2.6])
+	for i in fs.size():
+		var f := String(fs[i])
+		if f == "random":
+			f = pool[rng.randi() % pool.size()]
+			pool.erase(f)
+		c.lectern(-24.0, float(xs[i]), f)
+	c.bench(-38.0, -6.0, -1.5)
+	c.step(-38.0, 2.5, "jump")
+	c.window(-14.0, -1.0)
+	c.sign("ALL FORMS MUST BE STAMPED.\nTHANK YOU.", Vector3(-5.9, 3.0, -6.0), 90.0, 0.015, Color(1.0, 0.95, 0.8))
 
 
 static func _pew_maze(c: ChunkBuilder) -> void:

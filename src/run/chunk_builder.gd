@@ -196,7 +196,21 @@ func beam(z: float, side: float, period_k := 1.0, phase := 0.0) -> BeamPass:
 
 var beams: Array[BeamPass] = []
 var lanes: NumberLanes                ## variety-2: the fork's lanes
+var lecterns: Array[FormLectern] = [] ## variety-3
 var ctx := {}                         ## variety: the Director's state for this chunk (rng, memory_number)
+
+
+## variety-3: a lectern with a form, beside the lane (x before mirroring)
+func lectern(z: float, x: float, form: String) -> FormLectern:
+	var l := FormLectern.new()
+	l.form = form
+	l.position = Vector3(mx(x), 0.0, z)
+	root.add_child(l)
+	threat(z, "form", 0.5)
+	step(z, x * 0.5, "form")
+	lecterns.append(l)
+	solids.append(AABB(l.position - Vector3(0.45, 0.0, 0.35), Vector3(0.9, 1.6, 0.7)))
+	return l
 
 
 func mattress(z: float, x0: float, x1: float) -> BounceMattress:

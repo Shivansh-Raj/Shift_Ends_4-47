@@ -34,6 +34,7 @@ const CLASSES := [
 	["Beam pass: the service-rail marker", "beam_hall", 9.0, "beam_rail"],
 	["Lanes: the board's called number (TEXT metric)", "number_fork", 9.0, "lanes_board"],
 	["Lanes: a lane's number over its entrance (TEXT metric)", "number_fork", 9.0, "lanes_num"],
+	["Form: the lectern's one-word title (TEXT metric)", "form_hall", 9.0, "lanes_form"],
 ]
 
 var main: Node
@@ -128,6 +129,12 @@ func _find(kind: String, holder: Node3D, z0: float) -> Array:
 		"window":
 			var bb := AABB(Vector3(5.9, 1.5, z0 - 32.0), Vector3(0.1, 3.4, 4.0))
 			return [bb, bb.end.z]
+		"lanes_form":
+			for lec: FormLectern in holder.find_children("*", "FormLectern", true, false):
+				var w: Node = lec.find_child("Word", false, false)
+				if w:
+					var bb := _aabb_of([w])
+					return [bb, bb.end.z]
 		"lanes_board", "lanes_num":
 			for nl: NumberLanes in holder.find_children("*", "NumberLanes", true, false):
 				var lab: Node = nl.find_child("Called" if kind == "lanes_board" else "Lane0", false, false)
