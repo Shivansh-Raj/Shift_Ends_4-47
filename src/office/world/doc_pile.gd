@@ -1,40 +1,18 @@
 @tool
 class_name DocPile
-extends Interactable
-## A stack of paper lying somewhere (docs/office/PLAN.md 3.1). In Phase 1 it stands in for a printer's output so carrying
-## can be built and tested; from Phase 3 printers produce stacks into their output Receptacle and piles only exist for
-## scripted spawns. Picking it up takes the whole stack (or merges it into an identical one in your hands).
+extends Receptacle
+## Paper lying on a surface that is not a tray: a desk, the floor, the top of a cabinet (docs/office/PLAN.md 3.1).
+## A take-only Receptacle with no tray: what lies here is put here by content (the spawn_stack effect: the extra
+## "PRESENT · 04:47" sheet, a ticket stub on the floor), never by the player (design_refinement A16).
 
-@export var doc: StringName = &"doc.q4_report"
-@export var title := "Q4 Report"
-@export var version := "3"
-@export var copies := 5
-@export var job_ref := ""
+func _init() -> void:
+	accepts = false
+	size = Vector3(0.24, 0.02, 0.32)
 
 
-func aim_size() -> Vector3:
-	return Vector3(0.3, 0.25, 0.4)
-
-
-func _build() -> void:
-	set_aim_box(aim_size(), Vector3(0, 0.1, 0))
-	make_box(Vector3(0.21, 0.004 * maxi(copies, 1), 0.297), Vector3(0, 0.002 * maxi(copies, 1), 0), "ceiling")
-
-
-func as_stack() -> Dictionary:
-	return {"doc": String(doc), "title": title, "version": version, "copies": copies, "job_ref": job_ref}
-
-
-func prompt(ctx: Dictionary) -> Dictionary:
-	if copies <= 0:
-		return {}
-	if not (ctx.carry as Carry).can_take(as_stack()):
-		return {"info": "Your hands are full"}
-	return {"primary": "Pick up %s" % Carry.describe(as_stack())}
-
-
-func primary(ctx: Dictionary) -> void:
-	if copies > 0 and (ctx.carry as Carry).take(as_stack()):
-		copies = 0
-		enabled = false
-		visible = false
+func _build_look() -> void:
+	_count_label = make_label("", Vector3(0, 0.14, 0), 0.0022, Color(1.0, 0.95, 0.7))
+	_count_label.set_meta("look", true)
+	_count_label.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+	_paper = make_box(Vector3(0.21, 0.004, 0.297), Vector3(0, 0.002, 0), "ceiling")
+	_paper.set_meta("look", true)

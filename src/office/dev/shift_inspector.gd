@@ -2,7 +2,8 @@ class_name ShiftInspector
 extends CanvasLayer
 ## DEV (F1, dev builds): what Shift knows right now (docs/office/PLAN.md 3.14). Clock and stall, the employee's room and pace,
 ## NOW SERVING, flags, counters, the next scheduled events and the last trace entries (actions, events, effects, errors).
-## Later phases add: tasks and their objective evaluations, policies and the last verdict traces, composure, anomalies.
+## Phase 3: what is in your hands, the print queue and jobs, every task with its objective checks.
+## Later phases add: policies and the last verdict traces, composure, anomalies.
 ## compose() is pure (tested headless); the layer just shows it.
 
 var label: Label
@@ -46,6 +47,23 @@ static func compose(sh: Node, trace_lines := 14) -> String:
 	for e: Dictionary in d.scheduler.slice(0, 5):
 		next.append("%s %s%s" % [ShiftTime.format(int(e.at)), e.id, "" if e.on == "t" else " (beat)"])
 	lines.append("next: %s" % (", ".join(next) if not next.is_empty() else "-"))
+	if sh.items:
+		var h: String = sh.items.held()
+		lines.append("hands: %s" % ("-" if h == "" else Carry.describe(sh.items.get_stack(h))))
+		var q: Array = d.print_queue.map(func(e: Dictionary) -> String: return "%s v%s" % [sh.docs.title(e.doc), e.version])
+		var jobs: Array = d.print_jobs.filter(func(j: Dictionary) -> bool: return j.status == "printing").map(func(j: Dictionary) -> String:
+			return "%s %d×v%s %s until %s" % [j.printer, int(j.copies), j.version, j.job_ref, ShiftTime.format(int(j.t_done))])
+		lines.append("print queue: %s   printing: %s" % [", ".join(q) if not q.is_empty() else "-", ", ".join(jobs) if not jobs.is_empty() else "-"])
+		var tids: Array = d.tasks.keys()
+		tids.sort()
+		for tid: String in tids:
+			var inst: Dictionary = d.tasks[tid]
+			lines.append("TASK %s %s%s" % [tid, inst.status, (" -> " + String(inst.outcome).to_upper()) if inst.outcome != "" else ""])
+			var oids: Array = inst.objectives.keys()
+			oids.sort()
+			for oid: String in oids:
+				var r: Dictionary = inst.objectives[oid]
+				lines.append("    %s %s: %s" % ["ok" if r.ok else "..", oid, r.detail])
 	lines.append("trace #%d:" % sh.trace_hash)
 	var tr: Array = sh.trace
 	for i in range(maxi(0, tr.size() - trace_lines), tr.size()):
@@ -57,7 +75,9 @@ static func describe_entry(e: Dictionary) -> String:
 	var t := ShiftTime.format(int(e.get("t", 0)))
 	match String(e.get("kind", "")):
 		"action":
-			return "%s DO %s %s%s" % [t, e.verb, _kv(e.args), "" if e.allowed else "  REFUSED"]
+			return "%s DO %s %s%s" % [t, e.verb, _kv(e.args), "" if e.allowed else "  REFUSED " + String(e.get("refused", ""))]
+		"settle":
+			return "%s SETTLED %s -> %s (%s)" % [t, e.task, String(e.outcome).to_upper(), e.why]
 		"event":
 			return "%s EVENT %s" % [t, e.id]
 		"effect":

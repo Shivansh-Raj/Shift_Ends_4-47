@@ -4,12 +4,20 @@ extends Node
 ## Task, Mail, Calendar, Composure, Awareness). Nodes read through fact()/signals and act through perform().
 ##
 ## THE ACTION PIPELINE (fixed order, PLAN 2.2):
-##   1 normalise (verb, args, actor, t)   2 policy verdict (Phase 4; Phase 2 allows everything)   3 refused -> stop
-##   4 apply to WorldState                5 ledgers (Phase 4)   6 tasks (Phase 3)   7 events on this action, then WHEN events
+##   1 normalise (verb, args, actor, t)
+##   1b feasibility (Phase 3): physically impossible actions (empty hands, full tray, busy printer...) are REFUSED with a
+##      reason before any policy sees them, so nothing impossible can ever be "a violation"
+##   2 policy verdict (Phase 4; until then everything feasible is allowed)   3 refused -> stop
+##   4 apply to WorldState                5 ledgers (Phase 4)   6 tasks re-checked   7 events on this action, then WHEN events
 ##   8 signals
 ## TIME: advance_game() moves in steps that stop at every scheduled moment, so an event always sees its own time.
 ## TRACE: every action, event, effect and error is logged; trace_hash chains them all, so two runs of the same inputs can
 ## be compared exactly (the determinism test). Nothing here touches the runner.
+## PLACES: static facts that the SCENE knows (a receptacle's serves_room, tags, label, capacity; a printer's output and
+## timing; a room's name) are registered by the scene nodes into `places` (rebuilt on load, never saved). Headless tests
+## register them directly. Engines read the table; they never touch the nodes.
+## PHASE 3 VERBS: take {from} · place {to, n} · queue_print {doc, version} · print {printer, doc, version, copies, job_ref}
+## · submit {task, ...values}. Moves of paper are logged factually in ledgers.work_log (never judging right or wrong).
 
 signal shift_started
 signal shift_ended
@@ -20,6 +28,8 @@ signal mail_received(mail_id: String)
 signal state_changed(path: String)
 signal state_restored
 signal error_logged(text: String)
+signal items_changed
+signal task_updated(task_id: String, what: String)
 
 const TRACE_KEEP := 400
 const SAVE_PATH := "user://shift.json"
@@ -31,6 +41,11 @@ var clock: Clock
 var scheduler: Scheduler
 var effects: Effects
 var events: EventEngine
+var docs: DocRegistry
+var items: Items
+var printing: Printing
+var tasks: TaskEngine
+var places: Dictionary = {}        ## id -> {kind: receptacle|printer|room|surface, ...}: scene facts, not saved
 var trace: Array[Dictionary] = []  ## the last TRACE_KEEP entries (inspector)
 var trace_hash := 0                ## chained hash of EVERY entry since begin/restore
 var save_path := SAVE_PATH
@@ -76,6 +91,15 @@ func _build(state: WorldState) -> void:
 	events = EventEngine.new()
 	effects.fire_event = func(id: String, ctx: Dictionary) -> void: events.fire(id, ctx)
 	events.setup(ws, effects, scheduler, fact, _log, Content.events)
+	docs = DocRegistry.new(ws, Content.docs)
+	items = Items.new(ws)
+	printing = Printing.new(ws, docs, items)
+	tasks = TaskEngine.new()
+	tasks.setup(ws, docs, items, printing, places, effects, fact, _log, Content.tasks)
+	effects.tasks = tasks
+	effects.docs = docs
+	effects.items = items
+	effects.printing = printing
 	trace.clear()
 	trace_hash = 0
 	_minute = ws.t() / 60
@@ -90,7 +114,8 @@ func _physics_process(dt: float) -> void:
 			advance_game(whole)
 
 
-## Advance the game by `seconds`, stopping at every scheduled moment on the way.
+## Advance the game by `seconds`, stopping at every scheduled moment on the way (scheduled events, print jobs finishing,
+## task audits): every engine's next due time is a stop.
 func advance_game(seconds: int) -> void:
 	var remaining := seconds
 	var guard := 0
@@ -122,12 +147,20 @@ func _gap_to_next() -> int:
 		if e.on == "t" and bool(ws.d.stalled) and int(e.at) > now:
 			continue                                   # t is frozen: later t-entries never come due
 		best = mini(best, maxi(int(e.at) - now, 0))
+	if not bool(ws.d.stalled):
+		for due: int in [printing.next_due(), tasks.next_due()]:
+			if due >= 0:
+				best = mini(best, maxi(due - ws.t(), 0))
 	return best                                        # 0 = something is due right now: process it without advancing
 
 
 func _after_time() -> void:
 	for e in scheduler.pop_due():
 		events.fire(String(e.id), {"source": "scheduler"})
+	for j in printing.tick():
+		_work("Printed %d × %s v%s on %s%s" % [int(j.copies), docs.title(j.doc), j.version, _label(j.printer), _ref(j.job_ref)])
+		effects.notes.append({"kind": "items"})
+	tasks.reevaluate()
 	var m := ws.t() / 60
 	if m != _minute:
 		_minute = m
@@ -145,12 +178,16 @@ func perform(action: Dictionary) -> Dictionary:
 		return {"allowed": false, "violations": [], "followed_unverified": [], "trace": [{"why": "no shift is running"}]}
 	var a := {"verb": String(action.get("verb", "")), "args": action.get("args", {}).duplicate(true),
 		"actor": String(action.get("actor", "player")), "t": ws.t()}
-	var verdict := _policy_verdict(a)
-	_log({"kind": "action", "t": a.t, "verb": a.verb, "args": a.args, "actor": a.actor, "allowed": verdict.allowed})
+	var refusal := _feasibility(a)
+	var verdict := _policy_verdict(a) if refusal == "" else {"allowed": false, "refused": refusal, "violations": [],
+		"followed_unverified": [], "trace": [{"why": refusal}]}
+	_log({"kind": "action", "t": a.t, "verb": a.verb, "args": a.args, "actor": a.actor, "allowed": verdict.allowed,
+		"refused": String(verdict.get("refused", ""))})
 	if not verdict.allowed:
 		action_performed.emit(a, verdict)
 		return verdict
 	_apply_action(a)
+	tasks.reevaluate()
 	events.on_action(a)
 	events.check_when()
 	_flush_notes()
@@ -163,18 +200,111 @@ func _policy_verdict(_a: Dictionary) -> Dictionary:
 	return {"allowed": true, "violations": [], "followed_unverified": [], "trace": []}
 
 
+## Step 1b: is it physically possible? "" = yes, otherwise the reason (shown to the player, logged in the trace).
+func _feasibility(a: Dictionary) -> String:
+	var g: Dictionary = a.args
+	match a.verb:
+		"take":
+			var here := items.at_place(String(g.get("from", "")))
+			if here.is_empty():
+				return "nothing_there"
+			var h := items.held()
+			if h != "" and Items.identity(items.get_stack(h)) != Items.identity(here.back()):
+				return "hands_full"
+		"place":
+			var h2 := items.held()
+			var n := int(g.get("n", 0))
+			var info: Dictionary = places.get(String(g.get("to", "")), {})
+			if h2 == "":
+				return "hands_empty"
+			if info.is_empty() or info.get("kind", "") != "receptacle":
+				return "not_a_place"
+			if not bool(info.get("accepts", true)):
+				return "does_not_accept"
+			if n < 1 or n > int(items.get_stack(h2).copies):
+				return "bad_count"
+			if not (info.get("tags", []) as Array).has("shredder") and items.copies_at(String(g.to)) + n > int(info.get("capacity", 99)):
+				return "full"
+		"queue_print":
+			if not docs.exists(String(g.get("doc", "")), str(g.get("version", ""))):
+				return "no_such_document"
+			if not docs.available(String(g.doc), str(g.version), ws.t()):
+				return "version_not_available"
+		"print":
+			var pinfo: Dictionary = places.get(String(g.get("printer", "")), {})
+			if pinfo.get("kind", "") != "printer":
+				return "not_a_printer"
+			if not printing.queued(String(g.get("doc", "")), str(g.get("version", ""))):
+				return "not_in_queue"
+			if not printing.busy(String(g.printer)).is_empty():
+				return "printer_busy"
+			if int(g.get("copies", 0)) < 1 or int(g.copies) > 50:
+				return "bad_count"
+		"submit":
+			if String((ws.d.tasks.get(String(g.get("task", "")), {}) as Dictionary).get("status", "")) != "active":
+				return "no_active_task"
+	return ""
+
+
 ## Step 4: the state change an action itself makes. Verbs without one only matter to policies, tasks and events.
 func _apply_action(a: Dictionary) -> void:
+	var g: Dictionary = a.args
 	match a.verb:
 		"enter":
-			ws.d.player.room = String(a.args.get("room", ""))
+			ws.d.player.room = String(g.get("room", ""))
 		"move":
-			ws.d.player.speed_class = String(a.args.get("speed_class", "walk"))
+			ws.d.player.speed_class = String(g.get("speed_class", "walk"))
+		"take":
+			var top: Dictionary = items.at_place(String(g.from)).back()
+			var n := int(top.copies)
+			items.move(String(top.id), n, {"kind": "held"})
+			_work("Took %d × %s v%s from %s%s" % [n, docs.title(top.doc), top.version, _label(String(g.from)), _ref(top.job_ref)])
+			effects.notes.append({"kind": "items"})
+		"place":
+			var st := items.get_stack(items.held())
+			var info: Dictionary = places[String(g.to)]
+			var shred := (info.get("tags", []) as Array).has("shredder")
+			items.move(String(st.id), int(g.n), {"kind": "shredded"} if shred else {"kind": "place", "id": String(g.to)})
+			_work("%s %d × %s v%s %s %s%s" % ["Shredded" if shred else "Placed", int(g.n), docs.title(st.doc), st.version,
+				"in" if not shred else "using", _label(String(g.to)), _ref(st.job_ref)])
+			effects.notes.append({"kind": "items"})
+		"queue_print":
+			printing.queue(String(g.doc), str(g.version))
+			_work("Sent %s v%s to the print queue" % [docs.title(String(g.doc)), str(g.version)])
+			effects.notes.append({"kind": "items"})
+		"print":
+			var j := printing.release(String(g.printer), places[String(g.printer)], String(g.doc), str(g.version), int(g.copies), String(g.get("job_ref", "")))
+			_work("Released %d × %s v%s on %s%s" % [int(j.copies), docs.title(j.doc), j.version, _label(j.printer), _ref(j.job_ref)])
+			effects.notes.append({"kind": "items"})
+		"submit":
+			var vals: Dictionary = g.duplicate()
+			vals.erase("task")
+			_work("Reported %s as done" % String((Content.tasks.get(String(g.task), {}) as Dictionary).get("ref", g.task)))
+			tasks.submit(String(g.task), vals)
+
+
+## Scene nodes register their static facts here (Room, Receptacle, Printer). Not saved; rebuilt by the scene.
+func register_place(id: String, info: Dictionary) -> void:
+	places[id] = info
+
+
+func _label(id: String) -> String:
+	return String((places.get(id, {}) as Dictionary).get("label", id))
+
+
+static func _ref(job_ref: String) -> String:
+	return " (%s)" % job_ref if job_ref != "" else ""
+
+
+## The factual work log: what the employee did, never whether it was right (PLAN 3.2).
+func _work(text: String) -> void:
+	(ws.d.ledgers.work_log as Array).append({"t": ws.t(), "severity": 0, "text": text, "source": "action"})
 
 
 ## Apply effects directly (dev console, tests, later: meeting outcomes).
 func apply_effects(list: Array, source := "direct") -> void:
 	effects.apply(list, {"source": source})
+	tasks.reevaluate()
 	events.check_when()
 	_flush_notes()
 
@@ -183,7 +313,8 @@ func apply_effects(list: Array, source := "direct") -> void:
 
 ## The single fact resolver behind every condition (PLAN 2.8). Paths:
 ##   time · beat · stalled · flag.<name> · counter.<name> · fired.<event id> · player.<key> (player.employee_id from content)
-##   narrative.<key> · <entity id>.<key>, where an entity id is "<prefix>.<name>" (room.conf_204.occupied, mail.x.read)
+##   narrative.<key> · held (stack id) · held.<key> (doc, version, copies, job_ref) · <entity id>.<key>, where an entity id is
+##   "<prefix>.<name>" (room.conf_204.occupied, mail.x.read, task.ops_1215.outcome)
 func fact(path: String) -> Variant:
 	if ws == null:
 		return null
@@ -211,6 +342,15 @@ func fact(path: String) -> Variant:
 			return _entity(ws.d.rooms, seg)
 		"mail":
 			return _entity(ws.d.mail, seg)
+		"task":
+			return _entity(ws.d.tasks, seg)
+		"held":
+			var h := items.held()
+			if h == "":
+				return null
+			if seg.size() < 2:
+				return h
+			return items.get_stack(h).get(seg[1], null)
 	return null
 
 
@@ -285,3 +425,8 @@ func _flush_notes() -> void:
 			"error":
 				push_warning("SHIFT: " + String(n.text))
 				error_logged.emit(String(n.text))
+			"items":
+				items_changed.emit()
+	for n: Dictionary in tasks.notes.duplicate():
+		task_updated.emit(String(n.task), String(n.what))
+	tasks.notes.clear()

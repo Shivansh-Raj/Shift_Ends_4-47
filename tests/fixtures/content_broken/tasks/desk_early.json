@@ -1,0 +1,1 @@
+{"_doc": "x", "id": "task.desk_early", "ref": "X-2", "title": "x", "settle": "desk", "settle_early": true, "deadline": "00:30", "audit_at": "00:40", "objectives": [{"id": "s", "type": "submit"}]}

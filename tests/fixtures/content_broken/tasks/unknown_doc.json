@@ -1,0 +1,1 @@
+{"_doc": "x", "id": "task.unknown_doc", "ref": "X-3", "title": "x", "source": "rumour", "deadline": "00:30", "audit_at": "00:40", "objectives": [{"id": "o", "type": "file", "doc": "doc.nowhere", "version": "1", "copies": 1, "target": "rcpt.x"}]}

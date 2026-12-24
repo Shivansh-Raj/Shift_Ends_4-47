@@ -1,6 +1,7 @@
 extends Node
 ## CONTENT (autoload): the read-only definitions of The Shift, loaded from res://content/ (docs/office/ADR-000 decision 5).
-## Loaded: the narrative constants, the clock settings, and (Phase 2) EVENTS from content/events/*.json.
+## Loaded: the narrative constants, the clock settings, EVENTS (content/events), and (Phase 3) DOCUMENTS (content/docs) and
+## TASKS (content/tasks).
 ## Validated: JSON syntax, a `_doc` in every file, id prefixes and uniqueness, the rule that the employee ID and the ticket
 ## number stay different (design_refinement 1.1), clock fields, and every event's trigger, condition shape and effects.
 ## Tests load fixture trees with load_all("res://tests/fixtures/...") and restore with load_all().
@@ -15,6 +16,8 @@ var root := ROOT
 var narrative: Dictionary = {}
 var clock: Dictionary = {}
 var events: Dictionary = {}         ## ev.* id -> event definition
+var docs: Dictionary = {}           ## doc.* id -> document definition (versions with frozen fields)
+var tasks: Dictionary = {}          ## task.* id -> task definition
 var files: Dictionary = {}          ## res path -> parsed JSON (everything under content/, templates excluded)
 var errors: PackedStringArray = []  ## from the last load_all() + validate()
 var _loaded := false
@@ -36,17 +39,24 @@ func load_all(from := ROOT) -> void:
 	root = from
 	files.clear()
 	events.clear()
+	docs.clear()
+	tasks.clear()
 	errors = PackedStringArray()
 	_scan(root)
 	narrative = files.get(root + "/narrative.json", {})
 	clock = files.get(root + "/clock.json", {})
-	for path: String in files:
-		if path.begins_with(root + "/events/") and files[path] is Dictionary:
-			var ev: Dictionary = files[path]
-			var id := String(ev.get("id", ""))
-			if events.has(id):
-				errors.append("%s: duplicate event id %s" % [path, id])
-			events[id] = ev
+	var paths := files.keys()
+	paths.sort()
+	for path: String in paths:
+		if not (files[path] is Dictionary):
+			continue
+		var def: Dictionary = files[path]
+		var id := String(def.get("id", ""))
+		for kind: Array in [["/events/", events], ["/docs/", docs], ["/tasks/", tasks]]:
+			if path.begins_with(root + kind[0]):
+				if (kind[1] as Dictionary).has(id):
+					errors.append("%s: duplicate id %s" % [path, id])
+				kind[1][id] = def
 	errors.append_array(validate())
 
 
@@ -68,7 +78,7 @@ func _scan(dir_path: String) -> void:
 		if parsed == null:
 			errors.append("%s: not valid JSON" % path)
 			continue
-		files[path] = parsed
+		files[path] = SaveIO.normalize(parsed)     # whole numbers as ints everywhere (JSON reads them as floats)
 
 
 ## Pure checks over what is loaded. Returns the problems (empty = valid).
@@ -96,6 +106,114 @@ func validate() -> PackedStringArray:
 		out.append("clock.json: real_seconds_per_game_minute must be > 0")
 	for id: String in events:
 		out.append_array(_validate_event(id, events[id]))
+	for id: String in docs:
+		out.append_array(_validate_doc(id, docs[id]))
+	for id: String in tasks:
+		out.append_array(_validate_task(id, tasks[id]))
+	return out
+
+
+const CLASSIFICATIONS := ["public", "internal", "confidential", "restricted"]
+
+
+func _validate_doc(id: String, d: Dictionary) -> PackedStringArray:
+	var out := PackedStringArray()
+	var w := "doc %s" % id
+	if not id.begins_with("doc."):
+		out.append("%s: document ids start with 'doc.'" % w)
+	if String(d.get("title", "")) == "":
+		out.append("%s: needs a title" % w)
+	if not (String(d.get("classification", "")) in CLASSIFICATIONS):
+		out.append("%s: classification must be one of %s" % [w, CLASSIFICATIONS])
+	var vs: Variant = d.get("versions", [])
+	if not (vs is Array) or (vs as Array).is_empty():
+		out.append("%s: needs at least one version" % w)
+		return out
+	var seen := {}
+	for v: Variant in vs:
+		if not (v is Dictionary) or String((v as Dictionary).get("v", "")) == "":
+			out.append("%s: every version needs 'v'" % w)
+			continue
+		var vid := String(v.v)
+		if seen.has(vid):
+			out.append("%s: version %s twice" % [w, vid])
+		seen[vid] = true
+		if v.has("available_at") and v.available_at != null and time(String(v.available_at)) < 0:
+			out.append("%s: version %s available_at is not HH:MM" % [w, vid])
+		if not (v.get("fields", {}) is Dictionary):
+			out.append("%s: version %s fields must be an object" % [w, vid])
+	return out
+
+
+func _validate_task(id: String, t: Dictionary) -> PackedStringArray:
+	var out := PackedStringArray()
+	var w := "task %s" % id
+	if not id.begins_with("task."):
+		out.append("%s: task ids start with 'task.'" % w)
+	if String(t.get("ref", "")) == "" or String(t.get("title", "")) == "":
+		out.append("%s: needs ref and title" % w)
+	if not (String(t.get("source", "mail")) in TaskEngine.SOURCES):
+		out.append("%s: source must be one of %s" % [w, TaskEngine.SOURCES])
+	if not (String(t.get("settle", "world")) in TaskEngine.SETTLES):
+		out.append("%s: settle must be one of %s" % [w, TaskEngine.SETTLES])
+	if not (t.get("settle_early", false) is bool):
+		out.append("%s: settle_early must be true or false" % w)
+	if String(t.get("settle", "world")) == "desk" and bool(t.get("settle_early", false)):
+		out.append("%s: settle_early has no meaning for a desk task (it settles when submitted)" % w)
+	for key in ["deadline", "audit_at"]:
+		if not t.has(key) or time(String(t[key])) < 0:
+			out.append("%s: %s must be HH:MM" % [w, key])
+	if t.has("deadline") and t.has("audit_at") and time(String(t.audit_at)) < time(String(t.deadline)):
+		out.append("%s: audit_at is before the deadline" % w)
+	var objs: Variant = t.get("objectives", [])
+	if not (objs is Array) or (objs as Array).is_empty():
+		out.append("%s: needs at least one objective" % w)
+	else:
+		var ids := {}
+		var has_desk_step := false
+		for o: Variant in (objs as Array) + (t.get("optional", []) as Array):
+			out.append_array(TaskEngine.check_objective(o, w, self))
+			if o is Dictionary:
+				if ids.has(o.get("id", "")):
+					out.append("%s: objective id '%s' twice" % [w, o.get("id", "")])
+				ids[o.get("id", "")] = true
+				if o.get("type", "") in ["submit", "reply"]:
+					has_desk_step = true
+		if has_desk_step and String(t.get("settle", "world")) != "desk":
+			out.append("%s: submit/reply objectives need settle: desk" % w)
+	if t.get("fail_when", null) != null:
+		out.append_array(Conditions.check_shape(t.fail_when, w + " fail_when"))
+	var outcomes: Variant = t.get("outcomes", {})
+	if not (outcomes is Dictionary):
+		out.append("%s: outcomes must be an object" % w)
+	else:
+		for k: String in outcomes:
+			if not (k in TaskEngine.OUTCOMES):
+				out.append("%s: unknown outcome '%s'" % [w, k])
+			for e: Variant in outcomes[k]:
+				out.append_array(Effects.check_shape(e, "%s outcome %s" % [w, k]))
+				out.append_array(_effect_refs(e, w))
+	for p: Variant in t.get("prerequisites", []):
+		if not tasks.has(String(p)):
+			out.append("%s: prerequisite '%s' is not a task" % [w, p])
+	return out
+
+
+## Cross-references an effect makes into content (tasks, docs, events).
+func _effect_refs(e: Variant, w: String) -> PackedStringArray:
+	var out := PackedStringArray()
+	if not (e is Dictionary):
+		return out
+	match String(e.get("type", "")):
+		"assign_task", "amend_task", "cancel_task":
+			if not tasks.has(String(e.get("task", ""))):
+				out.append("%s: %s refers to unknown task '%s'" % [w, e.type, e.get("task", "")])
+		"publish_version", "spawn_stack", "queue_print":
+			if not docs.has(String(e.get("doc", ""))):
+				out.append("%s: %s refers to unknown document '%s'" % [w, e.type, e.get("doc", "")])
+		"schedule", "trigger":
+			if not events.has(String(e.get("event", ""))):
+				out.append("%s: %s refers to unknown event '%s'" % [w, e.type, e.get("event", "")])
 	return out
 
 
@@ -125,8 +243,7 @@ func _validate_event(id: String, ev: Dictionary) -> PackedStringArray:
 	else:
 		for e in effs:
 			out.append_array(Effects.check_shape(e, w))
-			if e is Dictionary and e.get("type", "") in ["schedule", "trigger"] and not events.has(String(e.get("event", ""))):
-				out.append("%s: %s refers to unknown event '%s'" % [w, e.type, e.get("event", "")])
+			out.append_array(_effect_refs(e, w))
 			if e is Dictionary and e.get("type", "") == "schedule" and e.has("at") and time(String(e.at)) < 0:
 				out.append("%s: schedule time '%s' is not HH:MM" % [w, e.at])
 	return out

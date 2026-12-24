@@ -1,7 +1,8 @@
 class_name OfficeHud
 extends CanvasLayer
 ## THE SHIFT's minimal HUD (docs/office/PLAN.md 3.1): a crosshair dot, the context prompt for what you are looking at, and
-## (greybox aid) the name of the room you just entered. No meters: composure and focus are read from the world.
+## (greybox aid) the name of the room you just entered, and (Phase 3) a short line when an action is REFUSED and why.
+## No meters: composure and focus are read from the world.
 ## Crisp: it lives outside PixelView, at native resolution. The prompt is recomputed every frame because it depends on what
 ## you are holding as much as on what you are looking at.
 
@@ -13,7 +14,17 @@ var dot: Label
 var prompt_label: Label
 var info_label: Label
 var room_label: Label
+var refusal_label: Label
 var _room_t := 0.0
+var _refusal_t := 0.0
+
+const REFUSALS := {
+	"hands_full": "Your hands are full.", "hands_empty": "You are not holding anything.", "nothing_there": "There is nothing to take.",
+	"full": "That is full.", "does_not_accept": "Nothing goes in there.", "printer_busy": "The printer is busy.",
+	"not_in_queue": "That document is not in the print queue.", "bad_count": "That is not a number of copies you have.",
+	"version_not_available": "That version is not available.", "no_such_document": "No such document.",
+	"no_active_task": "There is no such assignment to report.", "not_a_place": "You cannot put that there.",
+}
 
 
 func _ready() -> void:
@@ -38,10 +49,24 @@ func _ready() -> void:
 	info_label.offset_right = 500
 	room_label = _label("", 18, Color(0.9, 0.88, 0.78, 0.0))
 	room_label.position = Vector2(24, 48)
+	refusal_label = _label("", 17, Color(1.0, 0.82, 0.6))
+	refusal_label.set_anchors_and_offsets_preset(Control.PRESET_CENTER_BOTTOM)
+	refusal_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	refusal_label.offset_top = -190
+	refusal_label.offset_bottom = -160
+	refusal_label.offset_left = -500
+	refusal_label.offset_right = 500
+	Shift.action_performed.connect(_on_action)   # a method, not a lambda: auto-disconnected when the HUD is freed
 	if world:
 		world.room_changed.connect(func(_from: StringName, to: StringName) -> void:
 			room_label.text = world.room_name(to)
 			_room_t = 2.5)
+
+
+func _on_action(a: Dictionary, v: Dictionary) -> void:
+	if not v.allowed and a.actor == "player" and v.has("refused"):
+		refusal_label.text = String(REFUSALS.get(String(v.refused), String(v.refused)))
+		_refusal_t = 2.5
 
 
 func _label(text: String, px: int, col: Color) -> Label:
@@ -77,4 +102,6 @@ func _process(dt: float) -> void:
 	info_label.text = String(p.get("info", ""))
 	dot.modulate.a = 1.0 if t else 0.45
 	_room_t = maxf(0.0, _room_t - dt)
+	_refusal_t = maxf(0.0, _refusal_t - dt)
+	refusal_label.visible = _refusal_t > 0.0
 	room_label.add_theme_color_override("font_color", Color(0.9, 0.88, 0.78, clampf(_room_t, 0.0, 1.0)))

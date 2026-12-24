@@ -1,0 +1,12 @@
+{
+  "_doc": "The revised Q4 report (vertical slice, PLAN 5.2). Confidential (FAC-022 in Phase 4 sends it to Printer 02). v2 exists before the shift; v3 'FINAL_revised' appears at 00:10, so 'latest' means v3 from 00:10 on. A printed copy carries these fields FROZEN (the footer is how you tell the versions apart on paper).",
+  "id": "doc.q4_report",
+  "title": "Q4 Report",
+  "classification": "confidential",
+  "versions": [
+    {"v": "2", "file": "Q4_Report_FINAL", "modified": "22:40", "author": "Operations",
+     "fields": {"footer": "Q4 REPORT · v2 · FINAL", "date": "22:40", "distribution": "Operations · Conference 204", "pages": 14}},
+    {"v": "3", "file": "Q4_Report_FINAL_revised", "modified": "00:10", "author": "Operations", "available_at": "00:10",
+     "fields": {"footer": "Q4 REPORT · v3 · FINAL_revised", "date": "00:10", "distribution": "Operations · Conference 204 · Archive", "pages": 15}}
+  ]
+}

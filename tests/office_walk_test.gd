@@ -5,6 +5,7 @@ extends Node
 ##   doors block when closed, open on E, stay shut when locked (and say why) · the aim ray is stopped by glass and walls
 ##   and limited by reach · paper: pick up, wheel clamps 1..N, place exactly N, placing ALL needs a second press, take back,
 ##   copies are conserved · tap vs hold · HUD prompt text · registry (ids unique, rooms stamped) · walking-distance budget
+## Phase 3: paper lives in WorldState (a shift runs; stacks are spawned into the printers' output trays by effects).
 
 const GREYBOX := "res://scenes/office/greybox/office_greybox.tscn"
 const HZ := 120
@@ -46,6 +47,8 @@ func secs(t: float) -> void:
 func _ready() -> void:
 	Game.is_test = true
 	InputRouter.sim = true
+	Shift.auto_clock = false
+	Shift.begin(1, "00:20")
 	world = (load(GREYBOX) as PackedScene).instantiate()
 	add_child(world)
 	player = world.player
@@ -61,6 +64,8 @@ func _ready() -> void:
 	await _tap_hold()
 	await _hud()
 	_budget()
+	Shift.end()
+	Shift.auto_clock = true
 	print("\n=== OFFICE WALK TESTS ===")
 	for r in results:
 		print(r)
@@ -93,7 +98,7 @@ func _registry() -> void:
 	check("no duplicate or missing object ids", world.duplicate_ids.is_empty(), str(world.duplicate_ids))
 	check("all 7 rooms registered", world.rooms.size() == 7, str(world.rooms.keys()))
 	for id in ["rcpt.tray_204_ext", "rcpt.table_204", "rcpt.archive_tray_b", "rcpt.desk_tray", "obj.door_204", "obj.door_copy",
-			"obj.door_archive", "obj.door_307", "obj.pile_p02_demo"]:
+			"obj.door_archive", "obj.door_307", "obj.printer_01", "obj.printer_02", "rcpt.printer_02_out", "rcpt.shredder"]:
 		check("registered: %s" % id, world.node(id) != null)
 	var ext := world.node(&"rcpt.tray_204_ext") as Receptacle
 	check("the external tray sits in the corridor but serves Room 204",
@@ -123,10 +128,10 @@ func _pace() -> void:
 	InputRouter.sim_hold("hurry", true)
 	await secs(0.6)
 	check("hurries at hurry_speed", absf(player.horizontal_speed() - cfg.hurry_speed) < 0.15, "%.2f" % player.horizontal_speed())
-	player.carry.take({"doc": "doc.x", "title": "X", "version": "1", "copies": 2, "job_ref": ""})
+	_hold_paper(2)
 	await secs(0.6)
-	check("carrying paper caps the pace (even hurrying)", player.horizontal_speed() <= cfg.carry_speed + 0.05, "%.2f" % player.horizontal_speed())
-	player.carry.clear()
+	check("carrying paper caps the pace (even hurrying)", player.carry.holding() and player.horizontal_speed() <= cfg.carry_speed + 0.05, "%.2f" % player.horizontal_speed())
+	_drop_paper()
 	InputRouter.sim_hold("hurry", false)
 	InputRouter.sim_hold("move_forward", false)
 	await secs(0.25)
@@ -194,6 +199,16 @@ func _doors() -> void:
 	arch.locked = false
 
 
+## Put paper in the hands through the real path: a stack spawned into the desk tray, then the take action.
+func _hold_paper(n: int) -> void:
+	Shift.apply_effects([{"type": "spawn_stack", "doc": "doc.q4_report", "version": "2", "copies": n, "at": "rcpt.desk_tray"}])
+	Shift.perform({"verb": "take", "args": {"from": "rcpt.desk_tray"}})
+
+
+func _drop_paper() -> void:
+	Shift.perform({"verb": "place", "args": {"to": "rcpt.desk_tray", "n": player.carry.copies()}})
+
+
 func _probe(pos: Vector3, id: String) -> Receptacle:
 	var r := Receptacle.new()
 	r.object_id = StringName(id)
@@ -232,14 +247,18 @@ func _occlusion() -> void:
 
 func _paper() -> void:
 	var carry := player.carry
-	var p02 := world.node(&"obj.pile_p02_demo") as DocPile
-	var p01 := world.node(&"obj.pile_p01_demo") as DocPile
+	Shift.apply_effects([
+		{"type": "spawn_stack", "doc": "doc.q4_report", "version": "3", "copies": 5, "job_ref": "OPS-1215", "at": "rcpt.printer_02_out"},
+		{"type": "spawn_stack", "doc": "doc.q4_report", "version": "2", "copies": 5, "at": "rcpt.printer_01_out"}])
+	var p02 := world.node(&"rcpt.printer_02_out") as Receptacle
+	var p01 := world.node(&"rcpt.printer_01_out") as Receptacle
 	await put(Vector3(9.5, 0.05, 6.8), 180.0)
 	await aim(p02.global_position)
-	check("aiming at Printer 02's output", player.interactor.target == p02)
+	check("aiming at Printer 02's output tray", player.interactor.target == p02)
 	await press("interact")
-	check("picked up 5 x Q4 Report v3 (OPS-1215)",
-		carry.copies() == 5 and carry.stack.version == "3" and carry.stack.job_ref == "OPS-1215" and not p02.enabled)
+	check("picked up 5 x Q4 Report v3 (OPS-1215) from it",
+		carry.copies() == 5 and carry.stack.version == "3" and carry.stack.job_ref == "OPS-1215" and p02.total() == 0)
+	check("a printer's output tray takes nothing back", not p02.prompt(player.interactor.ctx()).has("primary"))
 	await put(Vector3(6.0, 0.05, 6.8), 180.0)
 	await aim(p01.global_position)
 	var pp := p01.prompt(player.interactor.ctx())
@@ -278,6 +297,7 @@ func _paper() -> void:
 	await press("interact")
 	check("and put it back (confirmed)", carry.copies() == 0 and tray_b.total() == 1)
 	check("copies conserved: 4 at 204 + 1 in Tray B = the 5 printed", ext.total() + tray_b.total() + carry.copies() == 5)
+	check("WorldState conservation holds (every copy ever created is somewhere)", Shift.items.check_conservation().ok, str(Shift.items.check_conservation()))
 
 
 func _tap_hold() -> void:

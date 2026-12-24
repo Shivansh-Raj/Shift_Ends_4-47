@@ -1,4 +1,4 @@
-[gd_scene load_steps=9 format=3]
+[gd_scene load_steps=10 format=3]
 
 [ext_resource type="Script" path="res://src/office/world/office_world.gd" id="1_world"]
 [ext_resource type="Script" path="res://src/office/world/room.gd" id="2_room"]
@@ -8,6 +8,7 @@
 [ext_resource type="Script" path="res://src/office/world/doc_pile.gd" id="6_pile"]
 [ext_resource type="Script" path="res://src/office/world/door.gd" id="7_door"]
 [ext_resource type="Script" path="res://src/office/world/serving_board.gd" id="8_board"]
+[ext_resource type="Script" path="res://src/office/world/printer.gd" id="9_printer"]
 
 [node name="OfficeGreybox" type="Node3D"]
 script = ExtResource("1_world")
@@ -202,41 +203,40 @@ size = Vector3(8.0, 3.0, 6.0)
 walls = PackedStringArray("s", "e", "w")
 openings = PackedStringArray()
 
-[node name="Printer01" type="StaticBody3D" parent="Rooms/CopyRoom"]
-position = Vector3(-2.0, 0.55, 2.2)
+[node name="Printer01" type="Node3D" parent="Rooms/CopyRoom"]
+position = Vector3(-2.0, 0.0, 2.2)
 rotation_degrees = Vector3(0.0, 180.0, 0.0)
-script = ExtResource("4_block")
-size = Vector3(1.0, 1.1, 0.8)
-kind = "concrete"
+script = ExtResource("9_printer")
+object_id = &"obj.printer_01"
+output_id = &"rcpt.printer_01_out"
 sign_text = "PRINTER 01\nSTANDARD"
+tags = PackedStringArray("printer", "standard")
 
-[node name="Printer02" type="StaticBody3D" parent="Rooms/CopyRoom"]
-position = Vector3(1.5, 0.55, 2.2)
+[node name="Printer02" type="Node3D" parent="Rooms/CopyRoom"]
+position = Vector3(1.5, 0.0, 2.2)
 rotation_degrees = Vector3(0.0, 180.0, 0.0)
-script = ExtResource("4_block")
-size = Vector3(1.0, 1.1, 0.8)
-kind = "concrete"
+script = ExtResource("9_printer")
+object_id = &"obj.printer_02"
+output_id = &"rcpt.printer_02_out"
 sign_text = "PRINTER 02\nSPECIAL DISTRIBUTION"
+tags = PackedStringArray("printer", "special_distribution")
 
-[node name="PileP01" type="Area3D" parent="Rooms/CopyRoom"]
-position = Vector3(-2.0, 1.11, 2.0)
-script = ExtResource("6_pile")
-object_id = &"obj.pile_p01_demo"
-doc = &"doc.q4_report"
-title = "Q4 Report"
-version = "2"
-copies = 5
-job_ref = ""
+[node name="ShredderBody" type="StaticBody3D" parent="Rooms/CopyRoom"]
+position = Vector3(3.3, 0.4, 2.3)
+script = ExtResource("4_block")
+size = Vector3(0.5, 0.8, 0.4)
+kind = "concrete"
+sign_text = ""
 
-[node name="PileP02" type="Area3D" parent="Rooms/CopyRoom"]
-position = Vector3(1.5, 1.11, 2.0)
-script = ExtResource("6_pile")
-object_id = &"obj.pile_p02_demo"
-doc = &"doc.q4_report"
-title = "Q4 Report"
-version = "3"
-copies = 5
-job_ref = "OPS-1215"
+[node name="Shredder" type="Area3D" parent="Rooms/CopyRoom"]
+position = Vector3(3.3, 0.85, 2.3)
+rotation_degrees = Vector3(0.0, 180.0, 0.0)
+script = ExtResource("5_rcpt")
+object_id = &"rcpt.shredder"
+display_name = "SHREDDER"
+serves_room = &""
+tags = PackedStringArray("shredder")
+size = Vector3(0.4, 0.06, 0.3)
 
 [node name="Archive" type="Node3D" parent="Rooms"]
 position = Vector3(20.0, 0.0, 6.5)

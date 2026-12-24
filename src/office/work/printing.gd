@@ -1,0 +1,90 @@
+class_name Printing
+extends RefCounted
+## Printing (docs/office/PLAN.md 3.2-3.4, D10). Two steps, because the walk to the copy room is part of the job:
+##   1 QUEUE   at the desk: "Send to print queue" (doc + version). WorldState.print_queue. (Phase 3: the queue_print action /
+##             effect; the desk's Files app sends it from Phase 5.)
+##   2 RELEASE at a printer: choose copies and the JOB REFERENCE (the assignment it is for), and release. A job takes
+##             base_s + per_copy_s * copies game seconds, then a stack appears in that printer's output tray with its content
+##             FROZEN at release (what you printed is what the paper says, whatever happens to the file later). Content is
+##             only what is ON the paper (fields + the job-reference stamp), so two prints of the same thing stack together;
+##             when and where it was printed lives in the job record and the work log.
+## The job reference is what makes "print exactly five" exact: each assignment's print objective counts only its own ref.
+## One job at a time per printer. Engine rule: no Node here.
+
+var ws: WorldState
+var docs: DocRegistry
+var items: Items
+
+
+func _init(state: WorldState, doc_reg: DocRegistry, item_reg: Items) -> void:
+	ws = state
+	docs = doc_reg
+	items = item_reg
+
+
+func queue(doc: String, version: String) -> void:
+	(ws.d.print_queue as Array).append({"doc": doc, "version": version, "t": ws.t()})
+
+
+func queued(doc: String, version: String) -> bool:
+	for q: Dictionary in ws.d.print_queue:
+		if q.doc == doc and String(q.version) == version:
+			return true
+	return false
+
+
+func busy(printer: String) -> Dictionary:
+	for j: Dictionary in ws.d.print_jobs:
+		if j.printer == printer and j.status == "printing":
+			return j
+	return {}
+
+
+## Release a queued document on a printer. `printer_info` comes from Shift.places (base_s, per_copy_s, output).
+func release(printer: String, printer_info: Dictionary, doc: String, version: String, copies: int, job_ref: String) -> Dictionary:
+	var q: Array = ws.d.print_queue
+	for i in q.size():
+		if q[i].doc == doc and String(q[i].version) == version:
+			q.remove_at(i)
+			break
+	var dur := int(printer_info.get("base_s", 20)) + int(printer_info.get("per_copy_s", 4)) * copies
+	var job := {"id": "job.%d" % (ws.d.print_jobs.size() + 1), "printer": printer, "output": String(printer_info.get("output", "")),
+		"doc": doc, "version": version, "copies": copies, "job_ref": job_ref, "status": "printing",
+		"t_sent": ws.t(), "t_done": ws.t() + dur,
+		"content": docs.content_of(doc, version, {"job_ref": job_ref})}   # only what is ON the paper (when/where: the job record)
+	(ws.d.print_jobs as Array).append(job)
+	return job
+
+
+## Finish every job whose time has come. Returns the finished jobs (for the work log).
+func tick() -> Array[Dictionary]:
+	var done: Array[Dictionary] = []
+	for j: Dictionary in ws.d.print_jobs:
+		if j.status == "printing" and int(j.t_done) <= ws.t():
+			j.status = "done"
+			j["stack"] = items.create(j.doc, j.version, int(j.copies), j.job_ref, j.content, {"kind": "place", "id": j.output})
+			done.append(j)
+	return done
+
+
+## The next moment a job finishes (Shift stops the clock there, so the paper appears at its own time). -1 = none.
+func next_due() -> int:
+	var best := -1
+	for j: Dictionary in ws.d.print_jobs:
+		if j.status == "printing" and (best < 0 or int(j.t_done) < best):
+			best = int(j.t_done)
+	return best
+
+
+## Copies printed (done) under a job reference, split by whether they match doc/version (and printer, if given).
+func printed_under(job_ref: String, doc: String, version: String, printer := "") -> Dictionary:
+	var match_n := 0
+	var other_n := 0
+	for j: Dictionary in ws.d.print_jobs:
+		if j.status != "done" or j.job_ref != job_ref:
+			continue
+		if j.doc == doc and String(j.version) == version and (printer == "" or j.printer == printer):
+			match_n += int(j.copies)
+		else:
+			other_n += int(j.copies)
+	return {"match": match_n, "other": other_n}

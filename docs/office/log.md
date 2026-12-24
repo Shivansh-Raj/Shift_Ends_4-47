@@ -118,3 +118,46 @@ Recorded in `design_refinement.md` §5; `PLAN.md` updated to rev 2:
 - development-order rows 24–28b and 41.
 
 Phases 0–2 code is unchanged. The only future edits to it are the two spawn checks and the greybox `YourDesk` block (Phase 5). The runner is untouched.
+
+## Phase 3: Documents, printing and the task engine (2026-12-24) · DONE
+
+**Built** (`src/office/work/`, engines `RefCounted`):
+- `DocRegistry`: versions with frozen `fields`; availability (`available_at`, or `publish_version`); `"latest"` resolved when checked.
+- `Items`: every stack in `WorldState.items` with ONE location (held / place / shredded).
+  - **Frozen content** is written only at creation, and is exactly what is on the paper: fields plus the job-reference stamp. When and where it was printed lives in the job record and the work log, so identical prints stack together.
+  - **Conservation:** total copies == created copies, always.
+- `Printing`: the desk queue (`queue_print`), release at a printer with copies and **job reference**, timed jobs (20 + 4 × copies game s), output into the printer's take-only tray.
+- `TaskEngine`:
+  - objectives `print` / `deliver` / `file` / `submit` / `reply` / `attend` (stub until the Phase 5 calendar) / `custom`;
+  - outcomes failed → complete → late → incorrect, with the rules in the file header;
+  - `fail_when`, prerequisites, amendments on the instance with an old → new log, claims, result lines for the audit;
+  - **rev 2 fields:** `source` (copied onto the instance), `settle: world | desk`, `settle_early`.
+- Effects: `assign_task`, `amend_task` (a malformed patch is refused, never a crash), `cancel_task`, `publish_version`, `spawn_stack`, `queue_print`; `{{templates}}` in record and announce texts.
+- Shift:
+  - pipeline **step 1b, feasibility**: impossible actions are refused with a reason before any policy sees them;
+  - verbs `take`, `place`, `queue_print`, `print`, `submit`; the factual work log;
+  - `places` (scene facts registered by the nodes, never saved);
+  - time now stops at every engine's next due moment (print completions, audits);
+  - `apply_effects` re-checks tasks; content numbers normalised at load.
+- Scene: `Carry` is a view over the state; `Receptacle` (contents from state, `accepts`), `DocPile` (take-only surface), **`Printer` + `PrinterPanel`** (E release, wheel copies, R job reference, hold E next document), the shredder, room labels, the HUD refusal line.
+- `tools/office/greybox.py` (the layout generator, now versioned) regenerates the greybox with real printers and the shredder.
+- Content: `content/docs/q4_report.json` (v2; v3 from 00:10), `content/tasks/ops_1215.json`.
+- Dev: the inspector shows hands, queue, jobs and each task's objective checks; console `assign`, `queue`, **`demo ops1215`**.
+
+**Verified:**
+- `tests/office_task_test` (93 checks). PLAN §8.1:
+  - correct / under / over / over-delivered / wrong destination / inside table counts / wrong version / missing item / late / fixed before the audit / nothing done;
+  - version not yet available; shredding; amendment; save and load mid-task and mid-print; determinism; factual work log; scene cross-check; refusals (10 kinds, none changes state); the printer panel;
+  - rev 2 semantics (world / settle_early / desk with submit and reply / world claims / fail_when / prerequisites / a shared document / `latest` resolved when checked);
+  - validator negatives.
+- **Invariants after every one of 155 actions:** copies conserved; no frozen content ever changed.
+- **Acceptance:** OPS-1215 played in the greybox through the real controls (panel, wheel, R, hold, trays) after `demo ops1215`, read back through the inspector: COMPLETE.
+- Bugs found and fixed:
+  - time jumps settled audits and finished prints late (the clock now stops at every engine's due time);
+  - directly applied effects did not re-check tasks;
+  - JSON floats vs ints broke a save comparison (content is normalised at load);
+  - my first design froze print time into the paper, which would have stopped identical prints from stacking.
+
+**Notes:**
+- The walk suite now runs inside a shift (paper is state).
+- `submit` has no desk-seat check yet: the desk UI and the seated state arrive in Phase 5.

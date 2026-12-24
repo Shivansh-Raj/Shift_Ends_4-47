@@ -1,0 +1,1 @@
+{"_doc": "x", "id": "task.bad_type", "ref": "X-1", "title": "x", "deadline": "00:30", "audit_at": "00:40", "objectives": [{"id": "o", "type": "teleport"}]}

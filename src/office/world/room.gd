@@ -37,6 +37,7 @@ func _ready() -> void:
 	var w := OfficeWorld.of(self)
 	if w:
 		w.register_room(self)
+	Shift.register_place(String(room_id), {"kind": "room", "label": display_name if display_name != "" else String(room_id), "tags": Array(tags)})
 
 
 func _build_volume() -> void:

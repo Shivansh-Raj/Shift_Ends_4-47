@@ -18,6 +18,13 @@ extends RefCounted
 ##   narrative {now_serving: "0445", chapter: ""}
 ##   mail     {mail_id: {received_t, read}}       (Phase 5 fills in the rest)
 ##   announcements [{t, text}]
+## Phase 3:
+##   items    {stack_id: {id, doc, version, copies, job_ref, content (FROZEN), loc {kind, id}, seq}}   (Items)
+##   next_stack, item_seq, created_copies (conservation: total copies == created_copies, always)
+##   print_queue [{doc, version, t}] · print_jobs [{id, printer, output, doc, version, copies, job_ref, status, t_sent, t_done, content}]
+##   published {doc: [versions released by effect]}
+##   tasks    {task_id: {status: pending|active|settled|cancelled, assigned_t, overrides, amendments, objectives,
+##             all_ok_since, submitted_t, claims, outcome, settled_t, result}}
 
 const VERSION := 1
 
@@ -37,6 +44,8 @@ static func fresh(seed: int, t0: int) -> WorldState:
 		"scheduler": [], "fired": {}, "when_last": {},
 		"narrative": {"now_serving": Content.ticket_number(), "chapter": ""},
 		"mail": {}, "announcements": [],
+		"items": {}, "next_stack": 1, "item_seq": 0, "created_copies": 0,
+		"print_queue": [], "print_jobs": [], "published": {}, "tasks": {},
 	}
 	return w
 

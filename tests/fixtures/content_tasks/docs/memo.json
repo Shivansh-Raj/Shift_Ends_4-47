@@ -1,0 +1,1 @@
+{"_doc": "Fixture document: v1 and v2 always available; v3 only by publish_version (its time never comes in the tests).", "id": "doc.memo", "title": "Memo", "classification": "internal", "versions": [{"v": "1", "fields": {"footer": "MEMO v1"}}, {"v": "2", "fields": {"footer": "MEMO v2", "date": "23:50"}}, {"v": "3", "available_at": "04:30", "fields": {"footer": "MEMO v3"}}]}
