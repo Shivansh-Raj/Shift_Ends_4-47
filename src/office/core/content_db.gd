@@ -181,6 +181,8 @@ func _validate_task(id: String, t: Dictionary) -> PackedStringArray:
 		out.append("%s: settle must be one of %s" % [w, TaskEngine.SETTLES])
 	if not (t.get("settle_early", false) is bool):
 		out.append("%s: settle_early must be true or false" % w)
+	if not (t.get("review", false) is bool):
+		out.append("%s: review must be true or false" % w)
 	if String(t.get("settle", "world")) == "desk" and bool(t.get("settle_early", false)):
 		out.append("%s: settle_early has no meaning for a desk task (it settles when submitted)" % w)
 	for key in ["deadline", "audit_at"]:

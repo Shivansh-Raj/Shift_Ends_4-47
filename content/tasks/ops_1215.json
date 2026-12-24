@@ -1,5 +1,5 @@
 {
-  "_doc": "Vertical slice main assignment (concept 16, PLAN 3.2 and 5.2). Desk-to-field: arrives by mail, settles on the world's facts at the 01:15 audit (settle: world), so mistakes can be fixed until then. Exactness is per job reference (D10).",
+  "_doc": "Vertical slice main assignment (concept 16, PLAN 3.2 and 5.2). Desk-to-field: arrives by mail, settles on the world's facts at the 01:15 audit (settle: world), so mistakes can be fixed until then. Exactness is per job reference (D10). review: a PERFORMANCE REVIEW mail when it settles (TaskStatus words).",
   "id": "task.ops_1215",
   "ref": "OPS-1215",
   "title": "Revised Q4 report for Conference Room 204",
@@ -95,5 +95,6 @@
     "Place one copy in Archive Tray B.",
     "Complete delivery before 1:00 AM.",
     "Ensure the latest document version is used."
-  ]
+  ],
+  "review": true
 }

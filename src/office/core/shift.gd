@@ -40,6 +40,10 @@ signal notice_issued(text: String)
 signal mail_revised(mail_id: String)
 signal calendar_note(kind: String, meeting_id: String, info: Dictionary)
 signal app_installed(app: String)
+## Work feedback (TaskStatus): one short line when the WORLD registered something about an assignment, derived from
+## authoritative task state after every action and clock step. tone: received | wrong | not_counted | met | unmet |
+## submitted | settled_ok | settled_bad. Never sent unless the state supports it.
+signal task_feedback(text: String, tone: String, task_id: String)
 
 const TRACE_KEEP := 400
 const SAVE_PATH := "user://shift.json"
@@ -96,6 +100,8 @@ func end() -> void:
 
 func _build(state: WorldState) -> void:
 	ws = state
+	_fb = {}
+	_fb_ready = false                                  # a start or a load: the first look is silent
 	clock = Clock.new()
 	var stall := String(Content.clock.get("stall_at", ""))
 	clock.setup(ws, float(Content.clock.get("real_seconds_per_game_minute", 12.0)), Content.time(stall) if stall != "" else -1)
@@ -219,9 +225,12 @@ func perform(action: Dictionary) -> Dictionary:
 	if not verdict.allowed:
 		action_performed.emit(a, verdict)
 		return verdict
+	var related := _related_tasks(a)                 # before the action changes anything (what was in hand, where)
+	var placed := _placed_info(a)
 	_apply_action(a)
-	_record_violations(a, verdict)
+	_record_violations(a, verdict, related)
 	tasks.reevaluate()
+	_not_counted(placed)
 	events.on_action(a)
 	events.check_when()
 	mail.check_when()
@@ -240,17 +249,86 @@ func _policy_verdict(a: Dictionary) -> Dictionary:
 
 ## Step 5: action-based violations are PERMANENT (fixing the work later never erases them). Each one runs its
 ## enforcement (content/enforcement.json) and is announced to the player with its reason.
-func _record_violations(a: Dictionary, v: Dictionary) -> void:
+func _record_violations(a: Dictionary, v: Dictionary, related: Array = []) -> void:
 	for x: Dictionary in v.violations:
 		var entry := {"t": ws.t(), "policy": x.policy, "ref": x.ref, "rule": x.rule, "severity": x.severity, "enforce": x.enforce,
 			"text": x.text, "why": x.get("why", ""), "room": String(ws.d.player.room), "verb": String(a.verb),
-			"target": _target_of(a)}
+			"target": _target_of(a), "tasks": related.duplicate()}
 		(ws.d.ledgers.compliance as Array).append(entry)
 		_log({"kind": "violation", "t": ws.t(), "ref": x.ref, "rule": x.rule, "severity": x.severity})
 		violation_recorded.emit(entry)
 		var vars := {"ref": String(x.ref), "rule": String(x.rule), "text": String(x.text), "room": entry.room,
 			"severity": int(x.severity), "time": ShiftTime.format(ws.t())}
 		effects.apply((Content.enforcement.get(String(x.enforce), []) as Array), {"source": String(x.policy), "vars": vars})
+
+
+## The active assignments an action concerns, decided BEFORE it is applied: the document it handles (printed, queued,
+## carried) is one an objective counts, or the room it enters / delivers to is one an objective delivers to. A violation is
+## recorded against these (permanently, as it was at that moment), so a task's card and review can name its violations.
+func _related_tasks(a: Dictionary) -> Array:
+	var g: Dictionary = a.args
+	var docs_: Array = []
+	var rooms: Array = []
+	match String(a.verb):
+		"print", "queue_print":
+			docs_.append(String(g.get("doc", "")))
+		"place", "deliver":
+			var h := items.held()
+			if h != "":
+				docs_.append(String(items.get_stack(h).doc))
+			rooms.append(String((places.get(String(g.get("to", "")), {}) as Dictionary).get("serves_room", "")))
+		"enter":
+			rooms.append(String(g.get("room", "")))
+	var out: Array = []
+	for id: String in _sorted_keys(ws.d.tasks):
+		if String(ws.d.tasks[id].status) != "active":
+			continue
+		for o: Dictionary in tasks.def_of(id).get("objectives", []):
+			if (o.has("doc") and docs_.has(String(o.doc))) or (o.has("dest") and rooms.has(String(o.dest)) and String(o.dest) != ""):
+				out.append(id)
+				break
+	return out
+
+
+static func _sorted_keys(d: Dictionary) -> Array:
+	var k := d.keys()
+	k.sort()
+	return k
+
+
+## For a place action: what was put where (to tell the player when it does not count for the assignment it belongs to).
+func _placed_info(a: Dictionary) -> Dictionary:
+	if String(a.verb) != "place":
+		return {}
+	var h := items.held()
+	return {} if h == "" else {"doc": String(items.get_stack(h).doc), "to": String(a.args.get("to", ""))}
+
+
+## Paper of an active assignment put somewhere none of its objectives counts: say so, and where it does count.
+func _not_counted(placed: Dictionary) -> void:
+	if placed.is_empty():
+		return
+	var to := String(placed.to)
+	var info: Dictionary = places.get(to, {})
+	if (info.get("tags", []) as Array).has("shredder"):
+		return
+	for id: String in _sorted_keys(ws.d.tasks):
+		if String(ws.d.tasks[id].status) != "active":
+			continue
+		var d := tasks.def_of(id)
+		var mine := false
+		var counts := false
+		var wanted: Array[String] = []
+		for o: Dictionary in d.get("objectives", []):
+			if not (String(o.type) in ["deliver", "file"]) or String(o.get("doc", "")) != String(placed.doc):
+				continue
+			mine = true
+			if (o.has("target") and String(o.target) == to) or (o.has("dest") and String(info.get("serves_room", "")) == String(o.dest)):
+				counts = true
+			wanted.append(_label(String(o.dest)) if o.has("dest") else TaskStatus.place_name(String(o.target), _label))
+		if mine and not counts:
+			task_feedback.emit("%s — NOT PART OF %s. IT COUNTS: %s" % [TaskStatus.place_name(to, _label).to_upper(), String(d.get("ref", id)),
+				", ".join(wanted).to_upper()], "not_counted", id)
 
 
 ## Where an action was aimed (the receptacle, the printer or the room), for the audit's words.
@@ -580,4 +658,93 @@ func _flush_notes() -> void:
 	policies.notes.clear()
 	for n: Dictionary in tasks.notes.duplicate():
 		task_updated.emit(String(n.task), String(n.what))
+		if String(n.what) == "settled" and bool(tasks.def_of(String(n.task)).get("review", false)):
+			mail.deliver_review(String(n.task))
+			_flush_mail_notes()
 	tasks.notes.clear()
+	_task_feedback()
+
+
+func _flush_mail_notes() -> void:
+	for n: Dictionary in mail.notes.duplicate():
+		if n.kind == "mail":
+			mail_received.emit(String(n.mail))
+	mail.notes.clear()
+
+
+# ------------------------------------------------------------------------------------------------------------ work feedback
+
+var _fb := {}                      ## id -> {code, lines: {key: [have, wrong]}}: what the player was last told about
+var _fb_ready := false
+
+
+func task_status(id: String) -> Dictionary:
+	return TaskStatus.of(id, ws, tasks, _label)
+
+
+## Compare every assignment with the last snapshot and say what the world registered (see the signal). Silent the first
+## time after a start or a load (nothing new happened, the state was just restored).
+func _task_feedback() -> void:
+	if ws == null:
+		return
+	var now := {}
+	for id: String in _sorted_keys(ws.d.tasks):
+		var s := task_status(id)
+		var lines := {}
+		for l: Dictionary in s.lines:
+			lines[l.key] = [int(l.have), int(l.wrong)]
+		now[id] = {"code": s.code, "lines": lines}
+		if not _fb_ready or not _fb.has(id):
+			continue
+		var prev: Dictionary = _fb[id]
+		for l: Dictionary in s.lines:
+			var was: Array = (prev.lines as Dictionary).get(l.key, [0, 0])
+			if not (l.type in ["print", "deliver", "file"]):
+				continue
+			var nm := String(l.name).to_upper()
+			if int(l.have) > int(was[0]):
+				var what := "PRINTED" if l.type == "print" else ("DELIVERY RECEIVED" if l.type == "deliver" else ("DOCUMENT RECEIVED" if int(l.want) == 1 else "DOCUMENTS RECEIVED"))
+				var extra := (" — %d TOO MANY" % (int(l.have) - int(l.want))) if int(l.have) > int(l.want) else ""
+				task_feedback.emit(("%s: %d/%d%s" % [nm, int(l.have), int(l.want), extra]) if l.type == "print" else ("%s — %s: %d/%d%s" % [nm, what, int(l.have), int(l.want), extra]),
+					"wrong" if extra != "" else "received", id)
+			elif int(l.have) < int(was[0]):
+				task_feedback.emit("%s — NOW %d/%d" % [nm, int(l.have), int(l.want)], "unmet", id)
+			if int(l.wrong) > int(was[1]):
+				task_feedback.emit("%s — %d COP%s NOT COUNTED: WRONG VERSION OR JOB REFERENCE" % [nm, int(l.wrong) - int(was[1]), "Y" if int(l.wrong) - int(was[1]) == 1 else "IES"], "wrong", id)
+		if String(prev.code) != String(s.code):
+			var msg := _status_message(id, s, String(prev.code))
+			if msg[0] != "":
+				task_feedback.emit(msg[0], msg[1], id)
+	_fb = now
+	_fb_ready = true
+
+
+## [text, tone] for a status change ("" = nothing worth saying).
+func _status_message(id: String, s: Dictionary, was: String) -> Array:
+	var ref := String(s.ref)
+	var d := tasks.def_of(id)
+	var inst: Dictionary = ws.d.tasks[id]
+	var audit := ShiftTime.format_12h(Content.time(String(d.get("audit_at", d.get("deadline", "00:00")))))
+	match String(s.code):
+		"requirements_met":
+			if String(d.get("settle", "world")) == "desk":
+				return ["%s — REQUIREMENTS MET. REPORT IT AT YOUR DESK BEFORE %s." % [ref, audit], "met"]
+			return ["%s — REQUIREMENTS MET. AWAITING FINAL AUDIT AT %s." % [ref, audit], "met"]
+		"submitted":
+			return ["%s — SUBMITTED. AUDIT AT %s." % [ref, audit], "submitted"]
+		"in_progress":
+			if was in ["requirements_met", "submitted"]:
+				return ["%s — REQUIREMENTS NO LONGER MET." % ref, "unmet"]
+		"completed":
+			return ["%s — ASSIGNMENT COMPLETED." % ref, "settled_ok"]
+		"completed_late":
+			var dl := Content.time(String(d.deadline))
+			var done := int(inst.submitted_t) if String(d.get("settle", "world")) == "desk" else int(inst.all_ok_since)
+			return ["%s — COMPLETED LATE (done %s, deadline %s)." % [ref, ShiftTime.format_12h(done), ShiftTime.format_12h(dl)], "settled_bad"]
+		"incorrect":
+			var bad := (s.lines as Array).filter(func(l: Dictionary) -> bool: return not l.ok).map(func(l: Dictionary) -> String: return String(l.text))
+			return ["%s — INCORRECT: %s." % [ref, "; ".join(bad)], "settled_bad"]
+		"failed":
+			var why := "not reported at the desk" if String(d.get("settle", "world")) == "desk" and int(inst.submitted_t) < 0 else "nothing was done"
+			return ["%s — FAILED: %s." % [ref, why], "settled_bad"]
+	return ["", ""]

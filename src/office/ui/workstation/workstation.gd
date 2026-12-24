@@ -316,13 +316,13 @@ func _tasks_view(col: VBoxContainer) -> void:
 		var lines: Array = d.get("requirements", [])
 		if lines.is_empty():
 			lines = (d.get("objectives", []) as Array).map(func(o: Dictionary) -> String: return Workstation.describe_objective(o))
-		var text := "[b]%s[/b] · %s\nFrom: %s · %s · deadline %s%s\n" % [d.get("title", tid), d.get("ref", ""), String(inst.get("source", "mail")),
-			String(inst.status).to_upper(), ShiftTime.format_12h(Content.time(String(d.deadline))),
-			(" · settled: " + String(inst.outcome).to_upper()) if inst.outcome != "" else ""]
+		var text := "[b]%s[/b] · %s\nFrom: %s · deadline %s\n" % [d.get("title", tid), d.get("ref", ""), String(inst.get("source", "mail")),
+			ShiftTime.format_12h(Content.time(String(d.deadline)))]
 		for i in lines.size():
 			text += "\n%d. %s" % [i + 1, lines[i]]
 		for am: Dictionary in inst.amendments:
 			text += "\n[color=#f2b773]AMENDED %s: %s [s]%s[/s] -> %s[/color]" % [ShiftTime.format(int(am.t)), am.path, str(am.old), str(am.new)]
+		text += "\n\n[color=#cfd8c8]%s[/color]" % TaskStatus.card(Shift.task_status(tid))      # the same card as the phone
 		col.add_child(_rich(text, 15))
 		var row := HBoxContainer.new()
 		col.add_child(row)

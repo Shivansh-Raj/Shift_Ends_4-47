@@ -157,6 +157,39 @@ func _name(id: String) -> String:
 	return " ".join(words)
 
 
+## PERFORMANCE REVIEW — <REF>: sent when an assignment with "review": true settles. What was asked, what the world showed at
+## the audit, the deadline, the policy record and the outcome, all from TaskStatus (the same words as the phone and desk).
+func review_text(id: String) -> String:
+	var s := TaskStatus.of(id, ws, tasks, label_fn if label_fn.is_valid() else func(x: String) -> String: return x)
+	var d := tasks.def_of(id)
+	var inst: Dictionary = ws.d.tasks[id]
+	var out: Array[String] = ["%s · %s" % [s.ref, s.title], "", "REQUESTED"]
+	var req: Array = d.get("requirements", [])
+	for r in req:
+		out.append("· " + String(r))
+	out.append_array(["", "RECORDED AT %s" % ShiftTime.format_12h(int(inst.settled_t))])
+	for l: Dictionary in s.lines:
+		out.append("%s %s" % ["✓" if l.ok else "✗", l.text])
+	out.append_array(["", "DEADLINE", String(s.deadline).trim_prefix("Deadline ").replace(" — ", ": ")])
+	out.append_array(["", "POLICY"])
+	var v: Array = s.violations
+	if v.is_empty():
+		out.append("No violations recorded during this assignment.")
+	for e: Dictionary in v:
+		out.append("· %s  %s. %s §%s: %s" % [ShiftTime.format_12h(int(e.t)), _did(e), String(e.ref), String(e.rule), String(e.text)])
+	var why := {"completed": "Everything requested was in place by the deadline and still in place at the audit.",
+		"completed_late": "Everything requested was in place, but only after the deadline.",
+		"incorrect": "The audit found the work not as requested (marked ✗ above).",
+		"failed": "Nothing requested was done." if String(d.get("settle", "world")) != "desk" or int(inst.submitted_t) >= 0 else "It was not reported at the desk."}
+	out.append_array(["", "OUTCOME: %s" % s.label, String(why.get(String(s.code), "")),
+		"Policy findings are recorded separately and do not change this outcome." if not v.is_empty() else ""])
+	return "\n".join(out).strip_edges()
+
+
+func deliver_review(id: String) -> String:
+	return deliver_generated("PERFORMANCE REVIEW — %s" % String(tasks.def_of(id).get("ref", id)), review_text(id), "Performance Office (automated)", "review")
+
+
 func deliver_audit(subject: String, from_name: String) -> String:
 	return deliver_generated(subject, audit_text(), from_name, "audit")
 

@@ -436,3 +436,56 @@ This is not Phase 7: no lighting, audio or room-shell work, and the layout is th
 - the NOW SERVING board;
 - no door vision panels, no wall-mounted noticeboards;
 - the comic's prologue desk is the older kit desk, so the match cut lands on a more detailed desk (same footprint and positions).
+
+---
+
+## Task completion feedback (2026-12-24) · gate iteration 2 (from the first playtest: "I couldn't tell whether the task was completed")
+
+The gate build you played is tagged `gate6-build1`.
+
+**Status model:** `src/office/work/task_status.gd`, derived only from the task engine's state and never stored.
+- WAITING
+- NOT STARTED
+- IN PROGRESS
+- REQUIREMENTS MET
+  - world task: "awaiting final audit at HH:MM";
+  - desk task: "report it at your desk"; the physical work is done, the submission is not;
+- SUBMITTED
+- COMPLETED / COMPLETED LATE / INCORRECT / FAILED (the settled outcome, final)
+- CANCELLED
+
+`settle_early` tasks go straight from IN PROGRESS to COMPLETED. Nothing ever says COMPLETED before the task engine has settled it.
+
+**Feedback:** `Shift.task_feedback`, computed by comparing task state after every action and clock step.
+
+- **What is said:**
+  - received: "CONFERENCE ROOM 204 — DELIVERY RECEIVED: 4/4", "ARCHIVE · TRAY B — DOCUMENT RECEIVED: 1/1", "PRINTED UNDER OPS-1215: 5/5";
+  - wrong quantity: "… 5/4 — 1 TOO MANY";
+  - wrong version: "… N COPIES NOT COUNTED: WRONG VERSION OR JOB REFERENCE";
+  - taken back: "… NOW 0/4";
+  - wrong place: "ARCHIVE · TRAY C — NOT PART OF OPS-1215. IT COUNTS: …";
+  - status changes:
+    - REQUIREMENTS MET / NO LONGER MET;
+    - COMPLETED;
+    - COMPLETED LATE (done …, deadline …);
+    - INCORRECT, naming the unmet lines;
+    - FAILED, with the reason.
+- **Where it appears:** short lines at the lower left of the HUD (6 s, at most three), each with a quiet sound by tone: paper settling, a ding, a chime, a flat tone for problems.
+- **Silent after a start or a load.**
+
+**Cards:** `TaskStatus.card` gives the same words on the phone (PINNED, status first) and at the desk (Assignments). It shows:
+- each requirement as have/want, with wrong copies;
+- the deadline (met or missed, with the time it was done, or minutes left);
+- policy violations;
+- STATUS and what happens next.
+
+**Supporting changes:**
+- **Violations linked to assignments:** each compliance entry records the active tasks its action concerned (the document handled, or the destination entered or delivered to), at the time.
+- **Review mail:** tasks with `"review": true` (OPS-1215) get a generated "PERFORMANCE REVIEW — OPS-1215" when they settle: requested, recorded, deadline, policy, outcome. Policy findings never change the work outcome.
+- **Printer:** the display keeps "JOB COMPLETE 5/5 · OPS-1215 · READY" after a job.
+
+**Deliberate change:** the desk's Assignments app used to show no progress, by design. It now shows the status card, as your brief requires. The desk test was updated to match.
+
+**Tests:** `tests/office_feedback_test` (31 checks) covers the brief's 12 cases through the real game, and checks every line said against the authoritative status at that moment. The golden audits in `office_paper_slice` are unchanged and pass.
+
+**Phase 6 acceptance scenarios:** unchanged. The gate content and audit text are the same; the new feedback is the gate fix being tested in the next play.

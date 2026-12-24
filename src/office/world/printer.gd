@@ -35,6 +35,8 @@ var hum: AudioStreamPlayer3D
 var _sheets: Array[Node3D] = []
 var _job_id := ""
 var _shown := 0
+var _last_copies := 0
+var _last_ref := ""
 
 
 func _ready() -> void:
@@ -124,6 +126,8 @@ func _process(_dt: float) -> void:
 		_shown += 1
 		_feed_sheet(_shown)
 	display.text = "PRINTING %d/%d%s" % [_shown, int(job.copies), (" · " + String(job.job_ref)) if String(job.job_ref) != "" else ""]
+	_last_copies = int(job.copies)
+	_last_ref = String(job.job_ref)
 	display.modulate = Color(0.95, 0.8, 0.45)
 	body_mesh.position = _rest() + Vector3(randf_range(-1, 1), 0, randf_range(-1, 1)) * 0.0012
 
@@ -152,7 +156,7 @@ func _finish_job() -> void:
 	for s in _sheets:
 		s.queue_free()                   # the real stack is in the tray now (Receptacle draws it)
 	_sheets.clear()
-	display.text = "READY"
+	display.text = "JOB COMPLETE %d/%d%s · READY" % [_last_copies, _last_copies, (" · " + _last_ref) if _last_ref != "" else ""]
 	display.modulate = Color(0.55, 0.9, 0.7)
 	body_mesh.position = _rest()
 	if hum:

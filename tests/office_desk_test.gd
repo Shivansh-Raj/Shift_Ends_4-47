@@ -283,7 +283,7 @@ func _assignments_and_desk_report() -> void:
 	var texts: Array = desk.ui.body.find_children("*", "RichTextLabel", true, false).map(func(r: RichTextLabel) -> String: return r.text)
 	check("Assignments shows the requirements WORD FOR WORD", texts.any(func(t: String) -> bool: return t.contains("Print exactly five copies of the revised Q4 report, job reference OPS-1215.")))
 	check("...and the amendment with old and new", texts.any(func(t: String) -> bool: return t.contains("AMENDED 00:34") and t.contains("[s]01:00[/s] -> 00:55")))
-	check("no progress ticks (it shows what was asked, not whether it is right)", not texts.any(func(t: String) -> bool: return t.contains("4/4") or t.contains("ok ")))
+	check("...and its STATUS card, the same words as the phone (feedback brief: status is visible at the desk)", texts.any(func(t: String) -> bool: return t.contains("STATUS: NOT STARTED") and t.contains("Conference Room 204: 0/4")))
 	desk.ui.open_app("policies")
 	desk.ui._rebuild()
 	await get_tree().process_frame
@@ -433,7 +433,7 @@ func _printer_animation() -> void:
 	check("no real paper yet (it never pops in early)", Shift.items.at_place("rcpt.printer_02_out").is_empty())
 	Shift.advance_game(half + 2)
 	await get_tree().process_frame
-	check("done: the animated sheets give way to the real stack; READY", printer.sheets_shown() == 0 and printer.display.text == "READY" and Shift.items.copies_at("rcpt.printer_02_out") == 5)
+	check("done: the animated sheets give way to the real stack; the display says the job is complete", printer.sheets_shown() == 0 and printer.display.text.begins_with("JOB COMPLETE 4/4") and printer.display.text.ends_with("READY") and Shift.items.copies_at("rcpt.printer_02_out") == 5, printer.display.text)
 
 
 func _animation_rules() -> void:

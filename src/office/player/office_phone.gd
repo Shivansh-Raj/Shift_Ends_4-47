@@ -185,6 +185,8 @@ func compose() -> String:
 					if req.is_empty():
 						req = (d.get("objectives", []) as Array).map(func(o: Dictionary) -> String: return Workstation.describe_objective(o))
 					lines.append("[b]%s[/b]\n%s · by %s" % [d.get("title", ""), d.get("ref", ""), ShiftTime.format_12h(Content.time(String(d.deadline)))])
+					lines.append(TaskStatus.card(Shift.task_status(String(pin.id))))     # the authoritative state first (as at the desk)
+					lines.append("")
 					for i in req.size():
 						lines.append("%d. %s" % [i + 1, req[i]])
 					lines.append("")

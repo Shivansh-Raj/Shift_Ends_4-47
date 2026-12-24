@@ -21,6 +21,11 @@ var prompt_label: Label
 var info_label: Label
 var room_label: Label
 var refusal_label: Label
+var work_box: VBoxContainer       ## work feedback (Shift.task_feedback): short stamped lines, lower left, fading
+const WORK_TONES := {"received": [Color(0.78, 0.92, 0.78), "pr_fold", -15.0, 1.15], "met": [Color(0.85, 0.95, 0.8), "pr_ding", -16.0, 1.0],
+	"submitted": [Color(0.85, 0.9, 0.95), "pr_ding", -18.0, 0.9], "settled_ok": [Color(0.9, 0.97, 0.85), "pr_chime", -14.0, 0.85],
+	"wrong": [Color(1.0, 0.78, 0.55), "pr_detune", -19.0, 0.95], "not_counted": [Color(1.0, 0.78, 0.55), "pr_detune", -19.0, 0.95],
+	"unmet": [Color(1.0, 0.82, 0.6), "pr_detune", -22.0, 1.2], "settled_bad": [Color(1.0, 0.66, 0.55), "pr_detune", -15.0, 0.7]}
 var pa_label: Label                ## the PA line (announce effects): a subtitle until Phase 7's AudioDirector gives it a voice
 var _pa_tween: Tween
 var violation_label: Label
@@ -89,6 +94,18 @@ func _ready() -> void:
 	pa_label.add_theme_constant_override("outline_size", 7)
 	pa_label.add_theme_color_override("font_outline_color", Color(0.04, 0.05, 0.07, 0.9))
 	Shift.announced.connect(_on_announced)
+	work_box = VBoxContainer.new()
+	work_box.position = Vector2(24, 0)
+	work_box.anchor_top = 1.0
+	work_box.anchor_bottom = 1.0
+	work_box.offset_top = -260
+	work_box.offset_bottom = -150
+	work_box.offset_left = 24
+	work_box.offset_right = 760
+	work_box.alignment = BoxContainer.ALIGNMENT_END
+	work_box.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(work_box)
+	Shift.task_feedback.connect(_on_task_feedback)
 	Shift.action_performed.connect(_on_action)   # a method, not a lambda: auto-disconnected when the HUD is freed
 	Shift.violation_recorded.connect(_on_violation)
 	violation_label = _label("", 17, Color(1.0, 0.55, 0.45))
@@ -144,6 +161,32 @@ func _ready() -> void:
 		world.room_changed.connect(func(_from: StringName, to: StringName) -> void:
 			room_label.text = world.room_name(to)
 			_room_t = 2.5)
+
+
+## A work line: what the world registered (delivery received, requirements met, settled...). Stays 6 s, fades; at most
+## three on screen; a quiet sound by tone (paper settling, a ding, a chime, a flat tone for a problem).
+func _on_task_feedback(text: String, tone: String, _task: String) -> void:
+	var spec: Array = WORK_TONES.get(tone, [CREAM, "", 0.0, 1.0])
+	var l := _label(text, 15, spec[0])
+	l.reparent(work_box)
+	l.add_theme_constant_override("outline_size", 6)
+	l.add_theme_color_override("font_outline_color", Color(0.03, 0.04, 0.04, 0.9))
+	l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	l.custom_minimum_size = Vector2(720, 0)
+	while work_box.get_child_count() > 3:
+		work_box.get_child(0).free()
+	var t := l.create_tween()
+	l.modulate.a = 0.0
+	t.tween_property(l, "modulate:a", 1.0, 0.2)
+	t.tween_interval(6.0)
+	t.tween_property(l, "modulate:a", 0.0, 0.8)
+	t.tween_callback(l.queue_free)
+	if String(spec[1]) != "" and not Game.is_test:
+		Juice.play(String(spec[1]), float(spec[2]), float(spec[3]))
+	last_work_line = text
+
+
+var last_work_line := ""
 
 
 ## The PA: the line fades in, stays 7 s, fades out (subtitle style; non-blocking).
