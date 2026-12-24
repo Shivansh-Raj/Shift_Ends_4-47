@@ -43,7 +43,7 @@ How to run each play and what to record: `playtest_gate.md`.
 - after play 1: the generated-mail crash fixed (`f8fd8f5`); props modelled (`36ab440`)
 - after play 1 feedback: task status, work lines, phone/desk cards, review mail (`94616e9`); meeting attendees (`6d23704`)
 
-## Fix list from plays 2-3 (not applied yet: the next gate iteration)
+## Fix list from plays 2-3 (APPLIED in `481c115`, gate iteration 3: replay to verify)
 
 1. **Printer job reference:** pre-select the reference of the active assignment the queued document belongs to; the prompt says "Job reference: OPS-1215 · [R] change"; the mail says to choose it at the printer.
 2. **Silent mistakes:** a work line when an assignment's document is printed without (or under another) reference: "5 COPIES PRINTED WITHOUT JOB REFERENCE — NOT COUNTED FOR OPS-1215".

@@ -4,7 +4,7 @@
 
 There is no art, horror or narrative pass yet. Grey blocks stand in for people and furniture, and the PA voice is a subtitle.
 
-**Build:** branch `office-core`, commit `36ab440` (gate content from `f876300`, plus the generated-mail fix `f8fd8f5` and the visual pass `36ab440`).
+**Build:** branch `office-core`, commit `481c115` (gate iteration 3).
 
 ## How to launch
 
