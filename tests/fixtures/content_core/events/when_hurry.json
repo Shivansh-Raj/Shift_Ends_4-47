@@ -1,0 +1,1 @@
+{"_doc": "Edge-triggered WHEN: counts each time hurrying STARTS, not every check while hurrying.", "id": "ev.when_hurry", "trigger": {"when": {"fact": "player.speed_class", "eq": "hurry"}}, "once": false, "effects": [{"type": "inc", "counter": "hurries"}]}

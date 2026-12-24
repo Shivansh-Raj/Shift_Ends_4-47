@@ -1,0 +1,7 @@
+{
+  "_doc": "TEMPLATE event (schema v0, PLAN 3.12). trigger: {at} | {when: Condition} | {on_action: {verb, target}} | {on_signal}. effects run in order through Effects.",
+  "id": "ev.example",
+  "trigger": {"at": "00:20"},
+  "once": true,
+  "effects": [{"type": "set_flag", "flag": "example", "value": true}]
+}

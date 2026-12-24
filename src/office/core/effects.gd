@@ -1,0 +1,112 @@
+class_name Effects
+extends RefCounted
+## The one effect vocabulary of The Shift (docs/office/PLAN.md 2.9): task outcomes, policy violations, scheduled events,
+## meeting outcomes and anomaly responses all produce effects, applied HERE, in order, and logged. FIFO: an effect that
+## causes more effects (trigger, an event firing) queues them behind the current list, never recursively. A run is capped
+## (MAX_PER_RUN) so cyclic content cannot hang the game; the cap is reported as an error in the trace.
+## Engine rule: no Node here. Effects change WorldState and return NOTES (announce, error...) that Shift turns into signals.
+##
+## Phase 2 types (each line: required fields):
+##   set_flag {flag, value=true} · inc {counter, n=1} · record {ledger, text, severity=0}
+##   schedule {event, at "HH:MM" | after "+HH:MM", on="t"} · trigger {event}
+##   room_state {room, key, value} · announce {text} · serve_next {} · time_skip {minutes} · deliver_mail {mail}
+## Later phases add theirs to TYPES (the validator rejects anything unknown).
+
+const MAX_PER_RUN := 256
+const TYPES := {
+	"set_flag": ["flag"], "inc": ["counter"], "record": ["ledger", "text"], "schedule": ["event"], "trigger": ["event"],
+	"room_state": ["room", "key"], "announce": ["text"], "serve_next": [], "time_skip": ["minutes"], "deliver_mail": ["mail"],
+}
+
+var ws: WorldState
+var clock: Clock
+var scheduler: Scheduler
+var fire_event: Callable           ## (event_id, ctx) -> void: set by Shift (EventEngine.fire)
+var trace_fn: Callable             ## (entry: Dictionary) -> void: the trace
+var notes: Array[Dictionary] = []  ## for Shift to emit: {kind: "announce"|"error"|"state", ...}
+var _queue: Array = []
+var _running := false
+
+
+static func check_shape(e: Variant, where: String) -> PackedStringArray:
+	var out := PackedStringArray()
+	if not (e is Dictionary) or not (e as Dictionary).has("type"):
+		out.append("%s: an effect needs a type" % where)
+		return out
+	var t := String(e.type)
+	if not TYPES.has(t):
+		out.append("%s: unknown effect type '%s'" % [where, t])
+		return out
+	for f: String in TYPES[t]:
+		if not (e as Dictionary).has(f):
+			out.append("%s: effect %s needs '%s'" % [where, t, f])
+	if t == "schedule" and not (e.has("at") or e.has("after")):
+		out.append("%s: schedule needs 'at' or 'after'" % where)
+	return out
+
+
+## Queue effects; if nothing is running, run the queue to the end.
+func apply(list: Array, ctx := {}) -> void:
+	for e in list:
+		_queue.append([e, ctx])
+	if _running:
+		return
+	_running = true
+	var n := 0
+	while not _queue.is_empty():
+		n += 1
+		if n > MAX_PER_RUN:
+			_error("effect cascade exceeded %d in one run: dropped %d queued effects (content loop?)" % [MAX_PER_RUN, _queue.size()])
+			_queue.clear()
+			break
+		var item: Array = _queue.pop_front()
+		_apply_one(item[0], item[1])
+	_running = false
+
+
+func _apply_one(e: Dictionary, ctx: Dictionary) -> void:
+	var t := String(e.get("type", ""))
+	match t:
+		"set_flag":
+			ws.set_flag(String(e.flag), e.get("value", true))
+		"inc":
+			ws.inc(String(e.counter), int(e.get("n", 1)))
+		"record":
+			var led: Dictionary = ws.d.ledgers
+			var name := String(e.ledger)
+			if not led.has(name):
+				led[name] = []
+			(led[name] as Array).append({"t": ws.t(), "severity": int(e.get("severity", 0)), "text": String(e.text),
+				"source": String(ctx.get("source", ""))})
+		"schedule":
+			var at := Content.time(String(e.at)) if e.has("at") else Content.time(String(e.after), _now(String(e.get("on", "t"))))
+			scheduler.add(at, String(e.event), String(e.get("on", "t")))
+		"trigger":
+			fire_event.call(String(e.event), ctx)
+		"room_state":
+			ws.room(String(e.room))[String(e.key)] = e.get("value", null)
+		"announce":
+			(ws.d.announcements as Array).append({"t": ws.t(), "text": String(e.text)})
+			notes.append({"kind": "announce", "text": String(e.text)})
+		"serve_next":
+			var n := String(ws.d.narrative.now_serving)
+			ws.d.narrative.now_serving = "%04d" % (int(n) + 1)
+			notes.append({"kind": "state", "path": "narrative.now_serving"})
+		"time_skip":
+			clock.time_skip(int(e.minutes) * 60)
+		"deliver_mail":
+			ws.d.mail[String(e.mail)] = {"received_t": ws.t(), "read": false}
+			notes.append({"kind": "mail", "mail": String(e.mail)})
+		_:
+			_error("unknown effect type '%s'" % t)
+			return
+	trace_fn.call({"kind": "effect", "t": ws.t(), "effect": e, "source": String(ctx.get("source", ""))})
+
+
+func _now(on: String) -> int:
+	return int(ws.d.beat) if on == "beat" else ws.t()
+
+
+func _error(msg: String) -> void:
+	notes.append({"kind": "error", "text": msg})
+	trace_fn.call({"kind": "error", "t": ws.t(), "text": msg})

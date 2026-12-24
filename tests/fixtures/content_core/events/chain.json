@@ -1,0 +1,1 @@
+{"_doc": "schedule: 00:40 schedules ev.chain_later 5 minutes later.", "id": "ev.chain", "trigger": {"at": "00:40"}, "effects": [{"type": "schedule", "event": "ev.chain_later", "after": "+00:05"}]}

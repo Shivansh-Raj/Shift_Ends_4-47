@@ -1,0 +1,1 @@
+{"_doc": "Runs on beats: fires 2 minutes after the shift starts even if t were frozen.", "id": "ev.stall_stage", "trigger": {"after_beat": "+00:02"}, "effects": [{"type": "set_flag", "flag": "beat_two"}]}

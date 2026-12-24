@@ -1,0 +1,16 @@
+{
+  "_doc": "TEMPLATE mail (schema v0, PLAN 3.4). The mail is the message; any rule it announces is a separate policy issued through effects_on_receive. category: task|policy|amendment|reminder|narrative|suspicious|review|audit.",
+  "id": "mail.example",
+  "thread": "thr.example",
+  "in_reply_to": null,
+  "from": {"name": "Operations", "address": "operations@company.internal", "department": "operations"},
+  "to": "you",
+  "subject": "RE: Example",
+  "body": "Body text. {{fact}} templates allowed.",
+  "priority": "normal",
+  "category": "task",
+  "attachments": [],
+  "deliver": {"at": "00:15"},
+  "effects_on_receive": [],
+  "effects_on_open": []
+}

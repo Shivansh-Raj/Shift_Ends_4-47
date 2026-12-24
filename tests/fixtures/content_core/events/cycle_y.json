@@ -1,0 +1,1 @@
+{"_doc": "See cycle_x.", "id": "ev.cycle_y", "trigger": {"when": {"all": [{"flag": "arm_cycle"}, {"flag": "q"}]}}, "once": false, "effects": [{"type": "set_flag", "flag": "q", "value": false}, {"type": "set_flag", "flag": "p", "value": true}]}

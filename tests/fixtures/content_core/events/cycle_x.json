@@ -1,0 +1,1 @@
+{"_doc": "Deliberate content loop with cycle_y (armed only by the test): the cascade guard must stop it.", "id": "ev.cycle_x", "trigger": {"when": {"all": [{"flag": "arm_cycle"}, {"flag": "p"}]}}, "once": false, "effects": [{"type": "set_flag", "flag": "p", "value": false}, {"type": "set_flag", "flag": "q", "value": true}]}

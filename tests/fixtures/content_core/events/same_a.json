@@ -1,0 +1,1 @@
+{"_doc": "Same time as ev.same_b: fires first (id order).", "id": "ev.same_a", "trigger": {"at": "00:30"}, "effects": [{"type": "record", "ledger": "work_log", "text": "a"}]}

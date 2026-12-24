@@ -1,0 +1,1 @@
+{"_doc": "Phase 2 acceptance: a flag set at exactly 00:20.", "id": "ev.probe_0020", "trigger": {"at": "00:20"}, "once": true, "effects": [{"type": "set_flag", "flag": "probe", "value": true}, {"type": "record", "ledger": "work_log", "text": "probe fired"}]}

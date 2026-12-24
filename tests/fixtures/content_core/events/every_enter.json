@@ -1,0 +1,1 @@
+{"_doc": "on_action without args, repeating.", "id": "ev.every_enter", "trigger": {"on_action": {"verb": "enter"}}, "once": false, "effects": [{"type": "inc", "counter": "enters"}]}

@@ -1,12 +1,12 @@
 #!/bin/bash
-# Headless tests (deterministic fixed 120 fps). Usage: tools/test.sh [movement|combat|enemy|power|echo|rules|run|m2|runbot|all]. Exit code 1 on failure.
+# Headless tests (deterministic fixed 120 fps). Usage: tools/test.sh [movement|combat|enemy|power|echo|rules|run|m2|runbot|office_smoke|...|all]. Exit code 1 on failure.
 cd "$(dirname "$0")/.."
 GODOT="${GODOT:-.engine/Godot.app/Contents/MacOS/Godot}"
 WHICH="${1:-all}"
 rc=0
 # new class_names only resolve after an import; a scene that fails to parse would otherwise hang forever (hence the alarm)
 "$GODOT" --headless --path . --import 2>&1 | grep -E "SCRIPT ERROR|Parse Error|Compile Error" && echo "IMPORT ERRORS (above)"
-for t in movement combat enemy power echo rules run m2 m3 m4 m5 m6 m7 runbot stability gore events dread story variety menu; do
+for t in movement combat enemy power echo rules run m2 m3 m4 m5 m6 m7 runbot stability gore events dread story variety menu office_smoke office_walk office_core; do
   if [ "$WHICH" = "all" ] || [ "$WHICH" = "$t" ]; then
     echo "##### $t tests"
     log="${TMPDIR:-/tmp}/bad_omen_test_$t.log"

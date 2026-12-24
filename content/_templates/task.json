@@ -1,0 +1,19 @@
+{
+  "_doc": "TEMPLATE task (schema v0, PLAN 3.2). Objectives are checked against WorldState at settlement (audit_at or submit). Objective types: print, deliver, file, retrieve, attend, answer, verify, report, custom. 'version': 'latest' resolves at validation time.",
+  "id": "task.example",
+  "ref": "OPS-0000",
+  "title": "Example assignment",
+  "sender": "npc.example",
+  "department": "operations",
+  "assigned_by": "mail.example",
+  "deadline": "01:00",
+  "prerequisites": [],
+  "objectives": [
+    {"id": "print", "type": "print", "doc": "doc.example", "version": "latest", "copies": 1, "exact": true, "job_ref": "OPS-0000"},
+    {"id": "deliver", "type": "deliver", "doc": "doc.example", "version": "latest", "copies": 1, "exact": true, "dest": "room.example"}
+  ],
+  "optional": [],
+  "fail_when": null,
+  "outcomes": {"complete": [], "late": [], "incorrect": [], "failed": []},
+  "audit_at": "01:15"
+}

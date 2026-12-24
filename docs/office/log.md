@@ -1,0 +1,120 @@
+# The Shift: implementation log
+
+One entry per roadmap phase (PLAN.md §4). Each states what was built, how it was verified, and what remains open.
+Branch: `office-core` (from `home-screen` @ `c2cbd34`). Baseline before any change: the 21 existing suites all green.
+
+---
+
+## Phase 0: Foundation and decisions (2026-12-24) · DONE
+
+**Decisions recorded:** `ADR-000-architecture.md`, `conventions.md`, `design_refinement.md` (your D1–D4 clarifications plus the creative-refinement pass and A1–A16 defaults). `PLAN.md` was updated to match (rev 1).
+
+**Built:**
+- `Content` autoload (`src/office/core/content_db.gd`): loads `content/**/*.json` (templates excluded) and validates syntax, `_doc`, id prefixes, the clock fields, and that **employee_id 0447 ≠ ticket_number 0445**.
+- `Shift` autoload (`src/office/core/shift.gd`): a lifecycle stub (state, clock and pipeline arrive in Phase 2).
+- `ShiftTime` (`src/office/core/shift_time.gd`): integer game seconds since 00:00 of the first day; times before the shift start are read as the next day.
+- `content/narrative.json`, `content/clock.json` (shift 23:00, 12 s per game minute, stall 04:44, collapse 04:47), `content/_templates/` (v0 task, policy, mail and event).
+- `InputRouter`: office actions `interact` E, `secondary` R, `phone` Tab, `put_away` G, `hurry` Shift, `count_up`/`count_down` wheel.
+- Home screen: **THE SHIFT (dev)** entry, dev builds only. Default focus stays on ENDLESS RUN. `MainMenu.resolve()` is unchanged.
+- `Main`: intent `shift` → `OfficeMain`; the runner path is not built, and `Game.run_mode` is never touched by the shift.
+- `OfficeMain` (`src/office/office_main.gd`): PixelView showing the office level, plus a pause card (Resume / Home screen).
+
+**Verified:**
+- `tests/office_smoke_test` (50 checks): autoloads; content plus validator probes; time maths across midnight; input actions; the **banned-dependency scan** of `src/office` (self-checked so it really catches runner references); OfficeMain boot; menu entry dev-only; runner launch plans unchanged.
+- Full regression on a snapshot: **21 runner suites plus office_smoke green, exit 0**.
+- Real launch through `main.tscn` → home screen → THE SHIFT (`tools/menu_flow.tscn -- intent=shift`).
+
+## Phase 1: Walk, look, interact (greybox) (2026-12-24) · DONE (pending your in-editor layout review)
+
+**Built:**
+- `OfficePlayer` + `OfficeCameraRig`: walk 3.2 m/s, hurry 4.6, carrying caps at 3.0; mouse look and floor settings salvaged from the runner's controller; LOCKED state for UIs; `speed_class_changed` (the future `move` action).
+- Tuning in `config/office_movement.tres`.
+- `Interactor`: one 2 m ray against world + interact layer 32, so walls and glass hide what is behind them. Tap vs hold-to-inspect (0.45 s, frame-counted); secondary; wheel.
+- `Interactable` base (`@tool`, so it is visible in the editor) with the verb API `prompt / primary / secondary / hold / wheel`; minimum aim size 0.25 m.
+- `Receptacle` (logical `serves_room`; identical stacks merge), `DocPile`, `Door` + `DoorHandle` (the leaf really blocks; it swings into `room_b`; locked doors say why).
+- `Carry`: one stack; wheel 1..N; placing ALL needs a second press; the prompt always states count, version and job ref.
+- `HandsPresenter`: placeholder paper in hand with its count readable.
+- `RoomShell` (`@tool`: floor, ceiling, walls, `open|door|glass` openings from strings), `Room` (room volume → exact room tracking; stamps `room_id`; greybox lights), `OfficeWorld` (registry, current room, player owner), `GreyBlock`, `ServingBoard` (reads the ticket number from content), `OfficeHud` (dot, prompt, room name).
+- **Greybox floor** `scenes/office/greybox/office_greybox.tscn`: the seven slice spaces of PLAN §5.1, generated from a listed layout (desk pod, Corridor A, kitchenette alcove, Conf 204 with glass and the external tray, Copy Room with Printers 01/02 and a corridor window, Archive Trays A–E, Conf 307).
+- `spike/office_shots.tscn`: viewpoint screenshots (greybox review now; Phase 7 room sheets later).
+- `tests/probe/office_door_probe.tscn`: where each open door leaf ends up.
+
+**Verified:**
+- `tests/office_walk_test` (59 checks):
+  - pace and stopping, pitch clamp;
+  - room changes exactly once per threshold (both ways);
+  - doors: closed blocks, E opens, locked stays shut with its reason;
+  - aim stopped by glass and walls, limited by reach;
+  - paper: pick up; a different stack is refused; wheel clamps; exactly 4 placed; confirm-all; take back; **copies conserved**;
+  - tap vs hold;
+  - live HUD prompt;
+  - registry integrity;
+  - the farthest room is within **12.5 s** of the desk (budget 25 s).
+- Bugs the tests or screenshots caught and fixed:
+  - the door leaf's collision did not follow its hinge with `sync_to_physics` on;
+  - the held paper was tilted away, so its text showed mirrored;
+  - greybox signs were too small to read.
+
+**Open (yours):** open `scenes/office/greybox/office_greybox.tscn` in the editor (`.engine/Godot.app/Contents/MacOS/Godot --path . -e`) and walk it via THE SHIFT (dev) on the home screen. Phase 1's DoD asks you to review the layout. Any move of a room is one line in the layout list.
+
+**Notes for later phases:**
+- Phase 3 moves stacks from `Carry`/`Receptacle` into `WorldState.items` (same API on the nodes).
+- Phase 2 wires `room_changed` and `speed_class_changed` into `Shift.perform()`.
+- `LevelBuilder` was deliberately not used: it depends on `PlayerController`'s layer constants, which retire in Phase 13.
+
+## Phase 2: Shift core (state, clock, content, conditions, effects, pipeline) (2026-12-24) · DONE
+
+**Built** (`src/office/core/`, all engines `RefCounted`, none holds a Node):
+- `WorldState`: the single authoritative dictionary, schema documented in the file; typed helpers; seeded RNG whose state is saved as a string (exact).
+- `Clock`: integer game seconds; 12 real s per game minute; pause and relaxed scale; fractions carry over.
+  - **Stall at 04:44:** `t` freezes while `beat` keeps running (design_refinement 1.4).
+- `Scheduler`: lives in state; order (on, at, id); `t` and `beat` entries.
+- `Conditions`: one JSON language with `eval`, `describe` (the sentence verdicts and audits will quote) and `check_shape`.
+- `Effects`: the vocabulary, FIFO, a cap of 256 per run with an error.
+  - Types: `set_flag`, `inc`, `record`, `schedule`, `trigger`, `room_state`, `announce`, `serve_next`, `time_skip`, `deliver_mail` (stub).
+- `EventEngine`: `at` / `after_beat` / `on_action` (args, once) / **edge-triggered** `when` (last values saved).
+- `SaveIO`: atomic, versioned, `.bad` on corruption, int normalisation so saves are byte-stable.
+- `Shift` (autoload), the fixed-order pipeline `perform()`:
+  - normalise → policy verdict (Phase 4 stub: allow) → apply (`enter`, `move`) → events on the action → `when` events → signals;
+  - `advance_game` stops at every scheduled moment (each event sees its own time); `advance_to`;
+  - the `fact()` resolver (`<entity id>.<key>` rule, now in conventions);
+  - save / load / restore; `note_player`;
+  - a trace with a chained hash.
+- `Content`: loads `content/events/` with a full event validator; `load_all(root)` for fixture trees.
+- Dev tools (`src/office/dev/`): `ShiftInspector` (F1), `DevConsole` (`), `ActionScript` (the plain-text golden-test language; the console uses it too).
+- Wiring: the greybox reports `exit`/`enter`/`move` actions; `OfficeMain` begins the shift, restores the body after a load, toggles the dev tools.
+- Fixtures: `tests/fixtures/content_core` (14 events) and `tests/fixtures/content_broken` (7 broken files, one per error class). The real `content/` has no events yet; the slice content arrives in Phase 6.
+
+**Verified:**
+- `tests/office_core_test` (91 checks). Roadmap acceptance:
+  - a JSON event at 00:20 sets a flag visible in the inspector at exactly 00:20;
+  - a save at 00:19 reloads and fires it exactly once;
+  - save → load → save is byte-identical;
+  - the same action script twice gives the same trace hash;
+  - the validator rejects each class of broken fixture.
+- Live: inspector and console in the running game (`spike/office_shots.tscn`, shot 6).
+- Bugs found and fixed:
+  - the player was added to the tree at the world origin (on a room boundary) and reported a false exit/enter bounce at spawn;
+  - my own first loop test assumed `when` cycles could loop. With edge triggers they settle by themselves; the real loop risk (a self-triggering event) is now the fixture, and the cap stops it.
+
+**Notes:**
+- `on_signal` triggers are reserved (they fire only through `trigger`/`schedule` today).
+- The relaxed-clock *setting* (A15) arrives with the Phase 5 UI; the clock already supports the scale.
+- The expected engine log line "Parse JSON failed" in `office_core` comes from the deliberately corrupt save test.
+- Full regression on a snapshot: **21 runner suites + office_smoke (50) + office_walk (59) + office_core (91), all green, exit 0**.
+
+**Next: Phase 3** (documents, printing, task engine): stacks move into `WorldState.items`; printers produce real jobs; OPS-1215 becomes completable and checkable in greybox.
+
+## Design rev 2: desk-centred structure (2026-12-24) · APPROVED, plan updated, no code changed
+Recorded in `design_refinement.md` §5; `PLAN.md` updated to rev 2:
+- D6 resolved (monitor workstation, phone field kit);
+- SEATED start (§3.1);
+- task `source` / `settle` fields (§3.2);
+- the monitor SubViewport UI and the phone (§3.4);
+- Phase 5 rewritten as "Desk station";
+- the opening added to Phase 6;
+- first-person office hands, comic hand-off and reflections in Phase 7;
+- the colleague `type` clip and colleague/meeting assignment sources in Phase 8;
+- development-order rows 24–28b and 41.
+
+Phases 0–2 code is unchanged. The only future edits to it are the two spawn checks and the greybox `YourDesk` block (Phase 5). The runner is untouched.

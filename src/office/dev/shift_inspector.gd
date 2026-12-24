@@ -1,0 +1,76 @@
+class_name ShiftInspector
+extends CanvasLayer
+## DEV (F1, dev builds): what Shift knows right now (docs/office/PLAN.md 3.14). Clock and stall, the employee's room and pace,
+## NOW SERVING, flags, counters, the next scheduled events and the last trace entries (actions, events, effects, errors).
+## Later phases add: tasks and their objective evaluations, policies and the last verdict traces, composure, anomalies.
+## compose() is pure (tested headless); the layer just shows it.
+
+var label: Label
+
+
+func _ready() -> void:
+	layer = 60
+	var bg := ColorRect.new()
+	bg.color = Color(0, 0, 0, 0.62)
+	bg.position = Vector2(12, 60)
+	bg.size = Vector2(560, 600)
+	bg.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(bg)
+	label = Label.new()
+	label.position = Vector2(22, 66)
+	label.size = Vector2(540, 590)
+	label.add_theme_font_size_override("font_size", 13)
+	label.add_theme_color_override("font_color", Color(0.85, 1.0, 0.85))
+	label.clip_text = true
+	label.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(label)
+
+
+func _process(_dt: float) -> void:
+	if visible:
+		label.text = compose(Shift)
+
+
+static func compose(sh: Node, trace_lines := 14) -> String:
+	var ws: WorldState = sh.ws
+	if ws == null or not sh.active:
+		return "SHIFT: not running"
+	var d := ws.d
+	var lines: Array[String] = []
+	lines.append("SHIFT %s   %s (%s)%s   beat %s" % [d.shift_id, ShiftTime.format(ws.t()), ShiftTime.format_12h(ws.t()),
+		"  STALLED" if d.stalled else "", ShiftTime.format(int(d.beat))])
+	lines.append("room %s   pace %s   NOW SERVING %s" % [d.player.room, d.player.speed_class, d.narrative.now_serving])
+	lines.append("flags %s" % _kv(d.flags))
+	lines.append("counters %s" % _kv(d.counters))
+	var next: Array[String] = []
+	for e: Dictionary in d.scheduler.slice(0, 5):
+		next.append("%s %s%s" % [ShiftTime.format(int(e.at)), e.id, "" if e.on == "t" else " (beat)"])
+	lines.append("next: %s" % (", ".join(next) if not next.is_empty() else "-"))
+	lines.append("trace #%d:" % sh.trace_hash)
+	var tr: Array = sh.trace
+	for i in range(maxi(0, tr.size() - trace_lines), tr.size()):
+		lines.append("  " + describe_entry(tr[i]))
+	return "\n".join(lines)
+
+
+static func describe_entry(e: Dictionary) -> String:
+	var t := ShiftTime.format(int(e.get("t", 0)))
+	match String(e.get("kind", "")):
+		"action":
+			return "%s DO %s %s%s" % [t, e.verb, _kv(e.args), "" if e.allowed else "  REFUSED"]
+		"event":
+			return "%s EVENT %s" % [t, e.id]
+		"effect":
+			var ef: Dictionary = e.effect
+			var rest := ef.duplicate()
+			rest.erase("type")
+			return "%s   %s %s" % [t, ef.get("type", "?"), _kv(rest)]
+		"error":
+			return "%s ERROR %s" % [t, e.text]
+	return "%s %s" % [t, e.get("kind", "?")]
+
+
+static func _kv(d: Dictionary) -> String:
+	var keys := d.keys()
+	keys.sort()
+	return "{" + ", ".join(keys.map(func(k: Variant) -> String: return "%s=%s" % [k, str(d[k])])) + "}"

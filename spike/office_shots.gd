@@ -1,0 +1,49 @@
+extends Node
+## THE SHIFT viewpoint screenshots (greybox review now; Phase 7's per-room sheet later).
+## godot --path . res://spike/office_shots.tscn -- out=<dir>      (needs a renderer: not headless)
+## Each shot: place the player, aim, optionally open doors / pick up paper / run dev-console lines / show the inspector,
+## wait, save <dir>/<name>.png.
+
+const SHOTS := [
+	{"name": "1_spawn_corridor", "pos": Vector3(-4, 0.05, 2.6), "look": Vector3(10, 1.5, 1.5)},
+	{"name": "2_copy_room_printers", "pos": Vector3(8.0, 0.05, 4.2), "look": Vector3(8.0, 1.0, 8.4), "open": ["obj.door_copy"]},
+	{"name": "3_room204_glass_and_tray", "pos": Vector3(14.2, 0.05, 2.5), "look": Vector3(12.0, 1.0, -1.5), "open": ["obj.door_204"]},
+	{"name": "4_archive_trays", "pos": Vector3(20.0, 0.05, 6.6), "look": Vector3(20.0, 0.9, 8.8), "open": ["obj.door_archive"]},
+	{"name": "5_holding_paper_at_tray", "pos": Vector3(12.35, 0.05, 1.4), "look": Vector3(12.35, 0.95, 0.3), "carry": true},
+	{"name": "6_inspector_after_walking", "pos": Vector3(20.0, 0.05, 1.5), "look": Vector3(30, 1.5, 1.5), "inspector": true,
+		"console": ["skip 34", "serve", "flag phase2_demo true"]},
+]
+
+var out := "user://office_shots"
+
+
+func _ready() -> void:
+	for a in OS.get_cmdline_user_args():
+		if a.begins_with("out="):
+			out = a.substr(4)
+	DirAccess.make_dir_recursive_absolute(out)
+	Game.is_test = true          # no mouse capture, no pause card
+	InputRouter.sim = true
+	var om := OfficeMain.new()
+	add_child(om)
+	await get_tree().process_frame
+	var w := om.world()
+	for s: Dictionary in SHOTS:
+		for id: String in s.get("open", []):
+			(w.node(StringName(id)).door as Door).open()
+		w.player.carry.clear()
+		if s.get("carry", false):
+			w.player.carry.take({"doc": "doc.q4_report", "title": "Q4 Report", "version": "3", "copies": 5, "job_ref": "OPS-1215"})
+			w.player.carry.adjust(3)
+		w.player.teleport(s.pos)
+		w.player.look_at_point(s.look)
+		for line: String in s.get("console", []):
+			print("CONSOLE ", line, " -> ", DevConsole.run_line(line))
+		if om.inspector:
+			om.inspector.visible = s.get("inspector", false)
+		for i in 40:
+			await get_tree().process_frame
+		var path := "%s/%s.png" % [out, s.name]
+		get_viewport().get_texture().get_image().save_png(path)
+		print("SHOT ", path)
+	get_tree().quit()

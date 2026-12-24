@@ -1,0 +1,18 @@
+{
+  "_doc": "Narrative constants for The Shift. Single source for numbers and names: nothing else may hard-code them (docs/office/design_refinement.md 1.1). employee_id = WHO he is (badge, wristband, HR file; 04:47). ticket_number = WHERE the queue is (the NOW SERVING board starts here). They are deliberately different and must never be merged.",
+  "employee_id": "0447",
+  "ticket_number": "0445",
+  "employee_name": "",
+  "department": "operations",
+  "desk_id": "obj.desk_0447",
+  "assigned_seat": "seat.desk_0447",
+  "authorities": {
+    "_doc": "Information hierarchy (PLAN 3.3.2). Higher rank wins in policy resolution. Task emails are not here: tasks set goals, never rules.",
+    "company": 60,
+    "department": 50,
+    "facilities": 40,
+    "meeting": 30,
+    "colleague": 20,
+    "unverified": 0
+  }
+}

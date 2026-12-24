@@ -1,0 +1,1 @@
+{"_doc": "deliver_mail stub.", "id": "ev.mail", "trigger": {"at": "00:15"}, "effects": [{"type": "deliver_mail", "mail": "mail.ops_1215"}]}

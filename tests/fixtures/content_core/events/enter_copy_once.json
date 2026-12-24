@@ -1,0 +1,1 @@
+{"_doc": "on_action with args, once.", "id": "ev.enter_copy_once", "trigger": {"on_action": {"verb": "enter", "args": {"room": "room.copy"}}}, "once": true, "effects": [{"type": "inc", "counter": "copy_first"}]}

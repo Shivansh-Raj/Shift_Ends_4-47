@@ -1,0 +1,19 @@
+{
+  "_doc": "TEMPLATE policy (schema v0, PLAN 3.3). authority: company|department|facilities|meeting|colleague|unverified. Rule effect: prohibit|require|permit|set_env|access. enforce: record|notice|inspect|lock. Unverified instructions set verified:false and list 'tells'. Exceptions to a higher authority belong in that rule's 'unless'.",
+  "id": "pol.example",
+  "ref": "POL-0000",
+  "title": "Example policy",
+  "authority": "company",
+  "channel": "policy_email",
+  "issued": "00:00",
+  "effective": "00:00",
+  "expires": null,
+  "scope": {"kind": "global"},
+  "verified": true,
+  "supersedes": [],
+  "revokes": [],
+  "rules": [
+    {"id": "a", "effect": "prohibit", "verb": "enter", "target": {"tag": "example"}, "when": null, "unless": null,
+     "severity": 1, "enforce": "record", "text": "Example rule text, exactly as the player reads it."}
+  ]
+}

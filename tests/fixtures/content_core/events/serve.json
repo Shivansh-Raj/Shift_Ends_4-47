@@ -1,0 +1,1 @@
+{"_doc": "NOW SERVING advances only by effect.", "id": "ev.serve", "trigger": {"at": "00:50"}, "effects": [{"type": "serve_next"}, {"type": "announce", "text": "Now serving."}, {"type": "room_state", "room": "room.conf_204", "key": "occupied", "value": true}]}

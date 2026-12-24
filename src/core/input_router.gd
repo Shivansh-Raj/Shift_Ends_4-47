@@ -36,6 +36,14 @@ const BINDINGS := {
 	"debug_respawn": [KEY_R],
 	"debug_spawn": [KEY_T],
 	"debug_spawn_echo": [KEY_Y],
+	# --- THE SHIFT (office game, docs/office/conventions.md). These share keys with runner actions on purpose: the two
+	# games never run at the same time, and the runner's global debug handlers in Main only exist while its HUD does.
+	"interact": [KEY_E],        ## primary use; HOLD it to inspect
+	"secondary": [KEY_R],       ## the secondary verb (read a label, swap...)
+	"phone": [KEY_TAB],
+	"put_away": [KEY_G],
+	"hurry": [KEY_SHIFT],
+	"dev_console": [KEY_QUOTELEFT],   ## ` (dev builds only)
 }
 
 var look_sensitivity := 0.0035  ## radians per pixel at sensitivity 1.0 (scaled by Game.mouse_sens)
@@ -43,6 +51,8 @@ var look_sensitivity := 0.0035  ## radians per pixel at sensitivity 1.0 (scaled 
 const MOUSE_BINDINGS := {
 	"attack": MOUSE_BUTTON_LEFT,
 	"shoot": MOUSE_BUTTON_RIGHT,
+	"count_up": MOUSE_BUTTON_WHEEL_UP,      ## THE SHIFT: how many copies to place
+	"count_down": MOUSE_BUTTON_WHEEL_DOWN,
 }
 
 var sim := false  ## when true, real keyboard/mouse are ignored (tests)

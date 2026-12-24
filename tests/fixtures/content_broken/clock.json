@@ -1,0 +1,8 @@
+{
+  "_doc": "Game clock (PLAN 2.7, design_refinement A2). Times are integer game seconds since 00:00 of the shift's first day. Content times 'HH:MM' earlier than shift_start are read as the next day. stall_at = the 04:44 final stage (clock display and deadlines freeze; the scheduler continues on beats). collapse_at = 04:47, the chair.",
+  "shift_start": "23:00",
+  "real_seconds_per_game_minute": 12.0,
+  "relaxed_scale": 0.5,
+  "stall_at": "04:44",
+  "collapse_at": "04:47"
+}

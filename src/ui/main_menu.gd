@@ -6,6 +6,8 @@ extends CanvasLayer
 ##   "story"     THE NIGHT SHIFT: the comic prologue, then a run     (the narrative path; fragments are found by playing)
 ##   "training"  Run Mode, started as the guided tutorial run
 ##   "gym"       the Movement Gym sandbox (no Usher)
+##   "shift"     THE SHIFT, the office game that will replace the runner (dev builds only while it is being built;
+##               docs/office/PLAN.md). Main hands it to OfficeMain; Game.run_mode is left alone.
 ## MEMORY FRAGMENTS (the Counter), SETTINGS and QUIT are handled inside the menu. Keyboard: Up/Down + Enter. Mouse: click.
 ## Motion is slow and low-contrast on purpose (no flashes); the corridor drifts, one tube fails now and then.
 
@@ -14,6 +16,7 @@ signal chosen(intent: String)
 const CREAM := Color(0.93, 0.89, 0.76)
 const DIM := Color(0.62, 0.6, 0.52)
 const ITEMS := [
+	["shift", "THE SHIFT (dev)", "The office game, in development. Dev builds only."],
 	["endless", "ENDLESS RUN", "Run until the Usher catches you."],
 	["story", "STORY", "THE NIGHT SHIFT: the prologue, then your first run."],
 	["training", "TRAINING", "The guided first run: jump, slide, fight, and what the glove means."],
@@ -112,6 +115,8 @@ func _ready() -> void:
 	root.add_child(_col)
 	for it: Array in ITEMS:
 		if it[0] == "quit" and OS.has_feature("web"):
+			continue
+		if it[0] == "shift" and not Game.dev:
 			continue
 		var b := _mk_button(String(it[1]))
 		var id: String = it[0]

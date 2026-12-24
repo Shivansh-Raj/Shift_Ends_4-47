@@ -1,0 +1,1 @@
+{"_doc": "A self-triggering loop (fires only when the test triggers it): the effect cap must stop it and report it.", "id": "ev.loop", "trigger": {"on_signal": "never"}, "once": false, "effects": [{"type": "inc", "counter": "loops"}, {"type": "trigger", "event": "ev.loop"}]}

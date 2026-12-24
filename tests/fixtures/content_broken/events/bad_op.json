@@ -1,0 +1,1 @@
+{"_doc": "x", "id": "ev.bad_op", "trigger": {"when": {"fact": "time", "approx": "00:20"}}, "effects": []}

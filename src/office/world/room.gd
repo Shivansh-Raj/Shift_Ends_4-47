@@ -1,0 +1,86 @@
+@tool
+class_name Room
+extends Node3D
+## One room of the office (docs/office/PLAN.md 3.5). The root of a room's subtree; its RoomShell child gives the geometry.
+## At runtime it:
+##   * builds its RoomVolume (an Area3D over the interior) whose enter/exit tell OfficeWorld where the employee is: policies
+##     judge ENTERING a room, never mere proximity
+##   * stamps its room_id on every Interactable inside it and registers itself with OfficeWorld
+##   * lights itself (greybox: shadowless omnis along the long axis; Phase 7 replaces this with the room's real lights)
+## Rooms differ by tags, receptacles, notices and scope in content, not by code. Bespoke behaviour goes in a child script.
+
+@export var room_id: StringName
+@export var display_name := ""
+@export var tags: PackedStringArray = []
+@export var light_energy := 1.1
+
+var shell: RoomShell
+var volume: Area3D
+
+
+func _ready() -> void:
+	if Engine.is_editor_hint():
+		return
+	for c in get_children():
+		if c is RoomShell:
+			shell = c
+			break
+	if shell == null:
+		push_error("Room %s has no RoomShell" % room_id)
+		return
+	_build_volume()
+	_build_lights()
+	for n in find_children("*", "Interactable", true, false):
+		var it := n as Interactable
+		if it.room_id == &"":
+			it.room_id = room_id
+	var w := OfficeWorld.of(self)
+	if w:
+		w.register_room(self)
+
+
+func _build_volume() -> void:
+	volume = Area3D.new()
+	volume.name = "RoomVolume"
+	volume.collision_layer = 0
+	volume.collision_mask = OfficePlayer.LAYER_PLAYER
+	volume.monitoring = true
+	volume.monitorable = false
+	var cs := CollisionShape3D.new()
+	var bs := BoxShape3D.new()
+	bs.size = Vector3(shell.size.x - 0.1, shell.size.y, shell.size.z - 0.1)
+	cs.shape = bs
+	cs.position = shell.position + Vector3(0, shell.size.y * 0.5, 0)
+	volume.add_child(cs)
+	add_child(volume)
+	volume.body_entered.connect(func(b: Node3D) -> void:
+		if b is OfficePlayer:
+			var w := OfficeWorld.of(self)
+			if w:
+				w.on_room_entered(room_id))
+	volume.body_exited.connect(func(b: Node3D) -> void:
+		if b is OfficePlayer:
+			var w := OfficeWorld.of(self)
+			if w:
+				w.on_room_exited(room_id))
+
+
+## Is a world point inside this room's interior?
+func contains(p: Vector3) -> bool:
+	var local := to_local(p) - shell.position
+	return absf(local.x) <= shell.size.x * 0.5 and absf(local.z) <= shell.size.z * 0.5 and local.y >= -0.2 and local.y <= shell.size.y
+
+
+func _build_lights() -> void:
+	var long_x := shell.size.x >= shell.size.z
+	var length := shell.size.x if long_x else shell.size.z
+	var n := maxi(1, int(round(length / 8.0)))
+	for i in n:
+		var t := (float(i) + 0.5) / n - 0.5
+		var l := OmniLight3D.new()
+		l.light_color = Color(0.9, 1.0, 0.93)
+		l.light_energy = light_energy
+		l.shadow_enabled = false
+		l.omni_range = maxf(minf(shell.size.x, shell.size.z), length / n) * 1.1 + 2.0
+		l.position = shell.position + (Vector3(t * length, shell.size.y - 0.35, 0) if long_x else Vector3(0, shell.size.y - 0.35, t * length))
+		add_child(l)

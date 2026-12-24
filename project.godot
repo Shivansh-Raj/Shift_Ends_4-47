@@ -20,6 +20,8 @@ Game="*res://src/core/game.gd"
 InputRouter="*res://src/core/input_router.gd"
 Juice="*res://src/core/juice.gd"
 Rules="*res://src/rules/rules.gd"
+Content="*res://src/office/core/content_db.gd"
+Shift="*res://src/office/core/shift.gd"
 
 [debug]
 

@@ -1,0 +1,1 @@
+{"_doc": "Fired by ev.chain via the scheduler; records the time it saw.", "id": "ev.chain_later", "trigger": {"on_signal": "never"}, "effects": [{"type": "set_flag", "flag": "later"}, {"type": "record", "ledger": "work_log", "text": "later"}]}

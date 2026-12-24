@@ -22,11 +22,15 @@ func _ready() -> void:
 		var menu := MainMenu.new()
 		menu.name = "MainMenu"
 		add_child(menu)
-		Game.start_intent = await menu.chosen     # the home screen: endless / story / training / gym
+		Game.start_intent = await menu.chosen     # the home screen: endless / story / training / gym / shift
 		menu.queue_free()
-		Game.run_mode = MainMenu.resolve(Game.start_intent).run_mode
-		Game.save_settings()
+		if Game.start_intent != "shift":          # THE SHIFT never changes the runner's saved mode
+			Game.run_mode = MainMenu.resolve(Game.start_intent).run_mode
+			Game.save_settings()
 	Game.menu_skip_once = false
+	if Game.start_intent == "shift":
+		_start_shift()
+		return
 	var story_music: StoryMusic = null
 	if Game.start_intent == "story" and Game.run_mode:
 		story_music = StoryMusic.new()         # the trailer's horror bed: from the click on STORY, through the loading screen and the prologue
@@ -81,6 +85,15 @@ func _ready() -> void:
 	Prologue.hush(view, false, story_held)
 	if story_music:
 		story_music.stop(7.0)                  # the run's own muzak takes over
+	ready_to_play = true
+
+
+## THE SHIFT (docs/office/PLAN.md): the office game owns everything below Main from here. The runner path above is not
+## built at all (no PixelView, HUD, companions or run UI), so every runner handler in this script stays inert (hud == null).
+func _start_shift() -> void:
+	var office := OfficeMain.new()
+	office.name = "OfficeMain"
+	add_child(office)
 	ready_to_play = true
 
 
