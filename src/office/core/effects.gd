@@ -13,7 +13,10 @@ extends RefCounted
 ## Phase 3 types:
 ##   assign_task {task} · amend_task {task, patch} · cancel_task {task} · publish_version {doc, version}
 ##   spawn_stack {doc, version, copies, at, job_ref=""} (a scripted stack at a place: content frozen now) · queue_print {doc, version}
-## Text fields (record, announce) take {{name}} templates from ctx.vars (task outcomes pass ref, title, outcome,
+## Phase 4 types:
+##   issue_policy {policy} · revoke_policy {policy, by=""} · compliance_notice {text} · dispatch_usher {room, reason}
+##   (dispatch_usher is recorded now; the Usher answers it in Phase 10)
+## Text fields (record, announce, compliance_notice, dispatch_usher) take {{name}} templates from ctx.vars (task outcomes pass ref, title, outcome,
 ## objective_failures). Later phases add theirs to TYPES (the validator rejects anything unknown).
 
 const MAX_PER_RUN := 256
@@ -22,6 +25,7 @@ const TYPES := {
 	"room_state": ["room", "key"], "announce": ["text"], "serve_next": [], "time_skip": ["minutes"], "deliver_mail": ["mail"],
 	"assign_task": ["task"], "amend_task": ["task", "patch"], "cancel_task": ["task"], "publish_version": ["doc", "version"],
 	"spawn_stack": ["doc", "version", "copies", "at"], "queue_print": ["doc", "version"],
+	"issue_policy": ["policy"], "revoke_policy": ["policy"], "compliance_notice": ["text"], "dispatch_usher": ["room", "reason"],
 }
 
 var ws: WorldState
@@ -32,6 +36,7 @@ var tasks: TaskEngine              ## Phase 3 (set by Shift)
 var docs: DocRegistry
 var items: Items
 var printing: Printing
+var policies: PolicyEngine
 var trace_fn: Callable             ## (entry: Dictionary) -> void: the trace
 var notes: Array[Dictionary] = []  ## for Shift to emit: {kind: "announce"|"error"|"state", ...}
 var _queue: Array = []
@@ -128,6 +133,15 @@ func _apply_one(e: Dictionary, ctx: Dictionary) -> void:
 		"queue_print":
 			printing.queue(String(e.doc), str(e.version))
 			notes.append({"kind": "items"})
+		"issue_policy":
+			policies.issue(String(e.policy))
+		"revoke_policy":
+			policies.revoke(String(e.policy), String(e.get("by", ctx.get("source", ""))))
+		"compliance_notice":
+			(ws.d.compliance_notices as Array).append({"t": ws.t(), "text": _fill(String(e.text), ctx)})
+			notes.append({"kind": "compliance", "text": _fill(String(e.text), ctx)})
+		"dispatch_usher":
+			(ws.d.usher_dispatches as Array).append({"t": ws.t(), "room": _fill(String(e.room), ctx), "reason": _fill(String(e.reason), ctx)})
 		_:
 			_error("unknown effect type '%s'" % t)
 			return

@@ -1,4 +1,4 @@
-[gd_scene load_steps=10 format=3]
+[gd_scene load_steps=11 format=3]
 
 [ext_resource type="Script" path="res://src/office/world/office_world.gd" id="1_world"]
 [ext_resource type="Script" path="res://src/office/world/room.gd" id="2_room"]
@@ -9,6 +9,7 @@
 [ext_resource type="Script" path="res://src/office/world/door.gd" id="7_door"]
 [ext_resource type="Script" path="res://src/office/world/serving_board.gd" id="8_board"]
 [ext_resource type="Script" path="res://src/office/world/printer.gd" id="9_printer"]
+[ext_resource type="Script" path="res://src/office/world/notice.gd" id="10_notice"]
 
 [node name="OfficeGreybox" type="Node3D"]
 script = ExtResource("1_world")
@@ -120,6 +121,21 @@ text = "ROOM 204"
 pixel_size = 0.004
 outline_size = 8
 
+[node name="Sign204" type="Area3D" parent="Rooms/CorridorA"]
+position = Vector3(-3.45, 1.62, -1.43)
+script = ExtResource("10_notice")
+object_id = &"obj.sign_204"
+display_name = "Room 204 sign"
+sign_text = "ROOM 204\nMEETING IN PROGRESS\nPLEASE DO NOT DISTURB\nDELIVERY TRAY: RIGHT SIDE"
+
+[node name="Note204" type="Area3D" parent="Rooms/CorridorA"]
+position = Vector3(-3.45, 1.22, -1.43)
+script = ExtResource("10_notice")
+object_id = &"obj.note_204"
+display_name = "Handwritten note"
+policy_id = &"note.204_inside"
+size = Vector3(0.36, 0.32, 0.01)
+
 [node name="PlateCopy" type="Label3D" parent="Rooms/CorridorA"]
 position = Vector3(-11.3, 2.0, 1.43)
 rotation_degrees = Vector3(0.0, 180.0, 0.0)
@@ -227,6 +243,14 @@ script = ExtResource("4_block")
 size = Vector3(0.5, 0.8, 0.4)
 kind = "concrete"
 sign_text = ""
+
+[node name="NoticeFAC022" type="Area3D" parent="Rooms/CopyRoom"]
+position = Vector3(-0.25, 1.65, 2.93)
+rotation_degrees = Vector3(0.0, 180.0, 0.0)
+script = ExtResource("10_notice")
+object_id = &"obj.notice_fac_022"
+display_name = "FAC-022"
+policy_id = &"pol.fac_022"
 
 [node name="Shredder" type="Area3D" parent="Rooms/CopyRoom"]
 position = Vector3(3.3, 0.85, 2.3)

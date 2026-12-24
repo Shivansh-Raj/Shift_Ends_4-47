@@ -7,8 +7,9 @@ extends Node
 ##   1 normalise (verb, args, actor, t)
 ##   1b feasibility (Phase 3): physically impossible actions (empty hands, full tray, busy printer...) are REFUSED with a
 ##      reason before any policy sees them, so nothing impossible can ever be "a violation"
-##   2 policy verdict (Phase 4; until then everything feasible is allowed)   3 refused -> stop
-##   4 apply to WorldState                5 ledgers (Phase 4)   6 tasks re-checked   7 events on this action, then WHEN events
+##   2 policy verdict (PolicyEngine: judged once, at this instant)   3 refused (feasibility or a policy LOCK) -> stop
+##   4 apply to WorldState   5 violations into the PERMANENT compliance ledger + enforcement (content/enforcement.json)
+##   6 tasks re-checked   7 events on this action, then WHEN events
 ##   8 signals
 ## TIME: advance_game() moves in steps that stop at every scheduled moment, so an event always sees its own time.
 ## TRACE: every action, event, effect and error is logged; trace_hash chains them all, so two runs of the same inputs can
@@ -30,6 +31,9 @@ signal state_restored
 signal error_logged(text: String)
 signal items_changed
 signal task_updated(task_id: String, what: String)
+signal violation_recorded(entry: Dictionary)
+signal policy_changed(policy_id: String, state: String)
+signal notice_issued(text: String)
 
 const TRACE_KEEP := 400
 const SAVE_PATH := "user://shift.json"
@@ -45,6 +49,8 @@ var docs: DocRegistry
 var items: Items
 var printing: Printing
 var tasks: TaskEngine
+var policies: PolicyEngine
+var last_verdict: Dictionary = {}  ## the most recent verdict with something in its trace (inspector)
 var places: Dictionary = {}        ## id -> {kind: receptacle|printer|room|surface, ...}: scene facts, not saved
 var trace: Array[Dictionary] = []  ## the last TRACE_KEEP entries (inspector)
 var trace_hash := 0                ## chained hash of EVERY entry since begin/restore
@@ -65,6 +71,7 @@ func begin(seed := 1, start := "") -> void:
 	active = true
 	_log({"kind": "begin", "t": ws.t(), "seed": seed})
 	events.schedule_timed()
+	policies.issue_standing()
 	shift_started.emit()
 	events.check_when()
 	_after_time()
@@ -100,6 +107,9 @@ func _build(state: WorldState) -> void:
 	effects.docs = docs
 	effects.items = items
 	effects.printing = printing
+	policies = PolicyEngine.new()
+	policies.setup(ws, Content.policies, places, docs, items, fact, _log)
+	effects.policies = policies
 	trace.clear()
 	trace_hash = 0
 	_minute = ws.t() / 60
@@ -148,7 +158,7 @@ func _gap_to_next() -> int:
 			continue                                   # t is frozen: later t-entries never come due
 		best = mini(best, maxi(int(e.at) - now, 0))
 	if not bool(ws.d.stalled):
-		for due: int in [printing.next_due(), tasks.next_due()]:
+		for due: int in [printing.next_due(), tasks.next_due(), policies.next_due()]:
 			if due >= 0:
 				best = mini(best, maxi(due - ws.t(), 0))
 	return best                                        # 0 = something is due right now: process it without advancing
@@ -161,6 +171,7 @@ func _after_time() -> void:
 		_work("Printed %d × %s v%s on %s%s" % [int(j.copies), docs.title(j.doc), j.version, _label(j.printer), _ref(j.job_ref)])
 		effects.notes.append({"kind": "items"})
 	tasks.reevaluate()
+	policies.tick()
 	var m := ws.t() / 60
 	if m != _minute:
 		_minute = m
@@ -187,6 +198,7 @@ func perform(action: Dictionary) -> Dictionary:
 		action_performed.emit(a, verdict)
 		return verdict
 	_apply_action(a)
+	_record_violations(a, verdict)
 	tasks.reevaluate()
 	events.on_action(a)
 	events.check_when()
@@ -195,9 +207,26 @@ func perform(action: Dictionary) -> Dictionary:
 	return verdict
 
 
-## Phase 4 replaces this with PolicyEngine.evaluate(). Until then every action is allowed and judged by nothing.
-func _policy_verdict(_a: Dictionary) -> Dictionary:
-	return {"allowed": true, "violations": [], "followed_unverified": [], "trace": []}
+## Step 2: the policy engine's verdict at this instant (never revisited later).
+func _policy_verdict(a: Dictionary) -> Dictionary:
+	var v := policies.evaluate(a)
+	if not (v.trace as Array).is_empty():
+		last_verdict = {"t": ws.t(), "verb": a.verb, "args": a.args, "verdict": v}
+	return v
+
+
+## Step 5: action-based violations are PERMANENT (fixing the work later never erases them). Each one runs its
+## enforcement (content/enforcement.json) and is announced to the player with its reason.
+func _record_violations(a: Dictionary, v: Dictionary) -> void:
+	for x: Dictionary in v.violations:
+		var entry := {"t": ws.t(), "policy": x.policy, "ref": x.ref, "rule": x.rule, "severity": x.severity, "enforce": x.enforce,
+			"text": x.text, "why": x.get("why", ""), "room": String(ws.d.player.room), "verb": String(a.verb)}
+		(ws.d.ledgers.compliance as Array).append(entry)
+		_log({"kind": "violation", "t": ws.t(), "ref": x.ref, "rule": x.rule, "severity": x.severity})
+		violation_recorded.emit(entry)
+		var vars := {"ref": String(x.ref), "rule": String(x.rule), "text": String(x.text), "room": entry.room,
+			"severity": int(x.severity), "time": ShiftTime.format(ws.t())}
+		effects.apply((Content.enforcement.get(String(x.enforce), []) as Array), {"source": String(x.policy), "vars": vars})
 
 
 ## Step 1b: is it physically possible? "" = yes, otherwise the reason (shown to the player, logged in the trace).
@@ -276,6 +305,8 @@ func _apply_action(a: Dictionary) -> void:
 			var j := printing.release(String(g.printer), places[String(g.printer)], String(g.doc), str(g.version), int(g.copies), String(g.get("job_ref", "")))
 			_work("Released %d × %s v%s on %s%s" % [int(j.copies), docs.title(j.doc), j.version, _label(j.printer), _ref(j.job_ref)])
 			effects.notes.append({"kind": "items"})
+		"read":
+			ws.d.read[String(g.get("notice", ""))] = ws.t()
 		"submit":
 			var vals: Dictionary = g.duplicate()
 			vals.erase("task")
@@ -284,6 +315,11 @@ func _apply_action(a: Dictionary) -> void:
 
 
 ## Scene nodes register their static facts here (Room, Receptacle, Printer). Not saved; rebuilt by the scene.
+## The Policy Register's answer for a reference (desk and phone in Phase 5; the console's `verify` now).
+func lookup_ref(ref: String) -> Dictionary:
+	return policies.lookup(ref) if policies else {"found": false, "ref": ref}
+
+
 func register_place(id: String, info: Dictionary) -> void:
 	places[id] = info
 
@@ -344,6 +380,13 @@ func fact(path: String) -> Variant:
 			return _entity(ws.d.mail, seg)
 		"task":
 			return _entity(ws.d.tasks, seg)
+		"pol", "note":
+			if seg.size() < 3:
+				return null
+			var pid := seg[0] + "." + seg[1]
+			if seg[2] == "state":
+				return policies.state_at(pid, ws.t())
+			return policies.provenance(pid).get(seg[2], null)
 		"held":
 			var h := items.held()
 			if h == "":
@@ -427,6 +470,11 @@ func _flush_notes() -> void:
 				error_logged.emit(String(n.text))
 			"items":
 				items_changed.emit()
+			"compliance":
+				notice_issued.emit(String(n.text))
+	for n: Dictionary in policies.notes.duplicate():
+		policy_changed.emit(String(n.policy), String(n.state))
+	policies.notes.clear()
 	for n: Dictionary in tasks.notes.duplicate():
 		task_updated.emit(String(n.task), String(n.what))
 	tasks.notes.clear()

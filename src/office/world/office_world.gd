@@ -10,6 +10,7 @@ extends Node3D
 ## policies (Phase 4) judge ENTERING a room and HURRYING, and events can listen for them. Only while a shift is running.
 
 signal room_changed(from_room: StringName, to_room: StringName)
+signal notice_read(notice: Node)          ## a Notice asks the HUD to show its reader
 
 @export var spawn_path: NodePath = ^"PlayerSpawn"
 

@@ -6,7 +6,7 @@ SCRIPTS = {
  "shell": "res://src/office/world/room_shell.gd", "block": "res://src/office/world/grey_block.gd",
  "rcpt": "res://src/office/world/receptacle.gd", "pile": "res://src/office/world/doc_pile.gd",
  "door": "res://src/office/world/door.gd", "board": "res://src/office/world/serving_board.gd",
- "printer": "res://src/office/world/printer.gd",
+ "printer": "res://src/office/world/printer.gd", "notice": "res://src/office/world/notice.gd",
 }
 ids = {k: f"{i+1}_{k}" for i, k in enumerate(SCRIPTS)}
 out = []
@@ -61,6 +61,11 @@ r = room("CorridorA", (16, 0, 1.5), "room.corridor_a", "Corridor A", ["corridor"
 block(r, "TrayStand204", (-3.65, 0.45, -1.2), (0.5, 0.9, 0.36))
 rcpt(r, "Tray204Ext", (-3.65, 0.95, -1.2), "rcpt.tray_204_ext", "DELIVERY TRAY · ROOM 204", "room.conf_204", ["external_tray"])
 node("Plate204", "Label3D", r, pos=(-5.3, 2.0, -1.43), text="ROOM 204", pixel_size=0.004, outline_size=8)
+# Phase 4: the 204 sign (decor) and the handwritten note under it (unverified instruction, content/policies)
+node("Sign204", "Area3D", r, "notice", pos=(-3.45, 1.62, -1.43), object_id="&obj.sign_204", display_name="Room 204 sign",
+     sign_text="ROOM 204\nMEETING IN PROGRESS\nPLEASE DO NOT DISTURB\nDELIVERY TRAY: RIGHT SIDE")
+node("Note204", "Area3D", r, "notice", pos=(-3.45, 1.22, -1.43), object_id="&obj.note_204", display_name="Handwritten note",
+     policy_id="&note.204_inside", size=(0.36, 0.32, 0.01))
 node("PlateCopy", "Label3D", r, pos=(-11.3, 2.0, 1.43), rot=180, text="COPY ROOM", pixel_size=0.004, outline_size=8)
 node("PlateArchive", "Label3D", r, pos=(1.8, 2.0, 1.43), rot=180, text="ARCHIVE", pixel_size=0.004, outline_size=8)
 node("Plate307", "Label3D", r, pos=(15.93, 2.45, 0), rot=-90, text="CONFERENCE 307", pixel_size=0.004, outline_size=8)
@@ -79,6 +84,8 @@ node("Printer01", "Node3D", r, "printer", pos=(-2, 0, 2.2), rot=180, object_id="
 node("Printer02", "Node3D", r, "printer", pos=(1.5, 0, 2.2), rot=180, object_id="&obj.printer_02", output_id="&rcpt.printer_02_out",
      sign_text="PRINTER 02\nSPECIAL DISTRIBUTION", tags=["printer", "special_distribution"])
 block(r, "ShredderBody", (3.3, 0.4, 2.3), (0.5, 0.8, 0.4))
+node("NoticeFAC022", "Area3D", r, "notice", pos=(-0.25, 1.65, 2.93), rot=180, object_id="&obj.notice_fac_022", display_name="FAC-022",
+     policy_id="&pol.fac_022")
 rcpt(r, "Shredder", (3.3, 0.85, 2.3), "rcpt.shredder", "SHREDDER", "", ["shredder"], rot=180, size=(0.4, 0.06, 0.3))
 
 r = room("Archive", (20, 0, 6.5), "room.archive", "Archive", ["archive"], (8.0, 3.0, 7.0), "sew")

@@ -4,6 +4,7 @@ extends CanvasLayer
 ##   time HH:MM (= advance)   skip MM (= advance +MM)   flag <name> [value]   event <id>   serve   dump   help
 ##   assign <task>   queue <doc> <version>   demo ops1215 (assign OPS-1215 and queue v2 + v3 of the Q4 report: the greybox
 ##   way to play the assignment before the desk UI exists, Phase 5)
+##   verify <REF> (the Policy Register's answer)   policies   issue <policy id>   revoke <policy id>
 ## Every line goes through ActionScript.execute, so the console and the golden tests speak one language.
 
 var input: LineEdit
@@ -57,7 +58,7 @@ static func run_line(line: String) -> String:
 	var p := line.strip_edges().split(" ", false)
 	match p[0]:
 		"help":
-			return "time HH:MM · skip MM · flag NAME [VALUE] · event ID · serve · dump · assign TASK · queue DOC V · demo ops1215 · begin [seed] [HH:MM] · do VERB k=v · effect TYPE k=v · expect FACT OP VALUE · save/load [path]"
+			return "time HH:MM · skip MM · flag NAME [VALUE] · event ID · serve · dump · assign TASK · queue DOC V · demo ops1215 · verify REF · policies · issue ID · revoke ID · begin [seed] [HH:MM] · do VERB k=v · effect TYPE k=v · expect FACT OP VALUE · save/load [path]"
 		"time":
 			return ActionScript.execute("advance " + (p[1] if p.size() > 1 else ""), Shift)
 		"skip":
@@ -74,6 +75,21 @@ static func run_line(line: String) -> String:
 			return ActionScript.execute("effect serve_next", Shift)
 		"dump":
 			return ShiftInspector.compose(Shift, 4)
+		"verify":
+			var r: Dictionary = Shift.lookup_ref(p[1] if p.size() > 1 else "")
+			if not r.found:
+				return "No policy with reference '%s' in the Policy Register." % r.ref
+			return "%s %s · %s · %s · effective %s%s%s · %s" % [r.ref, r.title, r.authority, String(r.state).to_upper(), ShiftTime.format(int(r.effective_t)),
+				(" · superseded by %s at %s" % [r.superseded_by, ShiftTime.format(int(r.superseded_t))]) if r.superseded_by != "" else "",
+				(" · revoked by %s at %s" % [r.revoked_by, ShiftTime.format(int(r.revoked_t))]) if r.revoked_by != "" else "", " ".join(r.rules)]
+		"policies":
+			var ids: Array = Shift.ws.d.policies.keys()
+			ids.sort()
+			return " | ".join(ids.map(func(i: String) -> String: return "%s %s" % [Shift.policies._ref(i), Shift.policies.state_at(i, Shift.ws.t())]))
+		"issue":
+			return ActionScript.execute("effect issue_policy policy=" + (p[1] if p.size() > 1 else ""), Shift)
+		"revoke":
+			return ActionScript.execute("effect revoke_policy policy=" + (p[1] if p.size() > 1 else ""), Shift)
 		"assign":
 			return ActionScript.execute("effect assign_task task=" + (p[1] if p.size() > 1 else ""), Shift)
 		"queue":

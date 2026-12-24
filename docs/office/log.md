@@ -161,3 +161,45 @@ Phases 0–2 code is unchanged. The only future edits to it are the two spawn ch
 **Notes:**
 - The walk suite now runs inside a shift (paper is state).
 - `submit` has no desk-seat check yet: the desk UI and the seated state arrive in Phase 5.
+
+## Phase 4: The policy engine (2026-12-24) · DONE
+
+**Your requirements, and where each lives:**
+1. **Action-based vs state-based.** Violations go into `ledgers.compliance`, which is **permanent** (never cleared by fixing the work, or by a later revocation). Task mistakes stay state-based and correctable before the audit (Phase 3).
+2. **Timing.** Every action is judged **once, at that instant**. Policy state at any time is computed from stored timestamps (issued / effective / expires / superseded / revoked). Nothing re-judges the past, so retroactivity is impossible by construction. The clock also stops at every policy transition.
+3. **Hierarchy.** Precedence: authority rank → scope specificity (meeting > room > zone > department > global) → later effective time → `priority` → id. Equal precedence between contradicting rules is **rejected by the validator**. Every verdict lists `governing` rules and a full `trace` (applied / satisfied / permitted / outranked / no_match / pending / expired / superseded / revoked / unverified / locked, each with a `why` sentence).
+4. **Provenance.** `WorldState.policies` holds issued_t, effective_t, expires_t, superseded_by/_t, revoked_by/_t; the definition holds the authority (issuing department), channel, ref and title. `Shift.lookup_ref()` (the Policy Register) returns all of it.
+5. **Unverified instructions.** `note.*` with `verified: false` **never bind**; following one is listed in `followed_unverified`. They have no reference, so the register cannot find them: that is the verification. Notices show their physical facts (reference and stamp, or "handwritten, no reference, no stamp"), never the word "unverified".
+6. **Feedback.** Every violation is stated on the HUD (`REF §rule · text`), including record-only ones. `notice` adds a compliance notice; `inspect` also requests an inspection (`usher_dispatches`, answered in Phase 10). A policy lock shows "ACCESS SUSPENDED · REF: text".
+7. **Fairness.** Feasibility (step 1b) still runs first: an impossible action is refused before any policy sees it, so it can never be a violation.
+8. **Content-driven.** `content/policies/*.json` and `content/enforcement.json`; no rule is coded in a node or a room.
+
+**Built:**
+- `src/office/rules/policy_engine.gd` (lifecycle, normalisation including the derived verb `deliver` for a placement into a receptacle that serves a room, evaluation, the register, validation including conflict detection).
+- Shift pipeline steps 2 and 5; effects `issue_policy`, `revoke_policy`, `compliance_notice`, `dispatch_usher`; facts `pol.*.state` and provenance.
+- `Notice` (words from content; read action; HUD reader); doors open through an `open` action (a lock keeps them shut); printers register their room.
+- Inspector: policy states, recent violations, the last verdict's trace. Console: `verify REF`, `policies`, `issue`, `revoke`.
+- Content: POL-0098 (standing), POL-0117 (supersedes it), FAC-022 (Copy Room, standing), TMP-0051 (temporary), `note.204_inside` (unverified), `enforcement.json`.
+- Greybox: the Room 204 sign, the handwritten note under it, the FAC-022 notice in the Copy Room.
+
+**Departures from the plan sketch (§3.3), on purpose:**
+- `access` is not a separate effect: a `prohibit` with `enforce: "lock"` covers it.
+- `params` folded into `via` (`receptacle_tag`, `printer`, `speed_class`).
+- Policies in force before the shift use `"standing": true`, because "18:00" would read as the next day on the shift timeline.
+- A rule's room scope matches when any room the action involves is in scope (where you are, and where you are going).
+
+**Verified:**
+- `tests/office_policy_test` (79 checks):
+  - overlaps: same authority with a more specific scope; higher authority; compatible rules; equal precedence rejected;
+  - a change during an active assignment (POL-0098 → POL-0117; deliveries judged by the rule in force at that moment);
+  - revoked, expired, room-specific (FAC-022 inside and outside its room);
+  - unverified notes (an empty vs an occupied room; never binding; not in the register);
+  - before effective (pending, then active; nothing retroactive);
+  - permanence; the lock; feasibility first; `set_env` applied and reverted; provenance; feedback (HUD, notices, dispatch); determinism; save/load across all policy states;
+  - validator negatives; notices and the reader.
+- **Acceptance:** in the greybox after POL-0117, 4 copies into the external tray record nothing; walking into occupied 204 records one severity-2 violation citing POL-0117 §a at 00:34; the HUD and the inspector show the verdict and its trace.
+- Caught and fixed:
+  - one vacuous check of mine (it accepted either outcome), replaced by a real one;
+  - notice text was unreadable on the speckled texture and overflowed its paper.
+
+**Notes:** the compliance notices become real mails in Phase 5; inspections are answered by the Usher in Phase 10; meeting-scoped policies get their meeting in Phase 8.

@@ -3,7 +3,9 @@ extends CanvasLayer
 ## DEV (F1, dev builds): what Shift knows right now (docs/office/PLAN.md 3.14). Clock and stall, the employee's room and pace,
 ## NOW SERVING, flags, counters, the next scheduled events and the last trace entries (actions, events, effects, errors).
 ## Phase 3: what is in your hands, the print queue and jobs, every task with its objective checks.
-## Later phases add: policies and the last verdict traces, composure, anomalies.
+## Phase 4: every issued policy with its state, the compliance ledger's last entries, and the LAST VERDICT's trace (which
+## rule governed the action and why every other candidate did or did not apply).
+## Later phases add: composure, anomalies.
 ## compose() is pure (tested headless); the layer just shows it.
 
 var label: Label
@@ -64,6 +66,18 @@ static func compose(sh: Node, trace_lines := 14) -> String:
 			for oid: String in oids:
 				var r: Dictionary = inst.objectives[oid]
 				lines.append("    %s %s: %s" % ["ok" if r.ok else "..", oid, r.detail])
+	if sh.policies:
+		var pids: Array = d.policies.keys()
+		pids.sort()
+		lines.append("policies: %s" % ", ".join(pids.map(func(p: String) -> String: return "%s %s" % [sh.policies._ref(p), sh.policies.state_at(p, ws.t())])))
+		for e: Dictionary in (d.ledgers.compliance as Array).slice(-3):
+			lines.append("VIOLATION %s %s §%s (sev %d, %s): %s" % [ShiftTime.format(int(e.t)), e.ref, e.rule, int(e.severity), e.enforce, e.text])
+		if not sh.last_verdict.is_empty():
+			var lv: Dictionary = sh.last_verdict
+			lines.append("last verdict %s %s %s -> %s%s" % [ShiftTime.format(int(lv.t)), lv.verb, _kv(lv.args),
+				"allowed" if lv.verdict.allowed else "REFUSED", ("  governed by " + ", ".join(lv.verdict.governing)) if not (lv.verdict.governing as Array).is_empty() else ""])
+			for tr: Dictionary in lv.verdict.trace:
+				lines.append("    %s §%s %s: %s" % [tr.ref, tr.rule, String(tr.status).to_upper(), tr.why])
 	lines.append("trace #%d:" % sh.trace_hash)
 	var tr: Array = sh.trace
 	for i in range(maxi(0, tr.size() - trace_lines), tr.size()):
@@ -76,6 +90,10 @@ static func describe_entry(e: Dictionary) -> String:
 	match String(e.get("kind", "")):
 		"action":
 			return "%s DO %s %s%s" % [t, e.verb, _kv(e.args), "" if e.allowed else "  REFUSED " + String(e.get("refused", ""))]
+		"violation":
+			return "%s VIOLATION %s §%s (sev %d)" % [t, e.ref, e.rule, int(e.severity)]
+		"policy":
+			return "%s POLICY %s %s" % [t, e.policy, e.what]
 		"settle":
 			return "%s SETTLED %s -> %s (%s)" % [t, e.task, String(e.outcome).to_upper(), e.why]
 		"event":

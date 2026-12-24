@@ -66,5 +66,10 @@ func _ready() -> void:
 	output.position = Vector3(-size.x * 0.2, size.y + 0.03, size.z * 0.15)
 
 	if not Engine.is_editor_hint():
-		Shift.register_place(String(object_id), {"kind": "printer", "output": String(output_id), "base_s": base_s,
-			"per_copy_s": per_copy_s, "tags": Array(tags), "label": sign_text.split("\n")[0]})
+		_register.call_deferred()            # deferred: the Room stamps the panel's room_id after its children are ready
+
+
+## Includes the printer's room, so room-scoped policies (FAC-022 in the Copy Room) see where a release happens.
+func _register() -> void:
+	Shift.register_place(String(object_id), {"kind": "printer", "output": String(output_id), "base_s": base_s,
+		"per_copy_s": per_copy_s, "tags": Array(tags), "label": sign_text.split("\n")[0], "room": String(panel.room_id)})

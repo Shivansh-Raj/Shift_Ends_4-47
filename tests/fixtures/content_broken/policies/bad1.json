@@ -1,0 +1,1 @@
+{"_doc": "x", "id": "pol.bad1", "title": "x", "authority": "management", "channel": "x", "scope": {"kind": "planet"}, "supersedes": ["pol.nowhere"], "rules": [{"id": "a", "effect": "require", "verb": "enter", "text": "x"}]}

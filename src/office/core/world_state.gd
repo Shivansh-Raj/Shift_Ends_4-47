@@ -25,6 +25,12 @@ extends RefCounted
 ##   published {doc: [versions released by effect]}
 ##   tasks    {task_id: {status: pending|active|settled|cancelled, assigned_t, overrides, amendments, objectives,
 ##             all_ok_since, submitted_t, claims, outcome, settled_t, result}}
+## Phase 4:
+##   policies {policy_id: {issued_t, effective_t, expires_t, superseded_by, superseded_t, revoked_by, revoked_t,
+##             last_state, env_prev}}   (provenance; the state at any t is computed from these, see PolicyEngine)
+##   ledgers.compliance entries {t, policy, ref, rule, severity, enforce, text, why, room, verb}: PERMANENT
+##   compliance_notices [{t, text}] (Phase 5 shows them as mail) · usher_dispatches [{t, room, reason}] (Phase 10)
+##   read {notice_id: t} (notices the employee has read)
 
 const VERSION := 1
 
@@ -46,6 +52,7 @@ static func fresh(seed: int, t0: int) -> WorldState:
 		"mail": {}, "announcements": [],
 		"items": {}, "next_stack": 1, "item_seq": 0, "created_copies": 0,
 		"print_queue": [], "print_jobs": [], "published": {}, "tasks": {},
+		"policies": {}, "compliance_notices": [], "usher_dispatches": [], "read": {},
 	}
 	return w
 

@@ -1,0 +1,1 @@
+{"_doc": "x", "id": "pol.clash_b", "ref": "CL-B", "title": "x", "authority": "facilities", "channel": "x", "scope": {"kind": "global"}, "rules": [{"id": "a", "effect": "permit", "verb": "enter", "target": {"room": "room.copy"}, "text": "Yes."}]}

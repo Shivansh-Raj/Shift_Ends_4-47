@@ -16,6 +16,9 @@ const SHOTS := [
 		"console": ["demo ops1215"], "panel": {"sel": 1, "ref_i": 1, "copies": 5}},
 	{"name": "8_inspector_task_after_release", "pos": Vector3(9.3, 0.05, 6.9), "look": Vector3(9.7, 1.13, 8.08), "inspector": true,
 		"console": ["do print printer=obj.printer_02 doc=doc.q4_report version=3 copies=5 job_ref=OPS-1215", "skip 1"]},
+	{"name": "9_204_sign_and_note", "pos": Vector3(12.55, 0.05, 1.3), "look": Vector3(12.55, 1.40, 0.0)},
+	{"name": "10_violation_entering_204", "pos": Vector3(14.0, 0.05, -2.0), "look": Vector3(14.0, 0.8, -4.0), "inspector": true,
+		"console": ["time 00:34", "issue pol.0117", "effect room_state room=room.conf_204 key=occupied value=true", "do enter room=room.corridor_a", "do enter room=room.conf_204"]},
 ]
 
 var out := "user://office_shots"

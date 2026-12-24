@@ -1,7 +1,8 @@
 extends Node
 ## CONTENT (autoload): the read-only definitions of The Shift, loaded from res://content/ (docs/office/ADR-000 decision 5).
 ## Loaded: the narrative constants, the clock settings, EVENTS (content/events), and (Phase 3) DOCUMENTS (content/docs) and
-## TASKS (content/tasks).
+## TASKS (content/tasks), and (Phase 4) POLICIES and unverified instructions (content/policies) plus the enforcement map
+## (content/enforcement.json).
 ## Validated: JSON syntax, a `_doc` in every file, id prefixes and uniqueness, the rule that the employee ID and the ticket
 ## number stay different (design_refinement 1.1), clock fields, and every event's trigger, condition shape and effects.
 ## Tests load fixture trees with load_all("res://tests/fixtures/...") and restore with load_all().
@@ -18,6 +19,8 @@ var clock: Dictionary = {}
 var events: Dictionary = {}         ## ev.* id -> event definition
 var docs: Dictionary = {}           ## doc.* id -> document definition (versions with frozen fields)
 var tasks: Dictionary = {}          ## task.* id -> task definition
+var policies: Dictionary = {}       ## pol.* (and note.*: unverified instructions) id -> policy definition
+var enforcement: Dictionary = {}    ## enforce kind -> effects (content/enforcement.json)
 var files: Dictionary = {}          ## res path -> parsed JSON (everything under content/, templates excluded)
 var errors: PackedStringArray = []  ## from the last load_all() + validate()
 var _loaded := false
@@ -41,10 +44,12 @@ func load_all(from := ROOT) -> void:
 	events.clear()
 	docs.clear()
 	tasks.clear()
+	policies.clear()
 	errors = PackedStringArray()
 	_scan(root)
 	narrative = files.get(root + "/narrative.json", {})
 	clock = files.get(root + "/clock.json", {})
+	enforcement = files.get(root + "/enforcement.json", {})
 	var paths := files.keys()
 	paths.sort()
 	for path: String in paths:
@@ -52,7 +57,7 @@ func load_all(from := ROOT) -> void:
 			continue
 		var def: Dictionary = files[path]
 		var id := String(def.get("id", ""))
-		for kind: Array in [["/events/", events], ["/docs/", docs], ["/tasks/", tasks]]:
+		for kind: Array in [["/events/", events], ["/docs/", docs], ["/tasks/", tasks], ["/policies/", policies]]:
 			if path.begins_with(root + kind[0]):
 				if (kind[1] as Dictionary).has(id):
 					errors.append("%s: duplicate id %s" % [path, id])
@@ -110,6 +115,16 @@ func validate() -> PackedStringArray:
 		out.append_array(_validate_doc(id, docs[id]))
 	for id: String in tasks:
 		out.append_array(_validate_task(id, tasks[id]))
+	for id: String in policies:
+		out.append_array(PolicyEngine.check_policy(id, policies[id], self))
+	out.append_array(PolicyEngine.check_conflicts(policies, self))
+	for kind: String in enforcement:
+		if kind.begins_with("_"):
+			continue
+		if not (kind in PolicyEngine.ENFORCE):
+			out.append("enforcement.json: unknown enforce kind '%s'" % kind)
+		for e: Variant in enforcement[kind]:
+			out.append_array(Effects.check_shape(e, "enforcement.json %s" % kind))
 	return out
 
 
@@ -211,6 +226,9 @@ func _effect_refs(e: Variant, w: String) -> PackedStringArray:
 		"publish_version", "spawn_stack", "queue_print":
 			if not docs.has(String(e.get("doc", ""))):
 				out.append("%s: %s refers to unknown document '%s'" % [w, e.type, e.get("doc", "")])
+		"issue_policy", "revoke_policy":
+			if not policies.has(String(e.get("policy", ""))):
+				out.append("%s: %s refers to unknown policy '%s'" % [w, e.type, e.get("policy", "")])
 		"schedule", "trigger":
 			if not events.has(String(e.get("event", ""))):
 				out.append("%s: %s refers to unknown event '%s'" % [w, e.type, e.get("event", "")])

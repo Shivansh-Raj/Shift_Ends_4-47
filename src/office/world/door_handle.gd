@@ -23,6 +23,21 @@ func prompt(_ctx: Dictionary) -> Dictionary:
 	return {"primary": "Close" if door.is_open else "Open"}
 
 
+## Opening is an ACTION (Phase 4): a policy may lock the door (enforce "lock": "ACCESS SUSPENDED: POL-..."), and then it
+## stays shut and the HUD says why. Closing is never judged. Without a running shift (tests of movement only), the door
+## simply opens.
 func primary(_ctx: Dictionary) -> void:
-	if door:
-		door.toggle()
+	if door == null:
+		return
+	if door.is_open:
+		door.close()
+		return
+	if door.locked:
+		return
+	if Shift.active:
+		var here := String(Shift.ws.d.player.room)
+		var into := String(door.room_b) if here != String(door.room_b) else String(door.room_a)
+		var v: Dictionary = Shift.perform({"verb": "open", "args": {"door": String(door.object_id), "room": into}})
+		if not v.allowed:
+			return
+	door.open()
