@@ -1,37 +1,66 @@
 class_name Occupancy
 extends Node3D
-## Greybox stand-ins for the people in a meeting room (Phase 6 gate): seated grey figures around the table, shown while the
-## room's `occupied` state is true (content events set it; e.g. ev.conf_204_meeting). Visual only: whether the room is
-## occupied is the WORLD STATE, which the policies read. Phase 8 replaces these with the colleagues and their animation.
+## The people in a meeting room, shown while the room's `occupied` state is true (content events set it; e.g.
+## ev.conf_204_meeting). Whether the room is occupied is the WORLD STATE, which the policies read; this draws it.
+## Each seat holds an Attendee (modelled, procedurally animated: people/attendee.gd) facing the table, and an
+## AttendeeInfo you can look at (badge and a line of what you notice). The meeting directs a few GROUP moments:
+##   head-turn    you walk in: a beat later every head turns to you at once, holds, and goes back
+##   freeze       now and then, everyone stops moving at the same instant, then carries on
+##   blink        now and then, everyone blinks together
+##   observed     the one nobody can place is perfectly still while you look at it
+## Restraint: these are rare, and none of them does anything to the game's state.
 
 @export var room_id: StringName = &""
-@export var seats: PackedVector3Array = PackedVector3Array()   ## local positions (floor level) of the figures
+@export var seats: PackedVector3Array = PackedVector3Array()   ## local positions (floor level), one per attendee
+@export var cast: PackedStringArray = ["tired", "smiling", "silent", "familiar", "unidentified", "manager"]
+@export var table_center := Vector3(0, 0, -0.2)                ## local; seats face across the table (ends face along it)
+var attendees: Array[Attendee] = []
 var _shown := false
 var _acc := 0.0
+var _was_in := false
+var _turn_in := -1.0
+var _turn_hold := 0.0
+var _freeze_in := 40.0
+var _freeze_hold := 0.0
+var _blink_in := 25.0
+var _rng := RandomNumberGenerator.new()
 
 
 func _ready() -> void:
-	for p in seats:
-		var fig := MeshInstance3D.new()
-		var cap := CapsuleMesh.new()
-		cap.radius = 0.22
-		cap.height = 1.25
-		fig.mesh = cap
-		fig.position = p + Vector3(0, 0.62, 0)
-		var head := MeshInstance3D.new()
-		var sph := SphereMesh.new()
-		sph.radius = 0.13
-		sph.height = 0.26
-		head.mesh = sph
-		head.position = Vector3(0, 0.78, 0)
-		fig.add_child(head)
-		var m := StandardMaterial3D.new()
-		m.albedo_color = Color(0.32, 0.33, 0.36)
-		fig.material_override = m
-		head.material_override = m
-		add_child(fig)
+	_rng.seed = 4047
+	for i in seats.size():
+		var seat := seats[i]
+		var a := Attendee.new()
+		a.who = cast[i % cast.size()]
+		a.name = "Attendee_" + a.who
+		add_child(a)
+		a.position = seat
+		a.rotation.y = _facing(seat)
+		attendees.append(a)
+		var info := AttendeeInfo.new()
+		info.attendee = a
+		info.object_id = StringName("npc.att_" + a.who)
+		a.add_child(info)
+		info.position = Vector3(0, 0.95, -0.02)
+	var lead := _lead()
+	for a in attendees:
+		a.focus = (lead.global_position + lead.global_basis * Vector3(0, 1.28, 0.05)) if lead and a != lead else (global_transform * table_center + Vector3(0, 0.75, 0))
 	visible = false
 	_sync()
+
+
+## Seats across the table face it; a seat beyond the table's end faces along it (the head of the table).
+func _facing(seat: Vector3) -> float:
+	if absf(seat.x - table_center.x) > 1.8:
+		return PI * 0.5 if seat.x < table_center.x else -PI * 0.5
+	return 0.0 if seat.z < table_center.z else PI
+
+
+func _lead() -> Attendee:
+	for a in attendees:
+		if a.who == "manager":
+			return a
+	return null
 
 
 func _process(dt: float) -> void:
@@ -39,6 +68,78 @@ func _process(dt: float) -> void:
 	if _acc >= 0.25:
 		_acc = 0.0
 		_sync()
+	if not visible:
+		return
+	var w := OfficeWorld.of(self)
+	var pl: Node3D = w.player if w else null
+	var cam := get_viewport().get_camera_3d()
+	for a in attendees:
+		a.player = pl
+		a.observed = cam != null and _looking_at(cam, a)
+		if a.who == "unidentified" and _freeze_hold <= 0.0:
+			a.frozen = a.observed
+	# you walked in
+	var inside := Shift.active and String(Shift.fact("player.room")) == String(room_id)
+	if inside and not _was_in:
+		_turn_in = 0.7
+	_was_in = inside
+	if _turn_in >= 0.0:
+		_turn_in -= dt
+		if _turn_in < 0.0:
+			coordinated_turn()
+	if _turn_hold > 0.0:
+		_turn_hold -= dt
+		for a in attendees:
+			if cam:
+				a.override_target = cam.global_position
+		if _turn_hold <= 0.0:
+			release()
+	# rare group moments, only with someone near enough to see them
+	var near := pl != null and pl.global_position.distance_to(global_transform * table_center) < 12.0
+	if near:
+		_freeze_in -= dt
+		_blink_in -= dt
+	if _freeze_in <= 0.0:
+		freeze_all(2.4)
+	if _freeze_hold > 0.0:
+		_freeze_hold -= dt
+		if _freeze_hold <= 0.0:
+			for a in attendees:
+				a.frozen = false
+	if _blink_in <= 0.0:
+		_blink_in = _rng.randf_range(20.0, 40.0)
+		for a in attendees:
+			if a.who != "unidentified":
+				a.blink_now()
+
+
+func _looking_at(cam: Camera3D, a: Attendee) -> bool:
+	var to := a.face_point() - cam.global_position
+	return to.length() < 14.0 and (-cam.global_basis.z).dot(to.normalized()) > cos(deg_to_rad(9.0))
+
+
+## Every head turns to you at the same instant, fast; held, then back to the meeting.
+func coordinated_turn(hold := 3.5) -> void:
+	_turn_hold = hold
+	var cam := get_viewport().get_camera_3d()
+	for a in attendees:
+		a.frozen = false
+		a.override_target = cam.global_position if cam else global_position + Vector3(0, 1.6, 3)
+		a.override_speed = 9.0
+
+
+func release() -> void:
+	for a in attendees:
+		a.override_target = Vector3.INF
+		a.override_speed = 0.0
+
+
+## Everyone stops at the same instant (and carries on from there).
+func freeze_all(hold: float) -> void:
+	_freeze_in = _rng.randf_range(35.0, 80.0)
+	_freeze_hold = hold
+	for a in attendees:
+		a.frozen = true
 
 
 func _sync() -> void:
@@ -46,6 +147,10 @@ func _sync() -> void:
 	if on != _shown:
 		_shown = on
 		visible = on
+		for a in attendees:
+			for c in a.get_children():
+				if c is AttendeeInfo:
+					(c as AttendeeInfo).enabled = on
 
 
 func shown() -> bool:

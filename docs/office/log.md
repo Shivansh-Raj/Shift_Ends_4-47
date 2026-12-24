@@ -489,3 +489,70 @@ The gate build you played is tagged `gate6-build1`.
 **Tests:** `tests/office_feedback_test` (31 checks) covers the brief's 12 cases through the real game, and checks every line said against the authoritative status at that moment. The golden audits in `office_paper_slice` are unchanged and pass.
 
 **Phase 6 acceptance scenarios:** unchanged. The gate content and audit text are the same; the new feedback is the gate fix being tested in the next play.
+
+---
+
+## Meeting attendees: modelled, textured, animated (2026-12-24)
+
+The clay capsules in Room 204 are replaced by six seated office workers: original people, with no lore implied.
+
+**Pipeline:** the project's scripted toolchain, extended.
+- `tools/art/attendee_cast.py`: the cast, shared by mesh and paint so the paint lands on the features.
+  - Faces are `facelib` parameters: skull, jaw, nose, sockets, brow, cheeks, mouth width and smile, eye spacing.
+  - Each attendee also has a skin tone, iris, under-eye shadow, stubble, lines, hair, clothing layers and a seated pose.
+- `tools/art/make_attendee_textures.py`: one 1024 face texture each (skin with pores and uneven tone, lips, brows, under-eye, stubble, fine lines, painted hairline, an eye strip with iris and catchlight). Plus the 2048 `attendee_body` atlas:
+  - shirts, blazer, cardigan, knit sweater, tweed jacket, trousers, skirt and shoes, with weave, knit and fold shading;
+  - three skin tones;
+  - tie, lanyard and ID card.
+- `tools/art/build_attendees.py` → `assets/models/attendees.glb`:
+  - one armature per attendee, with the same bone names (root, hips, spine, chest, neck, head, eye.L/R, lid.L/R, clavicle/upper arm/forearm/hand ×2, thigh/shin/foot ×2);
+  - built seated (hips on a 0.50 m seat, forearms on a 0.74 m table);
+  - layered clothing (an open jacket over a shirt front), tie, lanyard and card, hands from the shared `handlib`, separate eyeballs and upper lids, ears, a hair shell per style.
+  - About 11k triangles per attendee.
+
+| Attendee | Badge | Look | Behaviour |
+|---|---|---|---|
+| Manager | VARGA · 0118 | white shirt, tie | upright; rare blinks; eyes on you exactly |
+| Tired | OKONJO · 0392 | blue shirt, rolled sleeves, loosened tie | stubble, bruised eyes; slumped; heavy slow blinks |
+| Smiling | PELL · 0251 | cardigan, skirt | a fixed wide smile; almost never blinks |
+| Silent | no badge | navy blazer | head lowered, hands folded; now and then the head comes up and turns to you, the body does not |
+| Familiar | 0446 (name worn away) | grey sweater | looks at you as if you have met |
+| Unidentified | badge turned face-down | brown jacket | eyes set too wide, no eyebrows, too-smooth skin; never blinks; perfectly still while you look at it, slowly turns to you while you don't |
+
+**Animation:** `src/office/people/attendee.gd`, procedural, on the shared rig.
+- breathing;
+- slow posture shifts;
+- slump and lowered head;
+- gaze: neck 40% and head 60%, clamped, speed per attendee;
+- eyes aimed at the target (exactly, or a little behind);
+- blinks on the lids;
+- note-taking (right forearm);
+- the arms stay on the table when the chest moves.
+- It skips all work while the room is empty.
+
+**The meeting:** `src/office/world/occupancy.gd`.
+- Attendees are seated at the 204 chairs facing the table; the head of the table faces along it. The others attend to the manager.
+- **Group moments:**
+  - you walk in: a beat later every head turns to you at once, fast, holds, then goes back;
+  - a rare simultaneous freeze;
+  - a shared blink;
+  - the unidentified attendee's observed stillness.
+- **Looking:** `AttendeeInfo` (id `npc.att_<who>`) shows the badge and one observation; nothing is recorded.
+
+**Badge numbers are placeholders for you to confirm.** "0446" sits next to 0445 (the ticket) and 0447 (the employee) on purpose, but it carries no lore yet.
+
+**Tests:** `tests/office_meeting_test` (17 checks).
+- They cover presence with the meeting, six distinct people and seated heights.
+- Hands rest on the table top (0.767–0.79 m against 0.74 m).
+- They also check facing, blinks, breathing, the coordinated turn (every head toward you), freeze and resume, and what looking shows.
+- `office_walk` now accepts the `npc.` prefix, which `conventions.md` already lists.
+
+**Performance:** GPU 9.5–11.8 ms across all views with the meeting on; the meeting view is 11.4 ms. CPU is under 0.7 ms.
+
+**Screenshots:** `docs/office/art/meeting.jpg`, captured in the real build: six at the table, five face close-ups, the normal meeting, the coordinated turn, the view through the glass, walking in.
+
+**Honest limits:**
+- **Faces:** stylised realism under the game's ink-and-halftone pass. Features are outlined, so faces read more illustrated than photographic. Further sculpting and paint can push them; that is a matter of taste for you to judge in play.
+- **Mouths:** no lip movement or speech animation yet.
+- **Hands:** fixed resting poses (flat, holding a pen, folded); no finger animation.
+- **Interaction:** no document hand-out to individual attendees yet; meeting gameplay is Phase 8.

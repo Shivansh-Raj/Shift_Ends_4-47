@@ -113,9 +113,9 @@ func _registry() -> void:
 	check("every interactable inside a room carries that room's id", stamped)
 	var bad_prefix: Array[String] = []
 	for id: StringName in world.objects:
-		if not (String(id).begins_with("obj.") or String(id).begins_with("rcpt.") or String(id).begins_with("seat.")):
-			bad_prefix.append(String(id))
-	check("object ids use the obj./rcpt./seat. prefixes", bad_prefix.is_empty(), str(bad_prefix))
+		if not (String(id).begins_with("obj.") or String(id).begins_with("rcpt.") or String(id).begins_with("seat.") or String(id).begins_with("npc.")):
+			bad_prefix.append(String(id))       # npc.: people you can look at (conventions.md lists the prefix)
+	check("object ids use the obj./rcpt./seat./npc. prefixes", bad_prefix.is_empty(), str(bad_prefix))
 
 
 func _pace() -> void:
