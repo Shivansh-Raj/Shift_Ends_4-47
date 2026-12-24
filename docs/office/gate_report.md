@@ -4,7 +4,7 @@
 
 How to run each play and what to record: `playtest_gate.md`.
 
-**Build:** `office-core` @ `<Phase 6 build commit>`.
+**Build:** `office-core` @ `f876300`.
 
 **Automated coverage before the playtest:** `tests/office_paper_slice_test` (golden audits, exact text):
 - perfect;

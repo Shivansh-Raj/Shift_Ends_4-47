@@ -4,7 +4,7 @@
 
 There is no art, horror or narrative pass yet. Grey blocks stand in for people and furniture, and the PA voice is a subtitle.
 
-**Build:** branch `office-core`, commit `<filled in by the Phase 6 build commit>`.
+**Build:** branch `office-core`, commit `f876300`.
 
 ## How to launch
 
