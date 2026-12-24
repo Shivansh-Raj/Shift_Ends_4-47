@@ -1,0 +1,205 @@
+class_name MailService
+extends RefCounted
+## The company's voice (docs/office/PLAN.md 3.4, design_refinement 5.1/5.5). Mail is CONTENT (content/mail/*.json); this
+## engine delivers it, tracks what the employee did with it, and answers what the inbox must show.
+##   delivery   {"at": "00:15"} (scheduled) · {"when": Condition} (edge-triggered) · {"by_event": true} (deliver_mail effect)
+##   receive    effects_on_receive run once (assign_task, issue_policy, invite...): the mail is the message, the rule or the
+##              assignment is what those effects create
+##   open       effects_on_open run once, the first time it is read
+##   state      WorldState.mail[id] = {received_t, read, read_t, revisions: [{t, subject?, body?, prev_subject, prev_body}]}
+##   revisions  the revise_mail effect edits a received mail IN THE OPEN: every revision is logged with what it replaced,
+##              shown with an "Edited HH:MM" marker and an "earlier version" view (design_refinement 5.5: the desk may become
+##              unreliable, never unfair)
+##   badges     computed, never stored: AMENDED HH:MM (an assignment it created was amended), SUPERSEDED by REF / REVOKED by
+##              REF (a policy it issued), EDITED HH:MM (revised)
+## GENERATED mail (compliance notices, delivery confirmations written by the system): deliver_generated() stores the text in
+## WorldState.mail_gen, so it is saved, revisable and listed like any other mail.
+## Only verified senders' task mails create assignments (their effects do); a suspicious mail never does.
+## Engine rule: no Node here.
+
+const CATEGORIES := ["task", "policy", "amendment", "reminder", "narrative", "suspicious", "review", "audit", "notice"]
+const PRIORITIES := ["low", "normal", "high", "urgent"]
+
+var ws: WorldState
+var defs: Dictionary = {}
+var effects: Effects
+var facts: Callable
+var trace_fn: Callable
+var tasks: TaskEngine
+var policies: PolicyEngine
+var notes: Array[Dictionary] = []
+
+
+static func check_mail(id: String, m: Dictionary, content: Node) -> PackedStringArray:
+	var out := PackedStringArray()
+	var w := "mail %s" % id
+	if not id.begins_with("mail."):
+		out.append("%s: mail ids start with 'mail.'" % w)
+	for k in ["subject", "body"]:
+		if String(m.get(k, "")) == "":
+			out.append("%s: needs a %s" % [w, k])
+	if not (m.get("from", null) is Dictionary) or String((m.get("from", {}) as Dictionary).get("name", "")) == "":
+		out.append("%s: needs from.name" % w)
+	if not (String(m.get("category", "")) in CATEGORIES):
+		out.append("%s: category must be one of %s" % [w, CATEGORIES])
+	if not (String(m.get("priority", "normal")) in PRIORITIES):
+		out.append("%s: priority must be one of %s" % [w, PRIORITIES])
+	var dl: Variant = m.get("deliver", null)
+	if not (dl is Dictionary) or (dl as Dictionary).size() != 1 or not ((dl as Dictionary).has("at") or (dl as Dictionary).has("when") or (dl as Dictionary).has("by_event")):
+		out.append("%s: deliver needs exactly one of at / when / by_event" % w)
+	elif dl.has("at") and content.time(String(dl.at)) < 0:
+		out.append("%s: deliver.at is not HH:MM" % w)
+	elif dl.has("when"):
+		out.append_array(Conditions.check_shape(dl.when, w + " deliver.when"))
+	for key in ["effects_on_receive", "effects_on_open"]:
+		for e: Variant in m.get(key, []):
+			out.append_array(Effects.check_shape(e, "%s %s" % [w, key]))
+			out.append_array(content._effect_refs(e, w))
+	if String(m.get("category", "")) == "suspicious":
+		for e: Variant in m.get("effects_on_receive", []):
+			if e is Dictionary and e.get("type", "") in ["assign_task", "issue_policy"]:
+				out.append("%s: a suspicious mail must never create an assignment or a policy" % w)
+	return out
+
+
+func setup(state: WorldState, mail_defs: Dictionary, eff: Effects, fact_fn: Callable, log_fn: Callable, task_eng: TaskEngine, pol_eng: PolicyEngine) -> void:
+	ws = state
+	defs = mail_defs
+	effects = eff
+	facts = fact_fn
+	trace_fn = log_fn
+	tasks = task_eng
+	policies = pol_eng
+
+
+## At the start of a shift: every timed mail goes on the scheduler as "mail:<id>".
+func schedule_timed(scheduler: Scheduler) -> void:
+	for id: String in _sorted(defs.keys()):
+		var dl: Dictionary = defs[id].get("deliver", {})
+		if dl.has("at"):
+			var at := Content.time(String(dl.at))
+			if at >= ws.t():
+				scheduler.add(at, "mail:" + id, "t")
+
+
+func deliver(id: String) -> void:
+	if not defs.has(id) or ws.d.mail.has(id):
+		return
+	var pre := bool(defs[id].get("pre_read", false))        # mail that was already there, read, before the shift began
+	ws.d.mail[id] = {"received_t": ws.t(), "read": pre, "read_t": ws.t() if pre else -1, "revisions": []}
+	trace_fn.call({"kind": "mail", "t": ws.t(), "mail": id, "what": "received"})
+	notes.append({"kind": "mail", "mail": id})
+	effects.apply(defs[id].get("effects_on_receive", []), {"source": id})
+
+
+## Edge-triggered `when` deliveries (like WHEN events): checked after every action and clock step.
+## System mail without a content definition (a compliance notice). Returns its id.
+func deliver_generated(subject: String, body: String, from_name: String, category := "notice") -> String:
+	var id := "mail.gen_%d" % (ws.d.mail_gen.size() + 1)
+	ws.d.mail_gen[id] = {"subject": subject, "body": body, "from": {"name": from_name, "address": "noreply@company.internal",
+		"department": "compliance"}, "category": category, "priority": "high"}
+	ws.d.mail[id] = {"received_t": ws.t(), "read": false, "read_t": -1, "revisions": []}
+	notes.append({"kind": "mail", "mail": id})
+	return id
+
+
+func check_when() -> void:
+	for id: String in _sorted(defs.keys()):
+		var dl: Dictionary = defs[id].get("deliver", {})
+		if dl.has("when") and not ws.d.mail.has(id) and Conditions.eval(dl.when, facts):
+			deliver(id)
+
+
+func mark_read(id: String) -> void:
+	var m: Dictionary = ws.d.mail.get(id, {})
+	if m.is_empty() or bool(m.read):
+		return
+	m.read = true
+	m.read_t = ws.t()
+	effects.apply(defs[id].get("effects_on_open", []), {"source": id})
+
+
+func revise(id: String, subject: Variant, body: Variant) -> void:
+	var m: Dictionary = ws.d.mail.get(id, {})
+	if m.is_empty():
+		return
+	var cur := current(id)
+	(m.revisions as Array).append({"t": ws.t(), "subject": subject, "body": body, "prev_subject": cur.subject, "prev_body": cur.body})
+	m.read = false
+	notes.append({"kind": "mail_revised", "mail": id})
+
+
+## The text the inbox shows NOW (the latest revision), plus its sender and header.
+func current(id: String) -> Dictionary:
+	var d: Dictionary = defs.get(id, ws.d.mail_gen.get(id, {}))
+	var subject := String(d.get("subject", ""))
+	var body := String(d.get("body", ""))
+	for r: Dictionary in (ws.d.mail.get(id, {}) as Dictionary).get("revisions", []):
+		if r.subject != null:
+			subject = String(r.subject)
+		if r.body != null:
+			body = String(r.body)
+	var rec: Dictionary = ws.d.mail.get(id, {})
+	var stamp := int(rec.get("received_t", 0))
+	if d.has("stamp"):
+		stamp = Content.time(String(d.stamp))             # a displayed time that is not when it arrived (the desk going wrong)
+	return {"subject": subject, "body": body, "from": d.get("from", {}), "priority": String(d.get("priority", "normal")),
+		"category": String(d.get("category", "")), "attachments": d.get("attachments", []), "stamp": stamp}
+
+
+## Received mail, newest first (ties by id): the inbox order.
+func inbox() -> Array[String]:
+	var ids: Array[String] = []
+	for id: String in ws.d.mail:
+		ids.append(id)
+	ids.sort_custom(func(a: String, b: String) -> bool:
+		var ta := int(ws.d.mail[a].received_t)
+		var tb := int(ws.d.mail[b].received_t)
+		return ta > tb if ta != tb else a < b)
+	return ids
+
+
+func unread() -> int:
+	var n := 0
+	for id: String in ws.d.mail:
+		if not bool(ws.d.mail[id].read):
+			n += 1
+	return n
+
+
+## Computed badges (never stored): what has happened since to what this mail announced.
+func badges(id: String) -> Array[String]:
+	var out: Array[String] = []
+	var d: Dictionary = defs.get(id, {})
+	for e: Dictionary in d.get("effects_on_receive", []):
+		match String(e.get("type", "")):
+			"assign_task":
+				var inst: Dictionary = ws.d.tasks.get(String(e.task), {})
+				if not (inst.get("amendments", []) as Array).is_empty():
+					out.append("AMENDED %s" % ShiftTime.format(int((inst.amendments as Array).back().t)))
+			"issue_policy":
+				var pid := String(e.policy)
+				var st := policies.state_at(pid, ws.t())
+				var rec: Dictionary = ws.d.policies.get(pid, {})
+				if st == "superseded":
+					out.append("SUPERSEDED by %s" % policies._ref(String(rec.superseded_by)))
+				elif st == "revoked":
+					out.append("REVOKED by %s" % policies._ref(String(rec.revoked_by)))
+	var revs: Array = (ws.d.mail.get(id, {}) as Dictionary).get("revisions", [])
+	if not revs.is_empty():
+		out.append("EDITED %s" % ShiftTime.format(int(revs.back().t)))
+	return out
+
+
+## The assignment a mail created (for "Pin" and the Assignments link), or "".
+func task_of(id: String) -> String:
+	for e: Dictionary in (defs.get(id, {}) as Dictionary).get("effects_on_receive", []):
+		if e.get("type", "") == "assign_task":
+			return String(e.task)
+	return ""
+
+
+static func _sorted(a: Array) -> Array:
+	var b := a.duplicate()
+	b.sort()
+	return b

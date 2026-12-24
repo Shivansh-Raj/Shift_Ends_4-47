@@ -50,6 +50,7 @@ func _ready() -> void:
 	Shift.auto_clock = false
 	Shift.begin(1, "00:20")
 	world = (load(GREYBOX) as PackedScene).instantiate()
+	world.start_seated = false          # these tests walk from the PlayerSpawn marker (the seated start: office_desk)
 	add_child(world)
 	player = world.player
 	world.room_changed.connect(func(a: StringName, b: StringName) -> void: changes.append([String(a), String(b)]))
@@ -112,9 +113,9 @@ func _registry() -> void:
 	check("every interactable inside a room carries that room's id", stamped)
 	var bad_prefix: Array[String] = []
 	for id: StringName in world.objects:
-		if not (String(id).begins_with("obj.") or String(id).begins_with("rcpt.")):
+		if not (String(id).begins_with("obj.") or String(id).begins_with("rcpt.") or String(id).begins_with("seat.")):
 			bad_prefix.append(String(id))
-	check("object ids use the obj./rcpt. prefixes", bad_prefix.is_empty(), str(bad_prefix))
+	check("object ids use the obj./rcpt./seat. prefixes", bad_prefix.is_empty(), str(bad_prefix))
 
 
 func _pace() -> void:

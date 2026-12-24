@@ -14,6 +14,12 @@ const POSE := {
 	"relax": [[18, 26, 16], [24, 32, 18], [30, 36, 20], [34, 40, 22], [12, 16, 12]],
 	"claw": [[4, 44, 34], [2, 46, 36], [4, 48, 36], [8, 50, 36], [-6, 36, 28]],
 	"snap": [[58, 70, 40], [44, 84, 40], [80, 96, 60], [84, 96, 60], [40, 30, 20]],
+	# THE SHIFT (office hands, src/office/player/office_hands.gd): additive, unused by the runner
+	"point": [[-4, 6, 4], [64, 90, 48], [70, 92, 50], [74, 90, 48], [30, 36, 26]],     ## index out: press a button, a key
+	"rest": [[22, 30, 14], [26, 34, 16], [30, 36, 18], [34, 38, 20], [14, 18, 10]],    ## lying on a desk
+	"type": [[30, 44, 22], [32, 46, 24], [34, 46, 24], [36, 44, 22], [18, 22, 14]],    ## curved over the keys
+	"pinch": [[30, 52, 30], [44, 70, 40], [60, 84, 46], [68, 88, 48], [30, 26, 18]],   ## paper between thumb and fingers
+	"cup": [[34, 40, 26], [38, 44, 28], [42, 46, 30], [46, 46, 30], [20, 22, 16]],     ## around a mouse or a mug
 }
 const SPREAD := [7.0, 2.0, -3.0, -8.0, 0.0]
 
@@ -25,6 +31,7 @@ var wrist := Vector3.ZERO            ## flex (+ = palm side), deviation (+ = bla
 var pose := "fist"
 var finger_rate := 22.0
 var spread := 0.0
+var extra: Array = [0.0, 0.0, 0.0, 0.0, 0.0]   ## additive curl per finger (degrees): a key press, a mouse click (office)
 var _curl: Array = []
 var _hand := -1
 var _bones: Array = []
@@ -101,7 +108,8 @@ func tick(dt: float) -> void:
 	var k := 1.0 - exp(-finger_rate * dt)
 	var P: Array = POSE[pose]
 	for i in 5:
-		_curl[i] = (_curl[i] as Vector3).lerp(Vector3(P[i][0], P[i][1], P[i][2]), k)
+		var ex := float(extra[i])
+		_curl[i] = (_curl[i] as Vector3).lerp(Vector3(P[i][0] + ex, P[i][1] + ex * 0.8, P[i][2] + ex * 0.5), k)
 		var c: Vector3 = _curl[i]
 		for j in 3:
 			var q: Quaternion

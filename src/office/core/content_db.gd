@@ -20,6 +20,8 @@ var events: Dictionary = {}         ## ev.* id -> event definition
 var docs: Dictionary = {}           ## doc.* id -> document definition (versions with frozen fields)
 var tasks: Dictionary = {}          ## task.* id -> task definition
 var policies: Dictionary = {}       ## pol.* (and note.*: unverified instructions) id -> policy definition
+var mail: Dictionary = {}           ## mail.* id -> mail definition (Phase 5)
+var meetings: Dictionary = {}       ## mtg.* id -> meeting definition (Phase 5: the calendar block; Phase 8: beats)
 var enforcement: Dictionary = {}    ## enforce kind -> effects (content/enforcement.json)
 var files: Dictionary = {}          ## res path -> parsed JSON (everything under content/, templates excluded)
 var errors: PackedStringArray = []  ## from the last load_all() + validate()
@@ -45,6 +47,8 @@ func load_all(from := ROOT) -> void:
 	docs.clear()
 	tasks.clear()
 	policies.clear()
+	mail.clear()
+	meetings.clear()
 	errors = PackedStringArray()
 	_scan(root)
 	narrative = files.get(root + "/narrative.json", {})
@@ -57,7 +61,7 @@ func load_all(from := ROOT) -> void:
 			continue
 		var def: Dictionary = files[path]
 		var id := String(def.get("id", ""))
-		for kind: Array in [["/events/", events], ["/docs/", docs], ["/tasks/", tasks], ["/policies/", policies]]:
+		for kind: Array in [["/events/", events], ["/docs/", docs], ["/tasks/", tasks], ["/policies/", policies], ["/mail/", mail], ["/meetings/", meetings]]:
 			if path.begins_with(root + kind[0]):
 				if (kind[1] as Dictionary).has(id):
 					errors.append("%s: duplicate id %s" % [path, id])
@@ -118,6 +122,10 @@ func validate() -> PackedStringArray:
 	for id: String in policies:
 		out.append_array(PolicyEngine.check_policy(id, policies[id], self))
 	out.append_array(PolicyEngine.check_conflicts(policies, self))
+	for id: String in mail:
+		out.append_array(MailService.check_mail(id, mail[id], self))
+	for id: String in meetings:
+		out.append_array(Calendar.check_meeting(id, meetings[id], self))
 	for kind: String in enforcement:
 		if kind.begins_with("_"):
 			continue
@@ -229,6 +237,12 @@ func _effect_refs(e: Variant, w: String) -> PackedStringArray:
 		"issue_policy", "revoke_policy":
 			if not policies.has(String(e.get("policy", ""))):
 				out.append("%s: %s refers to unknown policy '%s'" % [w, e.type, e.get("policy", "")])
+		"revise_mail":
+			if not mail.has(String(e.get("mail", ""))):
+				out.append("%s: revise_mail refers to unknown mail '%s'" % [w, e.get("mail", "")])
+		"invite":
+			if not meetings.has(String(e.get("meeting", ""))):
+				out.append("%s: invite refers to unknown meeting '%s'" % [w, e.get("meeting", "")])
 		"schedule", "trigger":
 			if not events.has(String(e.get("event", ""))):
 				out.append("%s: %s refers to unknown event '%s'" % [w, e.type, e.get("event", "")])

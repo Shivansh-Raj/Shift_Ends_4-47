@@ -1,4 +1,4 @@
-[gd_scene load_steps=11 format=3]
+[gd_scene load_steps=12 format=3]
 
 [ext_resource type="Script" path="res://src/office/world/office_world.gd" id="1_world"]
 [ext_resource type="Script" path="res://src/office/world/room.gd" id="2_room"]
@@ -10,6 +10,7 @@
 [ext_resource type="Script" path="res://src/office/world/serving_board.gd" id="8_board"]
 [ext_resource type="Script" path="res://src/office/world/printer.gd" id="9_printer"]
 [ext_resource type="Script" path="res://src/office/world/notice.gd" id="10_notice"]
+[ext_resource type="Script" path="res://src/office/world/desk_station.gd" id="11_desk"]
 
 [node name="OfficeGreybox" type="Node3D"]
 script = ExtResource("1_world")
@@ -33,12 +34,10 @@ size = Vector3(12.0, 3.0, 12.0)
 walls = PackedStringArray("n", "s", "e", "w")
 openings = PackedStringArray("e:open:1.5:3:3")
 
-[node name="YourDesk" type="StaticBody3D" parent="Rooms/DeskPod"]
-position = Vector3(2.0, 0.37, 1.5)
-script = ExtResource("4_block")
-size = Vector3(1.6, 0.74, 0.8)
-kind = "concrete"
-sign_text = ""
+[node name="YourDesk" type="Node3D" parent="Rooms/DeskPod"]
+position = Vector3(2.0, 0.0, 1.5)
+script = ExtResource("11_desk")
+desk_id = &"desk_0447"
 
 [node name="Desk2" type="StaticBody3D" parent="Rooms/DeskPod"]
 position = Vector3(-2.5, 0.37, -3.0)
@@ -75,11 +74,11 @@ size = Vector3(1.6, 0.74, 0.8)
 kind = "concrete"
 sign_text = ""
 
-[node name="DeskTray" type="Area3D" parent="Rooms/DeskPod"]
-position = Vector3(2.5, 0.79, 1.25)
+[node name="Tray3B" type="Area3D" parent="Rooms/DeskPod"]
+position = Vector3(0.5, 0.79, -3.0)
 script = ExtResource("5_rcpt")
-object_id = &"rcpt.desk_tray"
-display_name = "DESK TRAY"
+object_id = &"rcpt.tray_desk_3b"
+display_name = "DESK 3B · MANAGER"
 serves_room = &"room.desk_pod"
 tags = PackedStringArray("desk_tray")
 

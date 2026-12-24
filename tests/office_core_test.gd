@@ -286,6 +286,7 @@ func _engines_are_refcounted() -> void:
 func _scene_wiring() -> void:
 	Shift.begin(1, "00:00")
 	var world: OfficeWorld = (load("res://scenes/office/greybox/office_greybox.tscn") as PackedScene).instantiate()
+	world.start_seated = false          # this checks the standing spawn's room report (the seated start: office_desk)
 	add_child(world)
 	for i in 6:
 		await get_tree().physics_frame

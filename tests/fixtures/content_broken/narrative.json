@@ -1,5 +1,5 @@
 {
-  "_doc": "Narrative constants for The Shift. Single source for numbers and names: nothing else may hard-code them (docs/office/design_refinement.md 1.1). employee_id = WHO he is (badge, wristband, HR file; 04:47). ticket_number = WHERE the queue is (the NOW SERVING board starts here). They are deliberately different and must never be merged.",
+  "_doc": "Narrative constants for The Shift. Single source for numbers and names: nothing else may hard-code them (docs/office/design_refinement.md 1.1). employee_id = WHO he is (badge, wristband, HR file; 04:47). ticket_number = WHERE the queue is (the NOW SERVING board starts here). They are deliberately different and must never be merged. drawer = what the desk drawer holds at the start of the shift (pocket items).",
   "employee_id": "0447",
   "ticket_number": "0445",
   "employee_name": "",
@@ -14,5 +14,8 @@
     "meeting": 30,
     "colleague": 20,
     "unverified": 0
-  }
+  },
+  "drawer": [
+    "item.access_card"
+  ]
 }

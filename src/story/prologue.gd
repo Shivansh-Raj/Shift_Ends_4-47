@@ -30,12 +30,13 @@ static func hush(root: Node, on: bool, held: Array) -> void:
 
 
 ## Starts the prologue over everything. Returns the PanelSequence: await its `finished` (or `handoff`).
-static func play(host: Node, replay: bool, path := PATH) -> PanelSequence:
+static func play(host: Node, replay: bool, path := PATH, handoff := false) -> PanelSequence:
 	var tree := host.get_tree()
 	var was_paused := tree.paused
 	var was_mouse := Input.mouse_mode
 	var seq := PanelSequence.new()
 	seq.replay = replay
+	seq.handoff_on_replay = handoff      # THE SHIFT's opening (replay mode, so no runner flag is set) still hands off
 	var with_set := RenderingServer.get_rendering_device() != null and not Game.is_test
 	seq.render_panels = with_set
 	seq.setup(path, OfficeSet.new() if with_set else null)

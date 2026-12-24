@@ -19,6 +19,9 @@ extends Node
 ## register them directly. Engines read the table; they never touch the nodes.
 ## PHASE 3 VERBS: take {from} · place {to, n} · queue_print {doc, version} · print {printer, doc, version, copies, job_ref}
 ## · submit {task, ...values}. Moves of paper are logged factually in ledgers.work_log (never judging right or wrong).
+## PHASE 5 VERBS: sit {seat} · stand {seat} · read_mail {mail} · pin {kind, id} · unpin {kind, id} · accept_invite {meeting}
+## · photograph {notice, policy, text} · take_item {item} · drink {}. The RETURN BEAT: sitting back down at the assigned
+## seat after being away counts desk.returns (counter desk_returns), so content can stage what changed meanwhile.
 
 signal shift_started
 signal shift_ended
@@ -34,6 +37,9 @@ signal task_updated(task_id: String, what: String)
 signal violation_recorded(entry: Dictionary)
 signal policy_changed(policy_id: String, state: String)
 signal notice_issued(text: String)
+signal mail_revised(mail_id: String)
+signal calendar_note(kind: String, meeting_id: String, info: Dictionary)
+signal app_installed(app: String)
 
 const TRACE_KEEP := 400
 const SAVE_PATH := "user://shift.json"
@@ -50,6 +56,8 @@ var items: Items
 var printing: Printing
 var tasks: TaskEngine
 var policies: PolicyEngine
+var mail: MailService
+var calendar: Calendar
 var last_verdict: Dictionary = {}  ## the most recent verdict with something in its trace (inspector)
 var places: Dictionary = {}        ## id -> {kind: receptacle|printer|room|surface, ...}: scene facts, not saved
 var trace: Array[Dictionary] = []  ## the last TRACE_KEEP entries (inspector)
@@ -72,6 +80,8 @@ func begin(seed := 1, start := "") -> void:
 	_log({"kind": "begin", "t": ws.t(), "seed": seed})
 	events.schedule_timed()
 	policies.issue_standing()
+	mail.schedule_timed(scheduler)
+	ws.d.drawer = (Content.narrative.get("drawer", []) as Array).duplicate()
 	shift_started.emit()
 	events.check_when()
 	_after_time()
@@ -110,6 +120,12 @@ func _build(state: WorldState) -> void:
 	policies = PolicyEngine.new()
 	policies.setup(ws, Content.policies, places, docs, items, fact, _log)
 	effects.policies = policies
+	mail = MailService.new()
+	mail.setup(ws, Content.mail, effects, fact, _log, tasks, policies)
+	calendar = Calendar.new()
+	calendar.setup(ws, Content.meetings, effects, _log)
+	effects.mail = mail
+	effects.calendar = calendar
 	trace.clear()
 	trace_hash = 0
 	_minute = ws.t() / 60
@@ -166,7 +182,12 @@ func _gap_to_next() -> int:
 
 func _after_time() -> void:
 	for e in scheduler.pop_due():
-		events.fire(String(e.id), {"source": "scheduler"})
+		var sid := String(e.id)
+		if sid.begins_with("mail:"):
+			mail.deliver(sid.substr(5))
+		elif not calendar.handle(sid):
+			events.fire(sid, {"source": "scheduler"})
+	mail.check_when()
 	for j in printing.tick():
 		_work("Printed %d × %s v%s on %s%s" % [int(j.copies), docs.title(j.doc), j.version, _label(j.printer), _ref(j.job_ref)])
 		effects.notes.append({"kind": "items"})
@@ -202,6 +223,7 @@ func perform(action: Dictionary) -> Dictionary:
 	tasks.reevaluate()
 	events.on_action(a)
 	events.check_when()
+	mail.check_when()
 	_flush_notes()
 	action_performed.emit(a, verdict)
 	return verdict
@@ -272,6 +294,18 @@ func _feasibility(a: Dictionary) -> String:
 		"submit":
 			if String((ws.d.tasks.get(String(g.get("task", "")), {}) as Dictionary).get("status", "")) != "active":
 				return "no_active_task"
+		"sit":
+			if String(ws.d.player.seat) != "":
+				return "already_seated"
+		"stand":
+			if String(ws.d.player.seat) == "":
+				return "not_seated"
+		"read_mail":
+			if not ws.d.mail.has(String(g.get("mail", ""))):
+				return "no_such_mail"
+		"take_item":
+			if not (ws.d.drawer as Array).has(String(g.get("item", ""))):
+				return "nothing_there"
 	return ""
 
 
@@ -307,6 +341,35 @@ func _apply_action(a: Dictionary) -> void:
 			effects.notes.append({"kind": "items"})
 		"read":
 			ws.d.read[String(g.get("notice", ""))] = ws.t()
+		"sit":
+			ws.d.player.seat = String(g.seat)
+			if String(g.seat) == String(Content.narrative.get("assigned_seat", "")) and int(ws.d.desk.left_t) >= 0:
+				ws.d.desk.returns = int(ws.d.desk.returns) + 1
+				ws.inc("desk_returns")
+		"stand":
+			if String(ws.d.player.seat) == String(Content.narrative.get("assigned_seat", "")):
+				ws.d.desk.left_t = ws.t()
+			ws.d.player.seat = ""
+		"read_mail":
+			mail.mark_read(String(g.mail))
+		"pin":
+			effects.apply([{"type": "pin", "kind": String(g.kind), "id": String(g.id)}], {"source": "player"})
+		"unpin":
+			(ws.d.pins as Array).erase({"kind": String(g.kind), "id": String(g.id)})
+		"accept_invite":
+			calendar.accept(String(g.meeting))
+		"photograph":
+			var ph := {"id": "photo.%d" % (ws.d.photos.size() + 1), "t": ws.t(), "notice": String(g.get("notice", "")),
+				"policy": String(g.get("policy", "")), "text": String(g.get("text", ""))}
+			var pdef: Dictionary = Content.policies.get(ph.policy, {})
+			ph["ref"] = String(pdef.get("ref", "")) if bool(pdef.get("verified", true)) else ""
+			(ws.d.photos as Array).append(ph)
+			_work("Photographed %s" % ph.notice)
+		"take_item":
+			(ws.d.drawer as Array).erase(String(g.item))
+			(ws.d.player.pockets as Array).append(String(g.item))
+		"drink":
+			ws.inc("coffee")
 		"submit":
 			var vals: Dictionary = g.duplicate()
 			vals.erase("task")
@@ -322,6 +385,16 @@ func lookup_ref(ref: String) -> Dictionary:
 
 func register_place(id: String, info: Dictionary) -> void:
 	places[id] = info
+
+
+## Progressive apps (design_refinement 5.7): IT installs the Policy Viewer with the first policy mail and Assignments with
+## the first assignment mail. The Calendar arrives with the first invite (see the calendar notes).
+func _auto_install(mail_id: String) -> void:
+	var cat := String((Content.mail.get(mail_id, {}) as Dictionary).get("category", ""))
+	var app := "policies" if cat == "policy" else ("assignments" if mail.task_of(mail_id) != "" else "")
+	if app != "" and not (ws.d.apps as Array).has(app):
+		(ws.d.apps as Array).append(app)
+		app_installed.emit(app)
 
 
 func _label(id: String) -> String:
@@ -380,6 +453,8 @@ func fact(path: String) -> Variant:
 			return _entity(ws.d.mail, seg)
 		"task":
 			return _entity(ws.d.tasks, seg)
+		"mtg":
+			return _entity(ws.d.calendar, seg)
 		"pol", "note":
 			if seg.size() < 3:
 				return null
@@ -471,7 +546,24 @@ func _flush_notes() -> void:
 			"items":
 				items_changed.emit()
 			"compliance":
+				mail.deliver_generated("Compliance notice", String(n.text), "Compliance")
 				notice_issued.emit(String(n.text))
+			"app":
+				app_installed.emit(String(n.app))
+	for n: Dictionary in mail.notes.duplicate():
+		match n.kind:
+			"mail":
+				_auto_install(String(n.mail))
+				mail_received.emit(String(n.mail))
+			"mail_revised":
+				mail_revised.emit(String(n.mail))
+	mail.notes.clear()
+	for n: Dictionary in calendar.notes.duplicate():
+		if n.kind == "invite" and not (ws.d.apps as Array).has("calendar"):
+			(ws.d.apps as Array).append("calendar")
+			app_installed.emit("calendar")
+		calendar_note.emit(String(n.kind), String(n.meeting), n)
+	calendar.notes.clear()
 	for n: Dictionary in policies.notes.duplicate():
 		policy_changed.emit(String(n.policy), String(n.state))
 	policies.notes.clear()

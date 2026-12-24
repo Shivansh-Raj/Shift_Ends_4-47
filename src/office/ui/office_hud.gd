@@ -4,6 +4,10 @@ extends CanvasLayer
 ## (greybox aid) the name of the room you just entered, and (Phase 3) a short line when an action is REFUSED and why.
 ## Phase 4: every policy VIOLATION is stated with its reference and text (never a silent penalty), a policy LOCK says why
 ## the door stays shut, and the notice READER shows a notice's words exactly as content defines them.
+## Phase 5: the FOCUS VIEW (seated at your computer): the monitor's own texture (the DeskStation SubViewport) drawn crisp
+## over the projected screen, enlarged until it is readable, with the desk and your hands on the keyboard still visible
+## below it. Mouse and keys are forwarded to that one UI; the right hand moves the real mouse and clicks, the left hand's
+## fingers tap the keys you press. Esc or right-click: look away. Away from the desk, a new mail's HEADER shows as a toast.
 ## No meters: composure and focus are read from the world.
 ## Crisp: it lives outside PixelView, at native resolution. The prompt is recomputed every frame because it depends on what
 ## you are holding as much as on what you are looking at.
@@ -21,6 +25,14 @@ var violation_label: Label
 var reader: PanelContainer
 var reader_text: Label
 var _violation_t := 0.0
+var _reader_src: Object
+var focus_view: TextureRect
+var focus_desk: DeskStation
+var phone_view: TextureRect
+var hint_label: Label
+var mail_toast: Label
+var _mail_t := 0.0
+const KEY_ROWS := ["1234567890", "QWERTYUIOP", "ASDFGHJKL", "ZXCVBNM"]
 var _room_t := 0.0
 var _refusal_t := 0.0
 
@@ -85,6 +97,34 @@ func _ready() -> void:
 	reader.add_child(reader_text)
 	if world:
 		world.notice_read.connect(open_reader)
+	focus_view = TextureRect.new()
+	focus_view.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	focus_view.stretch_mode = TextureRect.STRETCH_SCALE
+	focus_view.mouse_filter = Control.MOUSE_FILTER_STOP
+	focus_view.visible = false
+	focus_view.gui_input.connect(_focus_gui_input)
+	add_child(focus_view)
+	move_child(focus_view, 0)
+	phone_view = TextureRect.new()
+	phone_view.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	phone_view.stretch_mode = TextureRect.STRETCH_SCALE
+	phone_view.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	phone_view.visible = false
+	add_child(phone_view)
+	move_child(phone_view, 1)
+	hint_label = _label("", 15, Color(0.75, 0.73, 0.66))
+	hint_label.set_anchors_and_offsets_preset(Control.PRESET_CENTER_BOTTOM)
+	hint_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	hint_label.offset_top = -40
+	hint_label.offset_bottom = -16
+	hint_label.offset_left = -500
+	hint_label.offset_right = 500
+	mail_toast = _label("", 15, Color(0.85, 0.9, 1.0))
+	mail_toast.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT)
+	mail_toast.offset_left = -420
+	mail_toast.offset_top = 16
+	mail_toast.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	Shift.mail_received.connect(_on_mail)
 	if world:
 		world.room_changed.connect(func(_from: StringName, to: StringName) -> void:
 			room_label.text = world.room_name(to)
@@ -106,7 +146,8 @@ func _on_violation(e: Dictionary) -> void:
 
 
 ## Show a notice's words (the authoritative text from content, never distorted) until E or Esc.
-func open_reader(notice: Node) -> void:
+func open_reader(notice: Object) -> void:
+	_reader_src = notice
 	reader_text.text = String(notice.call("reader_text")) + "\n\n[E] Close"
 	reader.visible = true
 	if player:
@@ -115,6 +156,9 @@ func open_reader(notice: Node) -> void:
 
 func close_reader() -> void:
 	reader.visible = false
+	if _reader_src and _reader_src.has_method("on_close"):
+		_reader_src.call("on_close")
+	_reader_src = null
 	InputRouter.consume("interact")
 	if player:
 		player.set_locked(false)
@@ -124,6 +168,113 @@ func _input(event: InputEvent) -> void:
 	if reader and reader.visible and (event.is_action_pressed("interact") or event.is_action_pressed("ui_cancel")):
 		close_reader()
 		get_viewport().set_input_as_handled()
+		return
+	if focus_view and focus_view.visible and event is InputEventKey:
+		var k := event as InputEventKey
+		if k.pressed and k.keycode == KEY_ESCAPE:
+			leave_focus()
+		else:
+			focus_desk.vp.push_input(event, true)
+			if k.pressed and not k.echo:
+				player.hands.key_tap(key_column(k.keycode))
+		get_viewport().set_input_as_handled()
+
+
+## Where a key sits on the keyboard, 0 (left edge) .. 1 (right edge): which hand and finger taps it.
+static func key_column(code: int) -> float:
+	var ch := OS.get_keycode_string(code).to_upper()
+	if code == KEY_SPACE:
+		return 0.45
+	for row: String in KEY_ROWS:
+		var i := row.find(ch)
+		if i >= 0 and ch.length() == 1:
+			return (float(i) + 0.5) / float(row.length())
+	return 0.85 if code in [KEY_ENTER, KEY_BACKSPACE, KEY_DELETE] else 0.5
+
+
+func _focus_gui_input(e: InputEvent) -> void:
+	if not (e is InputEventMouse) or focus_desk == null:
+		return
+	var m := e.duplicate() as InputEventMouse
+	m.position = (e as InputEventMouse).position / focus_view.size * Vector2(DeskStation.UI_SIZE)
+	if m is InputEventMouseMotion:
+		(m as InputEventMouseMotion).relative = (e as InputEventMouseMotion).relative / focus_view.size * Vector2(DeskStation.UI_SIZE)
+		focus_desk.move_mouse((m as InputEventMouseMotion).relative)
+	if m is InputEventMouseButton and (m as InputEventMouseButton).pressed:
+		if (m as InputEventMouseButton).button_index == MOUSE_BUTTON_RIGHT:
+			leave_focus()
+			return
+		player.hands.click()
+	focus_desk.vp.push_input(m, true)
+	focus_view.accept_event()
+
+
+func leave_focus() -> void:
+	if player:
+		player.set_focus(false)
+	if not Game.is_test and not OS.has_feature("web"):
+		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
+
+
+## The screen's projected rectangle, enlarged around its centre until it is readable (60% of the window's height), and
+## kept above the bottom quarter so the keyboard and the hands stay in view.
+func focus_rect(desk: DeskStation) -> Rect2:
+	var cam := player.camera
+	var vp := cam.get_viewport()
+	var scale := get_viewport().get_visible_rect().size / Vector2(vp.get_visible_rect().size)
+	var pts: Array = desk.screen_corners().map(func(p: Vector3) -> Vector2: return cam.unproject_position(p) * scale)
+	var r := Rect2(pts[0], Vector2.ZERO)
+	for p: Vector2 in pts:
+		r = r.expand(p)
+	var win := get_viewport().get_visible_rect().size
+	var h := win.y * 0.6
+	var w := h * float(DeskStation.UI_SIZE.x) / float(DeskStation.UI_SIZE.y)
+	var c := r.get_center()
+	var out := Rect2(c - Vector2(w, h) * 0.5, Vector2(w, h))
+	out.position.x = clampf(out.position.x, 8.0, win.x - w - 8.0)
+	out.position.y = clampf(out.position.y, 8.0, win.y * 0.74 - h)
+	return out
+
+
+func _on_mail(id: String) -> void:
+	if player and player.seat == null and Shift.active and not bool(Shift.ws.d.mail[id].read):
+		var c := Shift.mail.current(id)
+		mail_toast.text = "New mail · %s\n%s" % [String((c.from as Dictionary).get("name", "")), c.subject]
+		_mail_t = 4.0
+
+
+## The phone's screen, crisp, over the projected phone (enlarged to be readable: 62% of the window's height).
+func _update_phone() -> void:
+	var ph := player.phone
+	var on := ph != null and ph.raised > 0.9
+	phone_view.visible = on
+	if not on:
+		return
+	phone_view.texture = ph.vp.get_texture()
+	var cam := player.camera
+	var scale := get_viewport().get_visible_rect().size / Vector2(cam.get_viewport().get_visible_rect().size)
+	var c := Vector2.ZERO
+	for p3: Vector3 in ph.screen_corners():
+		c += cam.unproject_position(p3) * scale * 0.25
+	var win := get_viewport().get_visible_rect().size
+	var h := win.y * 0.62
+	var w := h * float(OfficePhone.SCREEN.x) / float(OfficePhone.SCREEN.y)
+	phone_view.size = Vector2(w, h)
+	phone_view.position = Vector2(clampf(c.x - w * 0.5, 8.0, win.x - w - 8.0), clampf(c.y - h * 0.5, 8.0, win.y - h - 8.0))
+
+
+func _update_focus() -> void:
+	var on := player.focused and player.seat != null and player.seat.has_meta("desk")
+	if on:
+		focus_desk = player.seat.get_meta("desk")
+		focus_view.texture = focus_desk.vp.get_texture()
+		var r := focus_rect(focus_desk)
+		focus_view.position = r.position
+		focus_view.size = r.size
+		if not Game.is_test and Input.mouse_mode != Input.MOUSE_MODE_HIDDEN:
+			Input.mouse_mode = Input.MOUSE_MODE_HIDDEN
+	focus_view.visible = on
+	dot.visible = not on
 
 
 func _label(text: String, px: int, col: Color) -> Label:
@@ -155,6 +306,22 @@ func _process(dt: float) -> void:
 		return
 	var t := player.interactor.target
 	var p: Dictionary = t.prompt(player.interactor.ctx()) if t else {}
+	if t == null and player.carry.holding() and player.seat == null and not player.hands.phone_up:
+		p = {"hold": "Read the top sheet"}
+	if player.hands.phone_up:
+		var verb := "Check the selected reference"
+		if t is Notice:
+			verb = "Check its reference" if player.phone.photographed(String((t as Notice).object_id)) else "Photograph the notice"
+		p = {"primary": verb, "secondary": "Next tab", "info": "Wheel: scroll"}
+	_update_focus()
+	_update_phone()
+	hint_label.text = ""
+	if player.seat != null and not player.focused:
+		hint_label.text = "[Space] Stand up"
+	elif player.focused:
+		hint_label.text = "Esc / right-click: look away"
+	_mail_t = maxf(0.0, _mail_t - dt)
+	mail_toast.visible = _mail_t > 0.0
 	prompt_label.text = "\n".join(compose(p))
 	info_label.text = String(p.get("info", ""))
 	dot.modulate.a = 1.0 if t else 0.45

@@ -7,6 +7,7 @@ SCRIPTS = {
  "rcpt": "res://src/office/world/receptacle.gd", "pile": "res://src/office/world/doc_pile.gd",
  "door": "res://src/office/world/door.gd", "board": "res://src/office/world/serving_board.gd",
  "printer": "res://src/office/world/printer.gd", "notice": "res://src/office/world/notice.gd",
+ "desk": "res://src/office/world/desk_station.gd",
 }
 ids = {k: f"{i+1}_{k}" for i, k in enumerate(SCRIPTS)}
 out = []
@@ -43,10 +44,12 @@ def rcpt(parent, name, pos, oid, disp, serves, tags, rot=None, size=None):
 
 # Desk pod: x -12..0, z -6..6. Opens onto Corridor A (z 0..3) through its east wall.
 r = room("DeskPod", (-6, 0, 0), "room.desk_pod", "Desk pod", ["open_plan"], (12.0, 3.0, 12.0), "nsew", ["e:open:1.5:3:3"])
-block(r, "YourDesk", (2, 0.37, 1.5), (1.6, 0.74, 0.8))
+# Phase 5: the employee's desk (DeskStation: the comic's desk pieces, live monitor, chair = seat.desk_0447, desk tray)
+node("YourDesk", "Node3D", r, "desk", pos=(2, 0, 1.5), desk_id="&desk_0447")
 for i, p in enumerate([(-2.5, 0.37, -3), (0.5, 0.37, -3), (-2.5, 0.37, 1.5), (-2.5, 0.37, 4.5), (2, 0.37, 4.5)]):
     block(r, "Desk%d" % (i + 2), p, (1.6, 0.74, 0.8))
-rcpt(r, "DeskTray", (2.5, 0.79, 1.25), "rcpt.desk_tray", "DESK TRAY", "room.desk_pod", ["desk_tray"])
+# the manager's tray on Desk 3B (the 23:00 timesheet goes here)
+rcpt(r, "Tray3B", (0.5, 0.79, -3.0), "rcpt.tray_desk_3b", "DESK 3B · MANAGER", "room.desk_pod", ["desk_tray"])
 node("Board", "Label3D", r, "board", pos=(-3, 2.4, -5.93))
 
 # Corridor A: x 0..32, z 0..3. Owns its north and south walls (all the doors and glass onto it).

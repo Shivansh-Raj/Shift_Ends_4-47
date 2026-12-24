@@ -9,6 +9,10 @@ extends Node
 ## Mouse: captured while playing; Esc or losing focus shows the pause card (paused); clicking anywhere resumes.
 
 const DEFAULT_LEVEL := "res://scenes/office/greybox/office_greybox.tscn"
+const OPENING := "res://config/prologue_shift.json"     ## tools/office/opening.py
+## Phase 5: the opening comic (p01-p05 + the desk panel) plays over the waiting desk and hands off into the seated view.
+## Off in tests, with --noopening, and after the first time this session.
+static var opening_seen := false
 
 @export_file("*.tscn") var level_path := DEFAULT_LEVEL
 
@@ -39,6 +43,12 @@ func _ready() -> void:
 	_build_dev()
 	Shift.state_restored.connect(_on_restored)
 	Shift.begin()
+	if not Game.is_test and not opening_seen and not (OS.get_cmdline_user_args().has("--noopening") or OS.get_cmdline_args().has("--noopening")):
+		opening_seen = true
+		var seq := Prologue.play(self, true, OPENING, true)
+		seq.finished.connect(func(_skipped: bool) -> void:
+			if not OS.has_feature("web"):
+				Input.mouse_mode = Input.MOUSE_MODE_CAPTURED)     # straight into play: no pause card after the comic
 	if not Game.is_test and not OS.has_feature("web"):
 		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED    # THE SHIFT was chosen with a click: no second "click to play"
 
@@ -77,6 +87,9 @@ func _on_restored() -> void:
 		return
 	var p: Array = Shift.ws.d.player.pos
 	w.player.teleport(Vector3(float(p[0]), float(p[1]), float(p[2])), float(Shift.ws.d.player.yaw), float(Shift.ws.d.player.pitch))
+	var seat_id := String(Shift.ws.d.player.get("seat", ""))
+	if seat_id != "" and w.node(StringName(seat_id)) is Seat:
+		w.player.sit_at(w.node(StringName(seat_id)) as Seat, true, false)     # saved at the desk: back in the chair
 
 
 func level() -> Node:
@@ -141,6 +154,11 @@ func _process(_dt: float) -> void:
 	var captured := Input.mouse_mode == Input.MOUSE_MODE_CAPTURED
 	if console and console.visible:
 		return                           # typing in the dev console: the mouse is free on purpose
+	var w := world()
+	if w and w.player.focused:
+		return                           # using the computer: the mouse drives its cursor on purpose
+	if Game.cutscene:
+		return                           # the opening comic owns pausing and the mouse
 	if not captured and not pause_card.visible:
 		set_paused(true)                 # focus lost (alt-tab) or the mouse got released: pause, never play blind
 	elif captured and pause_card.visible:

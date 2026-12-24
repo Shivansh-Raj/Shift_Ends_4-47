@@ -31,6 +31,20 @@ func _ready() -> void:
 	add_child(ray)
 
 
+## Phone up: the wheel scrolls it, R changes tab, E photographs the notice in view or checks the selected photo.
+func _phone_input() -> void:
+	for a: Array in [["count_up", 1], ["count_down", -1]]:
+		if InputRouter.buffered(a[0], 0.1):
+			InputRouter.consume(a[0])
+			player.phone.wheel(a[1])
+	if InputRouter.buffered("secondary", 0.1):
+		InputRouter.consume("secondary")
+		player.phone.next_tab()
+	if InputRouter.buffered("interact", 0.1):
+		InputRouter.consume("interact")
+		player.phone.primary(target)
+
+
 func ctx() -> Dictionary:
 	return {"player": player, "carry": player.carry}
 
@@ -39,8 +53,8 @@ func _physics_process(_dt: float) -> void:
 	ray.force_raycast_update()
 	var hit := ray.get_collider()
 	var t: Interactable = hit as Interactable if hit is Interactable and (hit as Interactable).enabled else null
-	if player.state != OfficePlayer.State.WALK:
-		t = null
+	if player.state == OfficePlayer.State.LOCKED or player.focused:
+		t = null                         # seated: the desk within reach is usable; using the computer or a UI: nothing
 	if t != target:
 		target = t
 		_pressing = false
@@ -50,6 +64,9 @@ func _physics_process(_dt: float) -> void:
 
 
 func _handle_input() -> void:
+	if player.phone and player.phone.is_up():
+		_phone_input()
+		return
 	if InputRouter.buffered("count_up", 0.1):
 		InputRouter.consume("count_up")
 		if target:
@@ -64,13 +81,25 @@ func _handle_input() -> void:
 			target.secondary(ctx())
 	if InputRouter.buffered("interact", 0.1):
 		InputRouter.consume("interact")
-		if target:
+		if target == null and player.carry.holding() and player.seat == null:
+			_pressing = true                         # no target, paper in hand: hold E to read the top sheet
+			_hold_fired = false
+			_press_frame = Engine.get_physics_frames()
+		elif target:
 			if target.prompt(ctx()).has("hold"):
 				_pressing = true
 				_hold_fired = false
 				_press_frame = Engine.get_physics_frames()
 			elif target.prompt(ctx()).has("primary"):
 				target.primary(ctx())
+	if _pressing and target == null and player.carry.holding():
+		var held_paper := float(Engine.get_physics_frames() - _press_frame) / Engine.physics_ticks_per_second
+		if InputRouter.held("interact"):
+			if not _hold_fired and held_paper >= HOLD_T:
+				_hold_fired = true
+				player.inspect_paper()
+		else:
+			_pressing = false
 	if _pressing and target:
 		var held_s := float(Engine.get_physics_frames() - _press_frame) / Engine.physics_ticks_per_second
 		if InputRouter.held("interact"):

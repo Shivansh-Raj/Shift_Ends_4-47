@@ -8,6 +8,7 @@ extends RefCounted
 ##             FROZEN at release (what you printed is what the paper says, whatever happens to the file later). Content is
 ##             only what is ON the paper (fields + the job-reference stamp), so two prints of the same thing stack together;
 ##             when and where it was printed lives in the job record and the work log.
+##             A document can carry an `extra` page the printer adds unasked (the 23:00 timesheet's attendance sheet).
 ## The job reference is what makes "print exactly five" exact: each assignment's print objective counts only its own ref.
 ## One job at a time per printer. Engine rule: no Node here.
 
@@ -62,6 +63,12 @@ func tick() -> Array[Dictionary]:
 	for j: Dictionary in ws.d.print_jobs:
 		if j.status == "printing" and int(j.t_done) <= ws.t():
 			j.status = "done"
+			# a document may make the printer add a page nobody asked for (content: "extra"); it is real paper too. It comes out
+			# FIRST, so the copies you asked for are on top of it (you take yours; the other page stays in the tray)
+			var ex: Dictionary = (docs.defs.get(j.doc, {}) as Dictionary).get("extra", {})
+			if not ex.is_empty():
+				items.create(String(ex.doc), str(ex.version), int(ex.get("copies", 1)), "", docs.content_of(String(ex.doc), str(ex.version)), {"kind": "place", "id": j.output})
+				j["extra"] = String(ex.doc)
 			j["stack"] = items.create(j.doc, j.version, int(j.copies), j.job_ref, j.content, {"kind": "place", "id": j.output})
 			done.append(j)
 	return done

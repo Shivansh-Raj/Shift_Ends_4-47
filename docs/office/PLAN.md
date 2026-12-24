@@ -1142,6 +1142,7 @@ He never runs and never chases. "Avoidance" means planning routes and timings, s
    - UI time sink. *Mitigation:* a plain, functional style first (the corporate look *is* plain); polish in Phase 12;
    - SubViewport input and readability. *Mitigation:* focus mode shows the texture full-screen outside `PixelView`; fall back to a plain CanvasLayer UI for focus mode if `push_input` misbehaves (the same scene, so nothing is lost).
 10. **Definition of done:** the standing DoD; you can play OPS-1215 using only the in-game desk and phone (no console).
+11. **Status (2026-12-24): DONE.** The first-person hands and the comic hand-off were pulled in from Phase 7. Forms, the PA line and the relaxed-clock toggle are deferred; see `log.md` Phase 5.
 
 ### Phase 6: GATE, the greybox "paper slice" and playtest
 1. **Objective:** prove the core loop (read → interpret → execute exactly → adapt to a policy → audit) is engaging **without** horror.

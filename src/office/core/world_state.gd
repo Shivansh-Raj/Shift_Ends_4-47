@@ -31,6 +31,12 @@ extends RefCounted
 ##   ledgers.compliance entries {t, policy, ref, rule, severity, enforce, text, why, room, verb}: PERMANENT
 ##   compliance_notices [{t, text}] (Phase 5 shows them as mail) · usher_dispatches [{t, room, reason}] (Phase 10)
 ##   read {notice_id: t} (notices the employee has read)
+## Phase 5:
+##   mail[id] also {read_t, revisions [{t, subject, body, prev_subject, prev_body}]}
+##   calendar {mtg_id: {state: scheduled|attended|missed, invited_t, accepted_by, reminded}}
+##   pins [{kind: task|mail|photo, id}] (the phone's pinned cards) · photos [{id, t, notice, ref, text}] (FROZEN, like paper)
+##   player.seat ("" = standing), player.pockets [item ids] · drawer [item ids] · desk {left_t, returns}
+##   apps [installed workstation apps] (progressive: Mail and Files at first)
 
 const VERSION := 1
 
@@ -44,7 +50,7 @@ static func fresh(seed: int, t0: int) -> WorldState:
 	w.d = {
 		"version": VERSION, "shift_id": "shift_%d" % seed, "seed": seed, "rng_state": str(rng.state),
 		"t": t0, "beat": t0, "stalled": false,
-		"player": {"room": "", "pos": [0.0, 0.0, 0.0], "yaw": 0.0, "pitch": 0.0, "speed_class": "still"},
+		"player": {"room": "", "pos": [0.0, 0.0, 0.0], "yaw": 0.0, "pitch": 0.0, "speed_class": "still", "seat": "", "pockets": []},
 		"rooms": {}, "flags": {}, "counters": {},
 		"ledgers": {"compliance": [], "performance": [], "work_log": []},
 		"scheduler": [], "fired": {}, "when_last": {},
@@ -53,6 +59,7 @@ static func fresh(seed: int, t0: int) -> WorldState:
 		"items": {}, "next_stack": 1, "item_seq": 0, "created_copies": 0,
 		"print_queue": [], "print_jobs": [], "published": {}, "tasks": {},
 		"policies": {}, "compliance_notices": [], "usher_dispatches": [], "read": {},
+		"calendar": {}, "pins": [], "photos": [], "mail_gen": {}, "drawer": [], "desk": {"left_t": -1, "returns": 0}, "apps": ["mail", "files"],
 	}
 	return w
 

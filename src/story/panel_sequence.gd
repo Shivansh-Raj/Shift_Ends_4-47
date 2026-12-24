@@ -34,6 +34,7 @@ var skipped := false
 var done := false
 var played: Array[String] = []       ## what played (tests)
 
+var handoff_on_replay := false       ## THE SHIFT's opening: a replay (no runner flags touched) that still zooms through its last panel
 var _root: Control
 var _desk: ColorRect
 var _page: Control
@@ -286,7 +287,7 @@ func _play(dt: float) -> void:
 func _next() -> void:
 	var p: Dictionary = panels[index]
 	if index == panels.size() - 1:
-		if p.get("handoff", false) and not replay:
+		if p.get("handoff", false) and (not replay or handoff_on_replay):
 			_phase = "handoff"
 			_phase_t = 0.0
 			_cam_from = _page.get_transform()

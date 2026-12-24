@@ -16,6 +16,9 @@ extends RefCounted
 ## Phase 4 types:
 ##   issue_policy {policy} · revoke_policy {policy, by=""} · compliance_notice {text} · dispatch_usher {room, reason}
 ##   (dispatch_usher is recorded now; the Usher answers it in Phase 10)
+## Phase 5 types:
+##   deliver_mail {mail} (through the mail service: effects_on_receive run) · revise_mail {mail, subject?, body?} (logged,
+##   shown as EDITED) · invite {meeting, accepted_by=""} · pin {kind: task|mail|photo, id}
 ## Text fields (record, announce, compliance_notice, dispatch_usher) take {{name}} templates from ctx.vars (task outcomes pass ref, title, outcome,
 ## objective_failures). Later phases add theirs to TYPES (the validator rejects anything unknown).
 
@@ -26,6 +29,7 @@ const TYPES := {
 	"assign_task": ["task"], "amend_task": ["task", "patch"], "cancel_task": ["task"], "publish_version": ["doc", "version"],
 	"spawn_stack": ["doc", "version", "copies", "at"], "queue_print": ["doc", "version"],
 	"issue_policy": ["policy"], "revoke_policy": ["policy"], "compliance_notice": ["text"], "dispatch_usher": ["room", "reason"],
+	"revise_mail": ["mail"], "invite": ["meeting"], "pin": ["kind", "id"], "install_app": ["app"],
 }
 
 var ws: WorldState
@@ -37,6 +41,8 @@ var docs: DocRegistry
 var items: Items
 var printing: Printing
 var policies: PolicyEngine
+var mail: MailService
+var calendar: Calendar
 var trace_fn: Callable             ## (entry: Dictionary) -> void: the trace
 var notes: Array[Dictionary] = []  ## for Shift to emit: {kind: "announce"|"error"|"state", ...}
 var _queue: Array = []
@@ -113,8 +119,23 @@ func _apply_one(e: Dictionary, ctx: Dictionary) -> void:
 		"time_skip":
 			clock.time_skip(int(e.minutes) * 60)
 		"deliver_mail":
-			ws.d.mail[String(e.mail)] = {"received_t": ws.t(), "read": false}
-			notes.append({"kind": "mail", "mail": String(e.mail)})
+			if mail and mail.defs.has(String(e.mail)):
+				mail.deliver(String(e.mail))
+			else:                                    # a mail with no definition (Phase 2 fixtures): state only
+				ws.d.mail[String(e.mail)] = {"received_t": ws.t(), "read": false, "read_t": -1, "revisions": []}
+				notes.append({"kind": "mail", "mail": String(e.mail)})
+		"revise_mail":
+			mail.revise(String(e.mail), e.get("subject", null), e.get("body", null))
+		"invite":
+			calendar.invite(String(e.meeting), String(e.get("accepted_by", "")), scheduler)
+		"install_app":
+			if not (ws.d.apps as Array).has(String(e.app)):
+				(ws.d.apps as Array).append(String(e.app))
+				notes.append({"kind": "app", "app": String(e.app)})
+		"pin":
+			var pin := {"kind": String(e.kind), "id": String(e.id)}
+			if not (ws.d.pins as Array).has(pin):
+				(ws.d.pins as Array).append(pin)
 		"assign_task":
 			tasks.assign(String(e.task))
 		"amend_task":

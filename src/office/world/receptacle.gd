@@ -13,6 +13,7 @@ extends Interactable
 @export var serves_room: StringName
 @export var capacity := 99
 @export var accepts := true
+@export var label_px := 0.0028          ## label size (a tray at arm's length on a desk wants a small one)
 @export var size := Vector3(0.42, 0.1, 0.32):
 	set(v):
 		size = v
@@ -54,7 +55,7 @@ func _build() -> void:
 func _build_look() -> void:
 	var tray := make_box(size, Vector3.ZERO, "concrete")
 	tray.set_meta("look", true)
-	var name_l := make_label(label(), Vector3(0, size.y * 0.5 + 0.05, size.z * 0.5 + 0.01), 0.0028)
+	var name_l := make_label(label(), Vector3(0, size.y * 0.5 + 0.05, size.z * 0.5 + 0.01), label_px)
 	name_l.set_meta("look", true)
 	_count_label = make_label("", Vector3(0, size.y * 0.5 + 0.18, 0), 0.0026, Color(1.0, 0.95, 0.7))
 	_count_label.set_meta("look", true)

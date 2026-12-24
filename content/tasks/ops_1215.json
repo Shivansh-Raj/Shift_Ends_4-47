@@ -12,18 +12,88 @@
   "audit_at": "01:15",
   "prerequisites": [],
   "objectives": [
-    {"id": "print", "type": "print", "doc": "doc.q4_report", "version": "latest", "copies": 5, "exact": true, "job_ref": "OPS-1215"},
-    {"id": "deliver", "type": "deliver", "doc": "doc.q4_report", "version": "latest", "copies": 4, "exact": true, "dest": "room.conf_204"},
-    {"id": "archive", "type": "file", "doc": "doc.q4_report", "version": "latest", "copies": 1, "exact": true, "target": "rcpt.archive_tray_b"}
+    {
+      "id": "print",
+      "type": "print",
+      "doc": "doc.q4_report",
+      "version": "latest",
+      "copies": 5,
+      "exact": true,
+      "job_ref": "OPS-1215"
+    },
+    {
+      "id": "deliver",
+      "type": "deliver",
+      "doc": "doc.q4_report",
+      "version": "latest",
+      "copies": 4,
+      "exact": true,
+      "dest": "room.conf_204"
+    },
+    {
+      "id": "archive",
+      "type": "file",
+      "doc": "doc.q4_report",
+      "version": "latest",
+      "copies": 1,
+      "exact": true,
+      "target": "rcpt.archive_tray_b"
+    }
   ],
   "optional": [
-    {"id": "early", "type": "custom", "check": "completed_before", "args": {"time": "00:50"}}
+    {
+      "id": "early",
+      "type": "custom",
+      "check": "completed_before",
+      "args": {
+        "time": "00:50"
+      }
+    }
   ],
   "fail_when": null,
   "outcomes": {
-    "complete": [{"type": "record", "ledger": "performance", "severity": 0, "text": "{{ref}} completed."}],
-    "late": [{"type": "record", "ledger": "performance", "severity": 1, "text": "{{ref}} delivered after the deadline."}],
-    "incorrect": [{"type": "record", "ledger": "performance", "severity": 1, "text": "{{ref}}: {{objective_failures}}"}],
-    "failed": [{"type": "record", "ledger": "performance", "severity": 2, "text": "{{ref}} not completed."}, {"type": "inc", "counter": "neglected_work"}]
-  }
+    "complete": [
+      {
+        "type": "record",
+        "ledger": "performance",
+        "severity": 0,
+        "text": "{{ref}} completed."
+      }
+    ],
+    "late": [
+      {
+        "type": "record",
+        "ledger": "performance",
+        "severity": 1,
+        "text": "{{ref}} delivered after the deadline."
+      }
+    ],
+    "incorrect": [
+      {
+        "type": "record",
+        "ledger": "performance",
+        "severity": 1,
+        "text": "{{ref}}: {{objective_failures}}"
+      }
+    ],
+    "failed": [
+      {
+        "type": "record",
+        "ledger": "performance",
+        "severity": 2,
+        "text": "{{ref}} not completed."
+      },
+      {
+        "type": "inc",
+        "counter": "neglected_work"
+      }
+    ]
+  },
+  "requirements": [
+    "Print exactly five copies of the revised Q4 report, job reference OPS-1215.",
+    "Deliver four copies to Conference Room 204.",
+    "Place one copy in Archive Tray B.",
+    "Complete delivery before 1:00 AM.",
+    "Ensure the latest document version is used."
+  ]
 }

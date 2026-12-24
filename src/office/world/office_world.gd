@@ -10,9 +10,12 @@ extends Node3D
 ## policies (Phase 4) judge ENTERING a room and HURRYING, and events can listen for them. Only while a shift is running.
 
 signal room_changed(from_room: StringName, to_room: StringName)
-signal notice_read(notice: Node)          ## a Notice asks the HUD to show its reader
+signal notice_read(notice: Object)        ## anything with reader_text(): a Notice, a desk object (the HUD shows it)
 
 @export var spawn_path: NodePath = ^"PlayerSpawn"
+## Phase 5: the shift starts with the employee SEATED at their assigned desk (narrative.json assigned_seat). Tests of
+## walking set this false before adding the scene and start standing at PlayerSpawn.
+@export var start_seated := true
 
 var objects: Dictionary = {}           ## object_id -> Interactable
 var rooms: Dictionary = {}             ## room_id -> Room
@@ -46,9 +49,21 @@ func _ready() -> void:
 	if spawn:
 		player.teleport(spawn.global_position, spawn.global_rotation_degrees.y, 0.0)
 	room_changed.connect(_report_room)
+	if start_seated:
+		_sit_at_start.call_deferred()             # after every node has registered
 	player.speed_class_changed.connect(func(c: String) -> void:
 		if Shift.active:
 			Shift.perform({"verb": "move", "args": {"speed_class": c, "room": String(current_room)}}))
+
+
+func _sit_at_start() -> void:
+	var s := objects.get(StringName(String(Content.narrative.get("assigned_seat", ""))), null) as Seat
+	if s:
+		player.sit_at(s, true)
+		player.head.position.y = player.eye_height() - player.camera_rig.sit_drop    # aim from the seated eye, not the standing one
+		var desk: Variant = s.get_meta("desk", null)
+		if desk is DeskStation:
+			player.look_at_point((desk as DeskStation).screen_center())
 
 
 func _report_room(from_room: StringName, to_room: StringName) -> void:
