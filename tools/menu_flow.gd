@@ -29,8 +29,19 @@ func _ready() -> void:
 		await get_tree().create_timer(2.0).timeout
 		var sm := main.get_node_or_null("StoryMusic") as StoryMusic
 		print("FLOW story music playing: ", sm != null and sm.player.playing, " db=", sm.player.volume_db if sm else 0.0)
+		for n in _players(get_tree().root):
+			print("FLOW playing: ", n.get_path(), " db=", n.volume_db, " paused=", n.stream_paused)
 		print("FLOW prologue sequence present: ", main.get_children().any(func(c: Node) -> bool: return c is PanelSequence))
 	await get_tree().create_timer(2.5).timeout
 	if out != "":
 		get_viewport().get_texture().get_image().save_png(out)
 	get_tree().quit()
+
+
+func _players(n: Node) -> Array:
+	var r := []
+	if (n is AudioStreamPlayer or n is AudioStreamPlayer3D) and n.playing and not n.stream_paused:
+		r.append(n)
+	for c in n.get_children():
+		r.append_array(_players(c))
+	return r

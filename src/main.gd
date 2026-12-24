@@ -49,6 +49,9 @@ func _ready() -> void:
 	add_child(hud)
 	# let the view finish building the level, then hook up tuning for the player
 	await get_tree().process_frame
+	var story_held: Array = []
+	if Game.start_intent == "story" and Game.run_mode:
+		Prologue.hush(view, true, story_held)      # the run's muzak must not play under the story while it loads
 	var player := get_tree().get_first_node_in_group("player") as PlayerController
 	companions = Companions.new()
 	companions.name = "Companions"
@@ -75,6 +78,7 @@ func _ready() -> void:
 		await Prologue.play(self, false).finished   # THE NIGHT SHIFT (doc 18): the first launch, or STORY on the home screen; it hands off into the run
 	elif Game.start_intent != "" and not OS.has_feature("web"):
 		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED   # chosen with a click: no second "click to play"
+	Prologue.hush(view, false, story_held)
 	if story_music:
 		story_music.stop(7.0)                  # the run's own muzak takes over
 	ready_to_play = true

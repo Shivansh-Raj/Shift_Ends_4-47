@@ -14,6 +14,21 @@ static func needed() -> bool:
 	return not Game.is_test and Game.run_mode and not Progress.flag("prologue_seen")
 
 
+## The run keeps its own sound (the muzak, the hum, the keys) while it waits behind the comic: silence it while the comic plays,
+## so the story has only its own sound and music. Players under `root` (the view) are paused; the ones we paused are returned.
+static func hush(root: Node, on: bool, held: Array) -> void:
+	if on:
+		for pl: Node in root.find_children("*", "AudioStreamPlayer", true, false) + root.find_children("*", "AudioStreamPlayer3D", true, false):
+			if not pl.stream_paused:
+				pl.stream_paused = true
+				held.append(pl)
+	else:
+		for pl: Variant in held:
+			if is_instance_valid(pl):
+				(pl as Node).stream_paused = false
+		held.clear()
+
+
 ## Starts the prologue over everything. Returns the PanelSequence: await its `finished` (or `handoff`).
 static func play(host: Node, replay: bool, path := PATH) -> PanelSequence:
 	var tree := host.get_tree()
@@ -29,6 +44,9 @@ static func play(host: Node, replay: bool, path := PATH) -> PanelSequence:
 	# the paused run behind the page needs no GPU while it cannot be seen: stop rendering it until the last panel
 	var view: Variant = host.get("view") if "view" in host else null
 	var vp: SubViewport = view.get("viewport") if view is Node and "viewport" in view else null
+	var held: Array = []
+	if view is Node:
+		hush(view as Node, true, held)
 	if vp:
 		vp.render_target_update_mode = SubViewport.UPDATE_DISABLED
 		seq.panel_started.connect(func(i: int) -> void:
@@ -37,6 +55,7 @@ static func play(host: Node, replay: bool, path := PATH) -> PanelSequence:
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 	seq.finished.connect(func(_skipped: bool) -> void:
 		Game.cutscene = false
+		hush(view as Node, false, held) if view is Node else null
 		if vp and is_instance_valid(vp):
 			vp.render_target_update_mode = SubViewport.UPDATE_ALWAYS
 		if replay:
