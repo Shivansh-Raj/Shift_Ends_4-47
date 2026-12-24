@@ -21,8 +21,9 @@ How to run each play and what to record: `playtest_gate.md`.
 
 | # | Tester (self / cold) | Part | Time to finish | Audit findings | Confusions ("where is X?") | Aha moments | Notes |
 |---|---|---|---|---|---|---|---|
-| 1 | | | | | | | |
-| 2 | | | | | | | |
+| 1 | self | 2 (build1 `3c4e0f5`) | ~6 min, stopped | not reached | crashed opening a compliance notice (fixed `f8fd8f5`); "nothing else to do" in part 1 after the tutorial | — | the first play; logs only |
+| 2 | self | 2 (build `6d23704`, feedback + attendees) | stopped ~01:07 | not reached | sheets in hand, "nothing happened"; no warning of failure; "what is OPS-1215?" | — | printed under "No reference" (the panel's default; R was never explained) |
+| 3 | self | 2 (same build) | ~12 min | not recorded here | Printed under OPS-1215 0/5 although delivered 4/4 + 1/1 (again no reference); a POL-0098 violation the player did not know about; the 01:00 invite asks for MTG-0100 materials that cannot be produced; the "coat on the chair" mail read as a task | — | the status card made the problem visible (good), but too late |
 | 3 | | | | | | | |
 | 4 | | | | | | | |
 | 5 | | | | | | | |
@@ -39,7 +40,18 @@ How to run each play and what to record: `playtest_gate.md`.
 
 ## Changes made between plays
 
--
+- after play 1: the generated-mail crash fixed (`f8fd8f5`); props modelled (`36ab440`)
+- after play 1 feedback: task status, work lines, phone/desk cards, review mail (`94616e9`); meeting attendees (`6d23704`)
+
+## Fix list from plays 2-3 (not applied yet: the next gate iteration)
+
+1. **Printer job reference:** pre-select the reference of the active assignment the queued document belongs to; the prompt says "Job reference: OPS-1215 · [R] change"; the mail says to choose it at the printer.
+2. **Silent mistakes:** a work line when an assignment's document is printed without (or under another) reference: "5 COPIES PRINTED WITHOUT JOB REFERENCE — NOT COUNTED FOR OPS-1215".
+3. **Nothing tells you what is next:** deadline warnings (10 and 2 minutes before); a hint while holding an assignment's paper ("OPS-1215 · 5 in hand · deliver 4 to Conference Room 204").
+4. **POL-0098 unknown at the moment it mattered:** a notice at the 204 delivery point stating the rule in force; violation lines made harder to miss (they flash at the top only).
+5. **The return-beat mail** ("you left your coat on the chair") read as a task: send it only after the 23:00 timesheet, and put a real coat on the chair.
+6. **The 01:00 invite** asks for three MTG-0100 copies nothing can produce or check: remove the line until meetings have gameplay (Phase 8).
+7. **Part 1** has no content between the tutorial and 00:12 (from play 1).
 
 ## Decision
 
