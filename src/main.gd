@@ -27,6 +27,12 @@ func _ready() -> void:
 		Game.run_mode = MainMenu.resolve(Game.start_intent).run_mode
 		Game.save_settings()
 	Game.menu_skip_once = false
+	var story_music: StoryMusic = null
+	if Game.start_intent == "story" and Game.run_mode:
+		story_music = StoryMusic.new()         # the trailer's horror bed: from the click on STORY, through the loading screen and the prologue
+		story_music.name = "StoryMusic"
+		add_child(story_music)
+		story_music.start()
 	var loader: BootLoader = null
 	if (not Game.is_test or Game.force_boot) and RenderingServer.get_rendering_device() != null:
 		loader = BootLoader.new()
@@ -69,6 +75,8 @@ func _ready() -> void:
 		await Prologue.play(self, false).finished   # THE NIGHT SHIFT (doc 18): the first launch, or STORY on the home screen; it hands off into the run
 	elif Game.start_intent != "" and not OS.has_feature("web"):
 		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED   # chosen with a click: no second "click to play"
+	if story_music:
+		story_music.stop(7.0)                  # the run's own muzak takes over
 	ready_to_play = true
 
 

@@ -79,6 +79,25 @@ func _ready() -> void:
 	Game.volume = vol0
 	Game.save_settings()
 
+	var w := StoryMusic.stream()
+	var smp := w.data.decode_s16(0)
+	check("story music: a 24 s mono loop, not silent", w.loop_mode == AudioStreamWAV.LOOP_FORWARD and w.data.size() == int(StoryMusic.LOOP * StoryMusic.RATE) * 2)
+	var peak := 0
+	var last := w.data.size() / 2 - 1
+	for i in range(0, last, 7):
+		peak = maxi(peak, absi(w.data.decode_s16(i * 2)))
+	check("story music has body (peak > 40% of full scale)", peak > 13000)
+	var seam := absi(w.data.decode_s16(last * 2) - smp)
+	check("story music loops without a click (seam step %d)" % seam, seam < 6000)
+	var sm := StoryMusic.new()
+	add_child(sm)
+	sm.start(0.1)
+	await get_tree().create_timer(0.3).timeout
+	check("story music plays when started", sm.player.playing and sm.player.volume_db > -40.0)
+	sm.stop(0.1)
+	await get_tree().create_timer(0.4).timeout
+	check("story music frees itself after the fade", not is_instance_valid(sm))
+
 	print("\n=== MENU TESTS ===")
 	for r in results:
 		print(r)

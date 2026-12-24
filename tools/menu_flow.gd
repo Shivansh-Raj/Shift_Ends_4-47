@@ -27,6 +27,8 @@ func _ready() -> void:
 		str(main.view.level.tutorial.active) if main.view and main.view.level is RunLevel else "-"])
 	if intent == "story":
 		await get_tree().create_timer(2.0).timeout
+		var sm := main.get_node_or_null("StoryMusic") as StoryMusic
+		print("FLOW story music playing: ", sm != null and sm.player.playing, " db=", sm.player.volume_db if sm else 0.0)
 		print("FLOW prologue sequence present: ", main.get_children().any(func(c: Node) -> bool: return c is PanelSequence))
 	await get_tree().create_timer(2.5).timeout
 	if out != "":
