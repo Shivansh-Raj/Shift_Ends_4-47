@@ -13,16 +13,26 @@ var ready_to_play := false
 
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
+	if ContentNotice.needed():
+		var cn := ContentNotice.new()
+		add_child(cn)
+		await cn.done                # the first launch: the content notice (both settings) before anything else
+	Game.start_intent = ""
+	if MainMenu.needed():
+		var menu := MainMenu.new()
+		menu.name = "MainMenu"
+		add_child(menu)
+		Game.start_intent = await menu.chosen     # the home screen: endless / story / training / gym
+		menu.queue_free()
+		Game.run_mode = MainMenu.resolve(Game.start_intent).run_mode
+		Game.save_settings()
+	Game.menu_skip_once = false
 	var loader: BootLoader = null
 	if (not Game.is_test or Game.force_boot) and RenderingServer.get_rendering_device() != null:
 		loader = BootLoader.new()
 		loader.name = "BootLoader"
 		add_child(loader)
 		await loader.run()          # staged shader warm-up, before the level exists
-	if ContentNotice.needed():
-		var cn := ContentNotice.new()
-		add_child(cn)
-		await cn.done                # the first launch: the content notice (both settings) before anything else
 	view = PixelView.new()
 	view.name = "PixelView"
 	if Game.run_mode:
@@ -54,8 +64,11 @@ func _ready() -> void:
 		if OS.is_debug_build():
 			loader.print_report()
 		loader.queue_free()
-	if Prologue.needed():
-		await Prologue.play(self, false).finished   # THE NIGHT SHIFT (doc 18), once; it hands off into the first run
+	var want_prologue := Prologue.needed() if Game.start_intent == "" else (Game.start_intent == "story" and Game.run_mode)
+	if want_prologue:
+		await Prologue.play(self, false).finished   # THE NIGHT SHIFT (doc 18): the first launch, or STORY on the home screen; it hands off into the run
+	elif Game.start_intent != "" and not OS.has_feature("web"):
+		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED   # chosen with a click: no second "click to play"
 	ready_to_play = true
 
 
@@ -88,6 +101,7 @@ func _input(event: InputEvent) -> void:
 		Rules.cycle()
 	elif event.is_action_pressed("mode_toggle"):
 		Game.run_mode = not Game.run_mode
+		Game.menu_skip_once = true
 		Game.save_settings()
 		get_tree().paused = false
 		get_tree().reload_current_scene()

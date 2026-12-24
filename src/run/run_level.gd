@@ -167,6 +167,7 @@ func _ready() -> void:
 	telemetry.name = "Telemetry"
 	add_child(telemetry)
 	_hook_juice_events()
+	want_tutorial = Game.start_intent == "training"      # the home screen's TRAINING
 	start_run.call_deferred()
 	_prewarm.call_deferred()
 

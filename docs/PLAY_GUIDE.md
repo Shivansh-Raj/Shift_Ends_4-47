@@ -11,6 +11,21 @@ Branch `release-candidate`. From the project folder:
 There is no packaged app yet; it runs from source. **For a true first launch** without touching your own save:
 `mkdir /tmp/bo && HOME=/tmp/bo .engine/Godot.app/Contents/MacOS/Godot --path . -- --nodev`
 
+## The home screen
+The game now opens on a home screen (after the one-time content notice). Up/Down + Enter, or click.
+
+| Item | What it does |
+|---|---|
+| ENDLESS RUN | a normal endless run. On a fresh save your first run is still the guided one |
+| STORY | THE NIGHT SHIFT: plays the comic prologue (every time you pick it), then hands you into a run. There is no separate campaign: the story is the prologue plus the Memory Fragments you earn by playing runs |
+| TRAINING | starts the guided first run again (jump, slide, fight, the glove) |
+| MEMORY FRAGMENTS | opens the Counter: the fragments you have found, and Form 0 |
+| MOVEMENT GYM | the old sandbox, no Usher |
+| SETTINGS | volume, mouse, brutality, disturbing imagery, comfort roll, shadows (saved) |
+| QUIT | not shown in the browser build |
+
+Esc during play shows the pause menu, which now has a **Main menu** button. F9 (Run / Gym switch) skips the home screen once. `--nomenu` skips it always (the capture and test tools do this).
+
 ## Keys
 | Play | |
 |---|---|

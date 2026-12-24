@@ -1,0 +1,86 @@
+extends Node
+## Home screen tests: every item exists and is reachable, each mode picks the right launch plan, the status lines read the save,
+## the menu is skipped in tests / with --nomenu / once after F9, and the settings panel changes the real settings.
+
+var failed := 0
+var results: Array[String] = []
+
+
+func check(name: String, ok: bool) -> void:
+	results.append(("PASS  " if ok else "FAIL  ") + name)
+	if not ok:
+		failed += 1
+
+
+func _ready() -> void:
+	Game.is_test = true
+	Progress.path = "user://progress_menutest.json"
+	for p in [Progress.path, Progress.path + ".bad"]:
+		if FileAccess.file_exists(p):
+			DirAccess.remove_absolute(ProjectSettings.globalize_path(p))
+	Progress.load_file()
+	var vol0 := Game.volume
+	var menu := MainMenu.new()
+	add_child(menu)
+	await get_tree().process_frame
+	await get_tree().process_frame
+	for id in ["endless", "story", "training", "fragments", "gym", "settings", "quit"]:
+		check("item %s exists" % id, menu._buttons.has(id) and (menu._buttons[id] as Button).text != "")
+	check("the first item has focus (Enter starts an endless run)", (menu._buttons.endless as Button).has_focus())
+
+	check("endless: run mode, no prologue, no tutorial", MainMenu.resolve("endless") == {"run_mode": true, "prologue": false, "tutorial": false})
+	check("story: run mode, prologue", MainMenu.resolve("story") == {"run_mode": true, "prologue": true, "tutorial": false})
+	check("training: run mode, tutorial", MainMenu.resolve("training") == {"run_mode": true, "prologue": false, "tutorial": true})
+	check("gym: no run mode", MainMenu.resolve("gym").run_mode == false)
+
+	check("menu is skipped in tests", not MainMenu.needed())
+	Game.is_test = false
+	check("menu is shown outside tests", MainMenu.needed())
+	Game.menu_skip_once = true
+	check("menu is skipped once after F9", not MainMenu.needed())
+	Game.menu_skip_once = false
+	Game.is_test = true
+
+	check("fresh save: first run is the guided one", MainMenu.status("endless").contains("guided"))
+	Progress.set_count("runs", 3)
+	Progress.data.best.distance = 1234
+	check("status shows best distance and run count", MainMenu.status("endless").contains("1234 m") and MainMenu.status("endless").contains("3 runs"))
+	check("fragment count reads the save", MainMenu.status("fragments").begins_with("0 of "))
+	Progress.data.fragments = [Meta.load_fragments()[0].id]
+	check("fragment count follows the save", MainMenu.status("fragments").begins_with("1 of "))
+	check("story says Begin here until the prologue is seen", MainMenu.status("story") == "Begin here.")
+	Progress.set_flag("prologue_seen")
+	check("story offers a replay afterwards", MainMenu.status("story").contains("again"))
+
+	# choosing emits exactly once, with the intent
+	var got: Array[String] = []
+	menu.chosen.connect(func(i: String) -> void: got.append(i))
+	(menu._buttons.training as Button).pressed.emit()
+	(menu._buttons.gym as Button).pressed.emit()
+	check("choosing emits once, with the intent", got == ["training"])
+
+	# settings panel is real
+	var menu2 := MainMenu.new()
+	add_child(menu2)
+	await get_tree().process_frame
+	(menu2._buttons.settings as Button).pressed.emit()
+	await get_tree().process_frame
+	check("settings panel opens and hides the list", menu2._settings.visible and not menu2._col.visible)
+	var sl: HSlider = menu2._first_focus
+	sl.value = 0.35
+	check("the volume slider changes the volume", is_equal_approx(Game.volume, 0.35))
+	menu2._show_main()
+	check("back returns to the list", menu2._col.visible and not menu2._settings.visible)
+	(menu2._buttons.fragments as Button).pressed.emit()
+	check("fragments opens the Counter", menu2._counter.visible and not menu2._col.visible)
+	menu2._counter.visible = false
+	await get_tree().process_frame
+	check("closing the Counter returns to the list", menu2._col.visible)
+	Game.volume = vol0
+	Game.save_settings()
+
+	print("\n=== MENU TESTS ===")
+	for r in results:
+		print(r)
+	print("%d failed" % failed)
+	get_tree().quit(1 if failed > 0 else 0)

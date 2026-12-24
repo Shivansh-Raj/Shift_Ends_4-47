@@ -279,6 +279,14 @@ func _build_overlay(root: Control) -> void:
 		Game.set_disturbing(on)
 		Game.save_settings())
 	crow.add_child(dc)
+	var mrow := HBoxContainer.new()
+	mrow.alignment = BoxContainer.ALIGNMENT_CENTER
+	box.add_child(mrow)
+	var mb := Button.new()
+	mb.text = "Main menu"
+	mb.add_theme_font_size_override("font_size", 18)
+	mb.pressed.connect(func() -> void: _menu("menu"))
+	mrow.add_child(mb)
 	if Game.run_mode:
 		var brow := HBoxContainer.new()
 		brow.alignment = BoxContainer.ALIGNMENT_CENTER
@@ -305,6 +313,12 @@ func _menu(what: String) -> void:
 	if what == "quit":
 		Game.save_settings()
 		get_tree().quit()
+		return
+	if what == "menu":
+		Game.save_settings()
+		get_tree().paused = false
+		Game.cutscene = false
+		get_tree().reload_current_scene()      # Main shows the home screen again
 		return
 	if what == "prologue":
 		Prologue.play(get_parent(), true)          # replay: back to this menu afterwards

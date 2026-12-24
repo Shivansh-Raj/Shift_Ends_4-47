@@ -19,6 +19,8 @@ var disturbing := true         ## gore-chaos: body-horror props and scenes (wron
 var content_notice_seen := false   ## the first-launch content notice was shown and answered
 var cutscene := false          ## story-variety: a comic (the prologue) is playing; Main leaves pausing and mouse capture alone
 var force_boot := false  ## perf tools: show the staged loader even in test mode
+var start_intent := ""        ## what the home screen chose: endless | story | training | gym ("" = no menu was shown)
+var menu_skip_once := false    ## the next scene load skips the home screen (F9 mode switch)
 var is_test := false  ## set by headless tests to skip UI/mouse-capture logic
 
 ## --- Run Mode (endless run) vs Gym (the original movement/combat sandbox) ---
