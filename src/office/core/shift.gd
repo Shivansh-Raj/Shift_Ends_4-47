@@ -279,6 +279,10 @@ func _related_tasks(a: Dictionary) -> Array:
 			rooms.append(String((places.get(String(g.get("to", "")), {}) as Dictionary).get("serves_room", "")))
 		"enter":
 			rooms.append(String(g.get("room", "")))
+		"ride":                                          # what you carry in the lift
+			var hr := items.held()
+			if hr != "":
+				docs_.append(String(items.get_stack(hr).doc))
 	var out: Array = []
 	for id: String in _sorted_keys(ws.d.tasks):
 		if String(ws.d.tasks[id].status) != "active":
@@ -334,9 +338,9 @@ func _not_counted(placed: Dictionary) -> void:
 ## Where an action was aimed (the receptacle, the printer or the room), for the audit's words.
 static func _target_of(a: Dictionary) -> String:
 	var g: Dictionary = a.args
-	for k in ["to", "printer", "from", "door", "room"]:
-		if String(g.get(k, "")) != "":
-			return String(g[k])
+	for k in ["lift", "to", "printer", "from", "door", "room"]:
+		if str(g.get(k, "")) != "":
+			return str(g[k])
 	return ""
 
 
@@ -395,6 +399,18 @@ func _feasibility(a: Dictionary) -> String:
 		"take_item":
 			if not (ws.d.drawer as Array).has(String(g.get("item", ""))):
 				return "nothing_there"
+		"call_lift", "ride":
+			var info: Dictionary = places.get(String(g.get("lift", "")), {})
+			if info.get("kind", "") != "lift":
+				return "not_a_lift"
+			if bool(lift(String(g.lift)).out_of_service):
+				return "out_of_service"
+			if a.verb == "ride":
+				var to := int(g.get("to", 0))
+				if not (info.get("lobbies", {}) as Dictionary).has(str(to)):
+					return "no_such_floor"
+				if to == int(lift(String(g.lift)).floor):
+					return "already_there"
 	return ""
 
 
@@ -459,6 +475,13 @@ func _apply_action(a: Dictionary) -> void:
 			(ws.d.player.pockets as Array).append(String(g.item))
 		"drink":
 			ws.inc("coffee")
+		"call_lift":
+			lift(String(g.lift)).called = int(g.get("floor", 1))
+		"ride":
+			var lr := lift(String(g.lift))
+			lr.floor = int(g.to)                       # registered at the press; the car's travel animates it
+			lr.rides = int(lr.rides) + 1
+			_work("Took %s to Floor %d" % [_label(String(g.lift)), int(g.to)])
 		"submit":
 			var vals: Dictionary = g.duplicate()
 			vals.erase("task")
@@ -533,11 +556,17 @@ func fact(path: String) -> Variant:
 		"player":
 			if seg.size() > 1 and seg[1] == "employee_id":
 				return Content.employee_id()
+			if seg.size() > 1 and seg[1] == "floor":                 # derived: the floor of the room you are in
+				return int((places.get(String(ws.d.player.room), {}) as Dictionary).get("floor", 1))
 			return ws.d.player.get(seg[1], null) if seg.size() > 1 else null
 		"narrative":
 			return ws.d.narrative.get(seg[1], null) if seg.size() > 1 else null
 		"room":
+			if seg.size() > 2 and seg[seg.size() - 1] == "floor":      # static: from the scene (places)
+				return int((places.get(".".join(seg.slice(0, seg.size() - 1)), {}) as Dictionary).get("floor", 1))
 			return _entity(ws.d.rooms, seg)
+		"lift":
+			return _entity(ws.d.get("lifts", {}), seg)
 		"mail":
 			return _entity(ws.d.mail, seg)
 		"task":
@@ -568,6 +597,42 @@ func _entity(table: Dictionary, seg: PackedStringArray) -> Variant:
 	if not (rec is Dictionary):
 		return null
 	return (rec as Dictionary).get(".".join(seg.slice(2)), null)
+
+
+# ------------------------------------------------------------------------------------------------------------ lifts
+
+## A lift's state (created on first use): {floor, rides, called, out_of_service, anomalies: [ids already seen]}.
+func lift(id: String) -> Dictionary:
+	if not ws.d.has("lifts"):
+		ws.d["lifts"] = {}
+	if not (ws.d.lifts as Dictionary).has(id):
+		ws.d.lifts[id] = {"floor": 1, "rides": 0, "called": 0, "out_of_service": false, "anomalies": []}
+	return ws.d.lifts[id]
+
+
+## The lift moved without a ride (answering a call): the world state follows the car.
+func lift_arrived(id: String, floor_no: int) -> void:
+	lift(id).floor = floor_no
+
+
+## The anomaly this ride shows, if any (content/lifts.json): each at most once a shift, only when its condition holds and
+## from its ride number on, at most one per ride. Deterministic (the shift seed). Logged in the trace, nothing else.
+func lift_anomaly(id: String) -> Dictionary:
+	var lr := lift(id)
+	for an: Dictionary in Content.lifts.get("anomalies", []):
+		if (lr.anomalies as Array).has(String(an.id)) or int(lr.rides) < int(an.get("ride_min", 1)):
+			continue
+		if not (an.get("lifts", []) as Array).is_empty() and not (an.lifts as Array).has(id):
+			continue
+		if an.get("when", null) != null and not Conditions.eval(an.when, fact):
+			continue
+		var roll := float(hash("%d|%s|%d" % [int(ws.d.seed), String(an.id), int(lr.rides)]) % 1000) / 1000.0
+		if roll >= float(an.get("chance", 1.0)):
+			continue
+		(lr.anomalies as Array).append(String(an.id))
+		_log({"kind": "anomaly", "t": ws.t(), "lift": id, "anomaly": String(an.id)})
+		return an
+	return {}
 
 
 # ------------------------------------------------------------------------------------------------------------ save

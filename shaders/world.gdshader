@@ -10,6 +10,8 @@ uniform float wainscot = 0.0;     // 1 = wood panelling up to 1.35 m with a rail
 uniform float bow = 0.0;          // metres the ceiling breathes
 uniform vec3 emission : source_color = vec3(0.0);
 uniform float emission_energy = 0.0;
+uniform vec3 tint : source_color = vec3(1.0);   // office expansion: a floor's own colour cast (1 = unchanged)
+uniform float floor_y = 0.0;                     // office expansion: the floor the panelling stands on (Floor 2: 4 m)
 varying vec3 wp;
 varying vec2 uvw;
 
@@ -42,7 +44,7 @@ void fragment() {
 	vec3 n = texture(normal_tex, u).rgb;
 	float ro = o.g;
 	if (wainscot > 0.5) {
-		float y = wp.y;
+		float y = wp.y - floor_y;
 		if (y < 1.35 && y > -0.02) {
 			vec2 wu = vec2(uvw.x * 0.5, (1.35 - y) / 1.35);
 			a = texture(wood_tex, wu).rgb;
@@ -55,7 +57,7 @@ void fragment() {
 		a = mix(a, vec3(0.12, 0.10, 0.07), crown);
 		a *= mix(1.0, 0.45, smoothstep(4.6, 6.6, y));        // the corners of the room never quite get lit
 	}
-	ALBEDO = a;
+	ALBEDO = a * tint;
 	ROUGHNESS = ro;
 	SPECULAR = 0.4;
 	NORMAL_MAP = n;

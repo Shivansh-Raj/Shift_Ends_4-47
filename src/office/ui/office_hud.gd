@@ -49,6 +49,8 @@ const REFUSALS := {
 	"not_in_queue": "That document is not in the print queue.", "bad_count": "That is not a number of copies you have.",
 	"version_not_available": "That version is not available.", "no_such_document": "No such document.",
 	"no_active_task": "There is no such assignment to report.", "not_a_place": "You cannot put that there.",
+	"not_a_lift": "That is not a lift.", "out_of_service": "The lift is out of service.", "no_such_floor": "There is no such floor.",
+	"already_there": "You are already on that floor.",
 	"already_seated": "You are already sitting down.", "not_seated": "You are not sitting down.", "no_such_mail": "That mail is not here.",
 }
 

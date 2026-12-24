@@ -20,7 +20,9 @@ static var debug_old := false     ## stress tool: old surfaces under the new loo
 
 ## Art spike: painted surfaces, all on shaders/world.gdshader. kind -> [texture, overrides]
 const KIT := {
-	"carpet": ["w_carpet", {}], "wall": ["w_wall", {"wainscot": 1.0}], "ceiling": ["w_ceiling", {"bow": 0.085}], "concrete": ["w_concrete", {}],
+	"carpet": ["w_carpet", {}], "wall": ["w_wall", {"wainscot": 1.0}],
+	# THE SHIFT, Floor 2 (administration): the same wallpaper and carpet, aged warmer and darker (formal, restricted)
+	"wall_admin": ["w_wall", {"wainscot": 1.0, "tint": Color(0.92, 0.86, 0.74), "floor_y": 4.0}], "carpet_admin": ["w_carpet", {"tint": Color(0.62, 0.48, 0.44)}], "ceiling": ["w_ceiling", {"bow": 0.085}], "concrete": ["w_concrete", {}],
 	"hazard": ["w_vinyl", {"emission": Color(1.0, 0.42, 0.08), "emission_energy": 1.1}],
 }
 

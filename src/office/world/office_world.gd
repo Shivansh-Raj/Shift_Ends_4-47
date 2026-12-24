@@ -94,6 +94,26 @@ func register_room(r: Room) -> void:
 	rooms[r.room_id] = r
 
 
+## Expansion: draw only the floor you are on (both stay loaded and solid; this is rendering only). Decided by HEIGHT, so
+## a lift switches it mid-ride, before its doors open. Doors outside rooms follow by their own height.
+var shown_floor := 0
+
+
+func _process(_dt: float) -> void:
+	if player == null:
+		return
+	var f := 2 if player.global_position.y > 2.0 else 1
+	if f == shown_floor:
+		return
+	shown_floor = f
+	for r: Room in rooms.values():
+		r.visible = r.floor_no == f
+	var doors := get_node_or_null("Doors")
+	if doors:
+		for d in doors.get_children():
+			(d as Node3D).visible = (2 if (d as Node3D).global_position.y > 2.0 else 1) == f
+
+
 func node(id: StringName) -> Node:
 	return objects.get(id, rooms.get(id, null))
 

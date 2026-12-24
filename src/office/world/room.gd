@@ -13,6 +13,8 @@ extends Node3D
 @export var display_name := ""
 @export var tags: PackedStringArray = []
 @export var light_energy := 1.1
+@export var floor_no := 1                  ## which floor of the building (expansion: two floors in one scene)
+@export var light_color := Color(0.9, 1.0, 0.93)   ## cold fluorescent by default; Floor 2 is warmer
 
 var shell: RoomShell
 var volume: Area3D
@@ -37,7 +39,8 @@ func _ready() -> void:
 	var w := OfficeWorld.of(self)
 	if w:
 		w.register_room(self)
-	Shift.register_place(String(room_id), {"kind": "room", "label": display_name if display_name != "" else String(room_id), "tags": Array(tags)})
+	Shift.register_place(String(room_id), {"kind": "room", "label": display_name if display_name != "" else String(room_id), "tags": Array(tags),
+		"floor": floor_no})
 
 
 func _build_volume() -> void:
@@ -79,7 +82,7 @@ func _build_lights() -> void:
 	for i in n:
 		var t := (float(i) + 0.5) / n - 0.5
 		var l := OmniLight3D.new()
-		l.light_color = Color(0.9, 1.0, 0.93)
+		l.light_color = light_color
 		l.light_energy = light_energy
 		l.shadow_enabled = false
 		l.omni_range = maxf(minf(shell.size.x, shell.size.z), length / n) * 1.1 + 2.0

@@ -23,6 +23,7 @@ var policies: Dictionary = {}       ## pol.* (and note.*: unverified instruction
 var mail: Dictionary = {}           ## mail.* id -> mail definition (Phase 5)
 var meetings: Dictionary = {}       ## mtg.* id -> meeting definition (Phase 5: the calendar block; Phase 8: beats)
 var enforcement: Dictionary = {}    ## enforce kind -> effects (content/enforcement.json)
+var lifts: Dictionary = {}          ## expansion: lift anomalies (content/lifts.json; optional)
 var files: Dictionary = {}          ## res path -> parsed JSON (everything under content/, templates excluded)
 var errors: PackedStringArray = []  ## from the last load_all() + validate()
 var _loaded := false
@@ -54,6 +55,7 @@ func load_all(from := ROOT) -> void:
 	narrative = files.get(root + "/narrative.json", {})
 	clock = files.get(root + "/clock.json", {})
 	enforcement = files.get(root + "/enforcement.json", {})
+	lifts = files.get(root + "/lifts.json", {})
 	var paths := files.keys()
 	paths.sort()
 	for path: String in paths:

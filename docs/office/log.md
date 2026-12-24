@@ -556,3 +556,89 @@ The clay capsules in Room 204 are replaced by six seated office workers: origina
 - **Mouths:** no lip movement or speech animation yet.
 - **Hands:** fixed resting poses (flat, holding a pen, folded); no finger animation.
 - **Interaction:** no document hand-out to individual attendees yet; meeting gameplay is Phase 8.
+
+---
+
+## Expansion E1: two floors and the lifts (2026-12-24) · branch `office-floors`, NOT merged (the gate build stays on `office-core`)
+
+Design, audit, layout, specification, roadmap and scope: `docs/office/expansion_floors.md`. Disagreements with the brief, explained there:
+- Conference Room 307 stays on Floor 1 for now (the gate uses it);
+- two lifts, passenger and service, so the transport policy is a method choice.
+
+**Built:**
+- **Floors in data:**
+  - `Room.floor_no`, registered in places;
+  - facts `room.<id>.floor` and `player.floor`;
+  - both floors in one scene, Floor 2 4 m up;
+  - only the floor you are on is drawn: it switches by height, mid-ride, before the doors open.
+- **The lifts:** `src/office/world/elevator.gd`, `lift_control.gd`. Lift A (passenger) and the service lift, each with:
+  - a shaft;
+  - a car that really travels and carries you;
+  - car and landing doors that never close on you;
+  - call buttons that light, landing and car indicators (▲/▼, floor);
+  - an occupancy display, a button panel (wheel to choose a floor), a cabin light that dips on departure;
+  - sounds: motor, ding, clicks.
+  - **State:** `WorldState.lifts`, saved; restored with a rider inside.
+  - **Verbs:** `call_lift` and `ride`, policy-judged.
+- **Policies** (content):
+
+| Ref | Rule | Enforcement |
+|---|---|---|
+| FAC-031 | Floor 2 needs the access card from your desk drawer | lock, with the reason |
+| SEC-014 | confidential paper travels only in the service lift | notice; recorded against the assignment |
+| ELV-002 | no passenger lift for staff after 03:00 | lock |
+
+  - PolicyEngine: verbs `ride`/`call_lift`, `via` key `lift_tag`, ride normalisation (the lift's tags, the destination lobby in the action's rooms, the classification of what you carry).
+- **Floor 2** (warmer light, aged wallpaper, darker carpet: the same building, more formal):
+  - `room.lobby_2`;
+  - `room.corridor_b`;
+  - `room.hr` (desks, cabinets, intake counter and tray);
+  - `room.mgmt`;
+  - `room.boardroom` (table and eight chairs);
+  - `room.records` (shelving, cabinets, counter);
+  - floor signs, a directory in each lobby, room plates, a direction sign, FAC-031 and SEC-014 notices.
+- **Floor 1:** a lift lobby (`room.lobby_1`) off Corridor A.
+- **Cross-floor assignment HR-0120** (mail at 01:20):
+  - print the attendance query form;
+  - deliver it to HR on Floor 2;
+  - fetch the confidential personnel summary from Records;
+  - file it in your desk tray.
+  - It gets the status card, work lines and review like any assignment.
+- **Anomalies** (`content/lifts.json`, rare, once each, deterministic):
+  - the indicator briefly shows an unlisted 3;
+  - the service lift's occupancy display reads 2.
+- **Support changes:**
+  - `world.gdshader` gains `tint` and `floor_y` (defaults unchanged for every existing surface, the runner included);
+  - `Room.light_color`.
+
+**Tests:**
+- `tests/office_floors_test` (39 checks, real physics):
+  - call, doors and entering;
+  - FAC-031 refusal, then the ride;
+  - the car carrying you, arrival, indicators;
+  - papers and tasks unchanged by the ride;
+  - exiting onto Floor 2;
+  - a policy issued upstairs;
+  - the HR delivery;
+  - save/load on Floor 2;
+  - SEC-014 passenger versus service, linked to HR-0120;
+  - the return down;
+  - HR-0120 completed at its audit;
+  - ELV-002;
+  - the doorway safety;
+  - the anomalies.
+- **Updated for the bigger map:** `office_walk` (14 rooms; the wall probe moved off the new lobby opening) and `office_policy` (8 policies).
+- **Full run:** 30 of 31 suites green; the runner's m2 timing check failed once under load and passes on rerun.
+- **Screenshots:** `docs/office/art/floors.jpg`.
+
+**Performance:** GPU 10.9–12.9 ms per view, after hiding the floor you are not on (before that the Corridor A view drew Floor 2 overhead: 167k → 95k triangles). The machine was busy during these runs; frame rates are noisy.
+
+**Not built ([proposed] in the design doc):**
+- the phone directory tab;
+- stairwell and FAC-099;
+- ELV-004 (management passenger);
+- Records gameplay and 0447 history;
+- the Boardroom meeting;
+- the Phase 7 environment pass;
+- more anomalies;
+- `content/lifts.json` is not yet validated by ContentDB.

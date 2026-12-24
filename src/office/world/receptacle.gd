@@ -92,6 +92,8 @@ func tray_piece() -> String:
 		return "DeliveryTray"
 	if tags.has("archive_tray"):
 		return "ArchiveTray"
+	if tags.has("intake_tray"):
+		return "LetterTrayChar"
 	if tags.has("inside_table") or tags.has("printer_output") or tags.has("shredder"):
 		return ""
 	return "box"
