@@ -43,7 +43,7 @@ func _ready() -> void:
 	for i in 6:
 		await get_tree().physics_frame
 	world = om.world()
-	_gate_content()
+	await _gate_content()
 	_golden()
 	_from_flag()
 	Shift.end()
@@ -87,12 +87,40 @@ func _gate_content() -> void:
 	check("no audit before 01:15", audit() == "")
 	run(["advance 01:15"])
 	check("01:15: the audit mail arrives (generated, category audit)", audit() != "")
+	await _open_audit()
 	run(["advance 01:21"])
 	await_frames()
 	check("01:20: the 204 meeting is over; the stand-ins are gone", Shift.fact("room.conf_204.occupied") == false and not occ.visible)
 
 
 ## Occupancy polls every 0.25 s of real time; the scripted clock jumps, so sync it directly.
+## REGRESSION (playtest 2026-12-24): opening the GENERATED audit mail through the inbox, as the player does, must not error.
+func _open_audit() -> void:
+	var gid := ""
+	for id: String in Shift.ws.d.mail_gen:
+		if String(Shift.ws.d.mail_gen[id].category) == "audit":
+			gid = id
+	var ui := (world.player.seat.get_meta("desk") as DeskStation).ui if world.player.seat else (world.find_child("YourDesk", true, false) as DeskStation).ui
+	ui.open_mail = ""
+	ui.app = "mail"
+	ui._rebuild()
+	await get_tree().process_frame
+	var errs := ErrorCounter.new()
+	OS.add_logger(errs)
+	for b in ui.find_children("*", "Button", true, false):
+		if (b as Button).text.contains("Shift audit"):
+			(b as Button).pressed.emit()
+			break
+	OS.remove_logger(errs)
+	ui._rebuild()
+	await get_tree().process_frame
+	var shown := " ".join(ui.body.find_children("*", "RichTextLabel", true, false).map(func(r: RichTextLabel) -> String: return r.text))
+	check("OPENING the audit mail raises NO script error", errs.errors.is_empty(), str(errs.errors))
+	check("...it becomes read", bool(Shift.ws.d.mail[gid].read))
+	check("...and the screen shows the audit itself", shown.contains("Audit of your shift to 1:15 AM.") and shown.contains("COMPLIANCE") and shown.contains("Findings"), shown)
+	ui.open_mail = ""
+
+
 func await_frames() -> void:
 	var occ := world.find_child("Occupants204", true, false) as Occupancy
 	if occ:

@@ -226,6 +226,42 @@ func _mail_and_apps() -> void:
 	Shift.perform({"verb": "enter", "args": {"room": "room.conf_204"}})
 	check("a compliance notice arrives AS MAIL (generated, saved)", _mail_ids().any(func(id: String) -> bool: return Shift.mail.current(id).subject == "Compliance notice" and Shift.mail.current(id).body.contains("POL-0117")))
 	Shift.perform({"verb": "enter", "args": {"room": "room.desk_pod"}})
+	await _open_generated_notice()
+
+
+## REGRESSION (playtest 2026-12-24, mail_service.gd mark_read): opening a GENERATED mail (no content file) raised a script
+## error. Opened here exactly as the player does: the inbox button in the workstation UI. tools/test.sh also fails the suite on
+## any SCRIPT ERROR, so "no error" is enforced twice.
+func _open_generated_notice() -> void:
+	var gid := ""
+	for id: String in Shift.ws.d.mail_gen:
+		if Shift.mail.current(id).subject == "Compliance notice":
+			gid = id
+	check("GENERATED: the compliance notice is received, unread, with no content file", gid != "" and not Content.mail.has(gid) and not bool(Shift.ws.d.mail[gid].read))
+	desk.ui.open_mail = ""
+	desk.ui.app = "mail"
+	desk.ui._rebuild()
+	await get_tree().process_frame
+	var errs := ErrorCounter.new()
+	OS.add_logger(errs)
+	var btn: Button = null
+	for b in desk.ui.find_children("*", "Button", true, false):
+		if (b as Button).text.contains("Compliance notice"):
+			btn = b
+	check("...listed in the inbox as a button", btn != null)
+	if btn:
+		btn.pressed.emit()
+	OS.remove_logger(errs)
+	desk.ui._rebuild()
+	await get_tree().process_frame
+	var shown := " ".join(desk.ui.body.find_children("*", "RichTextLabel", true, false).map(func(r: RichTextLabel) -> String: return r.text))
+	check("OPENING it raises NO script error", errs.errors.is_empty(), str(errs.errors))
+	check("...it is read, with the time it was read", bool(Shift.ws.d.mail[gid].read) and int(Shift.ws.d.mail[gid].read_t) == Shift.ws.t())
+	check("...and the screen shows its text", desk.ui.open_mail == gid and shown.contains("Compliance notice") and shown.contains("POL-0117"), shown)
+	var unread0 := Shift.mail.unread()
+	Shift.perform({"verb": "read_mail", "args": {"mail": "mail.ops_1215"}})
+	check("AUTHORED mail still reads normally (content file, effects_on_open path)", bool(Shift.ws.d.mail["mail.ops_1215"].read) and Shift.mail.unread() <= unread0)
+	desk.ui.open_mail = ""
 
 
 func run_lines(lines: Array) -> void:

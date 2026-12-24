@@ -174,7 +174,8 @@ func mark_read(id: String) -> void:
 		return
 	m.read = true
 	m.read_t = ws.t()
-	effects.apply(defs[id].get("effects_on_open", []), {"source": id})
+	# generated mail (compliance notices, the audit) lives in WorldState.mail_gen and has no content file, so no effects
+	effects.apply((defs.get(id, {}) as Dictionary).get("effects_on_open", []), {"source": id})
 
 
 func revise(id: String, subject: Variant, body: Variant) -> void:
