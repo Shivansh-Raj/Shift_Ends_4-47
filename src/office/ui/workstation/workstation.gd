@@ -265,6 +265,9 @@ func _mail_view(col: VBoxContainer) -> void:
 			row.add_child(_button("Open %s in Files" % Shift.docs.title(String(a)), open_app.bind("files")))
 		return
 	col.add_child(_label("Inbox", 20, INK))
+	if Shift.can_wait():                     # gate fix: nothing to do until the next mail -> you may wait for it
+		col.add_child(_button("Nothing assigned. Wait at your desk for the next mail (%s)" % ShiftTime.format_12h(Shift.next_mail_at()),
+			func() -> void: Shift.wait_for_mail(); _dirty = true, 14))
 	var ids: Array[String] = Shift.mail.inbox()
 	if ids.is_empty():
 		col.add_child(_label("No new messages.", 15, DIM))

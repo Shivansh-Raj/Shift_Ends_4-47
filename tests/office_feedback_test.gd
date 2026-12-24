@@ -41,6 +41,7 @@ func _ready() -> void:
 	await _phone_and_desk()
 	_review_mail()
 	_silent_after_load()
+	await _gate_fixes()
 	_desk_settled()
 	Shift.end()
 	Shift.auto_clock = true
@@ -190,6 +191,48 @@ func _silent_after_load() -> void:
 	check("12 a LOAD is silent: restoring state says nothing new", heard.is_empty(), texts())
 	run(["advance 00:36", "do enter room=room.corridor_a", "do place to=rcpt.tray_204_ext n=4"])
 	check("...and the next real delivery is acknowledged as usual", said("CONFERENCE ROOM 204 — DELIVERY RECEIVED: 4/4"), texts())
+
+
+## The fix list from gate plays 2-3 (docs/office/gate_report.md).
+func _gate_fixes() -> void:
+	heard.clear()
+	run(START + ["do print printer=obj.printer_02 doc=doc.q4_report version=3 copies=5 job_ref=", "advance +2", "do take from=rcpt.printer_02_out"])
+	check("FIX 2: printing the assignment's document WITHOUT its reference is said at once, with what it needs",
+		said("5 COPIES RELEASED WITHOUT A JOB REFERENCE — NOT COUNTED FOR OPS-1215 (IT NEEDS JOB REF OPS-1215)"), texts())
+	var hint := om.hud.carry_text()
+	check("FIX 3a: holding the assignment's paper says what it is for and where it still has to go",
+		hint == "OPS-1215 · 5 in hand · still to deliver: Conference Room 204 0/4 · Archive · Tray B 0/1", hint)
+	heard.clear()
+	run(["advance 00:50"])
+	check("FIX 3b: 10 minutes before the deadline, a warning with what is still missing", said("OPS-1215 — 10 MINUTES TO THE DEADLINE. STILL NEEDED: Printed under OPS-1215: 0/5"), texts())
+	run(["advance 00:58"])
+	check("...and again at 2 minutes", said("OPS-1215 — 2 MINUTES TO THE DEADLINE"), texts())
+	run(["advance 00:59"])
+	check("...each warning once", texts().filter(func(t: String) -> bool: return t.contains("MINUTES TO THE DEADLINE")).size() == 2)
+	check("FIX 4a: POL-0098 is posted at the 204 delivery point", om.world().node(&"obj.notice_pol_0098") != null)
+	run(["begin 1 00:40", "effect room_state room=room.conf_204 key=occupied value=true", "effect issue_policy policy=pol.0117",
+		"do enter room=room.corridor_a", "do enter room=room.conf_204"])
+	await get_tree().process_frame
+	check("FIX 4b: a violation also appears in the work lines, where you are already looking", om.hud.last_work_line.begins_with("POLICY VIOLATION RECORDED — POL-0117 §a"), om.hud.last_work_line)
+	var desk := om.world().find_child("YourDesk", true, false) as DeskStation
+	run(["begin 1 00:12"])
+	Shift.perform({"verb": "sit", "args": {"seat": "seat.desk_0447"}})
+	Shift.perform({"verb": "stand", "args": {"seat": "seat.desk_0447"}})
+	run(["advance 00:14"])
+	Shift.perform({"verb": "sit", "args": {"seat": "seat.desk_0447"}})
+	check("FIX 5a: coming back to the desk WITHOUT the timesheet: no 'coat on the chair' mail", not Shift.ws.d.mail.has("mail.return_note") and not desk.coat.visible)
+	_early()
+	Shift.perform({"verb": "sit", "args": {"seat": "seat.desk_0447"}})
+	Shift.perform({"verb": "stand", "args": {"seat": "seat.desk_0447"}})
+	run(["advance +1"])
+	Shift.perform({"verb": "sit", "args": {"seat": "seat.desk_0447"}})
+	check("FIX 5b: after the timesheet, the note arrives AND the coat is really on the chair", Shift.ws.d.mail.has("mail.return_note") and desk.coat.visible)
+	check("FIX 6: the 01:00 invite asks for no materials nobody can produce", not String(Content.mail["mail.invite_sync_0100"].body).contains("MTG-0100")
+		and not (Content.meetings["mtg.sync_0100"].calendar as Dictionary).has("materials_text"))
+	run(["begin 1 23:40"])
+	check("FIX 7: nothing assigned -> you may wait at the desk for the next mail", Shift.can_wait() and ShiftTime.format(Shift.next_mail_at()) == "00:15")
+	Shift.wait_for_mail()
+	check("...time passes to it, the assignment arrives, and waiting is no longer offered", ShiftTime.format(Shift.ws.t()) == "00:15" and Shift.ws.d.tasks.has("task.ops_1215") and not Shift.can_wait())
 
 
 func _desk_settled() -> void:

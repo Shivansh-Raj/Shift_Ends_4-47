@@ -106,6 +106,13 @@ func _ready() -> void:
 	work_box.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(work_box)
 	Shift.task_feedback.connect(_on_task_feedback)
+	carry_hint = _label("", 15, Color(0.86, 0.9, 0.95))
+	carry_hint.anchor_top = 1.0
+	carry_hint.anchor_bottom = 1.0
+	carry_hint.offset_top = -292
+	carry_hint.offset_bottom = -266
+	carry_hint.offset_left = 24
+	carry_hint.offset_right = 900
 	Shift.action_performed.connect(_on_action)   # a method, not a lambda: auto-disconnected when the HUD is freed
 	Shift.violation_recorded.connect(_on_violation)
 	violation_label = _label("", 17, Color(1.0, 0.55, 0.45))
@@ -187,6 +194,31 @@ func _on_task_feedback(text: String, tone: String, _task: String) -> void:
 
 
 var last_work_line := ""
+var carry_hint: Label             ## gate fix: what the paper in your hands is for, while you hold it
+var _hint_acc := 0.0
+
+
+## "OPS-1215 · 5 in hand · deliver: Conference Room 204 0/4 · Archive · Tray B 0/1" (from authoritative task state).
+func carry_text() -> String:
+	if player == null or not Shift.active or not player.carry.holding():
+		return ""
+	var st: Dictionary = player.carry.stack
+	var out: Array[String] = []
+	for id: String in Shift.ws.d.tasks:
+		if String(Shift.ws.d.tasks[id].status) != "active":
+			continue
+		var d := Shift.tasks.def_of(id)
+		var where: Array[String] = []
+		var s := Shift.task_status(id)
+		for i in (d.get("objectives", []) as Array).size():
+			var o: Dictionary = d.objectives[i]
+			if String(o.type) in ["deliver", "file"] and String(o.get("doc", "")) == String(st.get("doc", "")):
+				var l: Dictionary = s.lines[i]
+				if not l.ok:
+					where.append("%s %d/%d" % [l.name, int(l.have), int(l.want)])
+		if not where.is_empty():
+			out.append("%s · %d in hand · still to deliver: %s" % [s.ref, player.carry.copies(), " · ".join(where)])
+	return "\n".join(out)
 
 
 ## The PA: the line fades in, stays 7 s, fades out (subtitle style; non-blocking).
@@ -211,7 +243,9 @@ func _on_action(a: Dictionary, v: Dictionary) -> void:
 
 func _on_violation(e: Dictionary) -> void:
 	violation_label.text = "%s §%s · %s" % [e.ref, e.rule, e.text]
-	_violation_t = 4.5
+	_violation_t = 6.0
+	# gate fix: also in the work lines (with a tone), where the player is already looking
+	_on_task_feedback("POLICY VIOLATION RECORDED — %s §%s: %s" % [e.ref, e.rule, e.text], "settled_bad", "")
 
 
 ## Show a notice's words (the authoritative text from content, never distorted) until E or Esc.
@@ -394,6 +428,10 @@ func _process(dt: float) -> void:
 	prompt_label.text = "\n".join(compose(p))
 	info_label.text = String(p.get("info", ""))
 	dot.modulate.a = 1.0 if t else 0.45
+	_hint_acc += dt
+	if _hint_acc > 0.3:
+		_hint_acc = 0.0
+		carry_hint.text = carry_text()
 	_room_t = maxf(0.0, _room_t - dt)
 	_refusal_t = maxf(0.0, _refusal_t - dt)
 	refusal_label.visible = _refusal_t > 0.0

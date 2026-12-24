@@ -84,6 +84,9 @@ node("Sign204", "Area3D", r, "notice", pos=(-3.45, 1.62, -1.43), object_id="&obj
      sign_text="ROOM 204\nMEETING IN PROGRESS\nPLEASE DO NOT DISTURB\nDELIVERY TRAY: RIGHT SIDE")
 node("Note204", "Area3D", r, "notice", pos=(-3.45, 1.22, -1.43), object_id="&obj.note_204", display_name="Handwritten note",
      policy_id="&note.204_inside", size=(0.36, 0.32, 0.01))
+# gate fix: the delivery rule in force at the start of the shift, posted where you deliver (POL-0117 supersedes it at 00:34)
+node("NoticePOL0098", "Area3D", r, "notice", pos=(-2.7, 1.45, -1.43), object_id="&obj.notice_pol_0098", display_name="POL-0098",
+     policy_id="&pol.0098")
 node("PlateCopy", "Label3D", r, pos=(-11.3, 2.0, 1.42), rot=180, text="COPY ROOM", pixel_size=0.004, outline_size=8)
 node("PlateArchive", "Label3D", r, pos=(1.8, 2.0, 1.42), rot=180, text="ARCHIVE", pixel_size=0.004, outline_size=8)
 node("Plate307", "Label3D", r, pos=(15.92, 2.45, 0), rot=-90, text="CONFERENCE 307", pixel_size=0.004, outline_size=8)

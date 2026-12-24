@@ -458,6 +458,16 @@ for sx in (-1, 1):
 rbox(p, (0, .085, 2.265), (1.24, .012, .05), GREEN, .4); rbox(p, (0, -.085, 2.265), (1.24, .012, .05), GREEN, .4)
 done(p)
 
+p = Part("Coat")              # a coat left over a chair's back (TaskChair: backrest top at about z 1.08, at y 0.27)
+rbox(p, (0, .29, 1.085), (.46, .11, .06), LAM, .8)
+rbox(p, (0, .335, .80), (.44, .03, .56), LAM, .4, rotx(4, (0, .335, .8)) @ Matrix.Translation((0, -.335, -.8)))
+rbox(p, (0, .225, .97), (.42, .03, .22), LAM, .4, rotx(-8, (0, .225, .97)) @ Matrix.Translation((0, -.225, -.97)))
+for sx in (-1, 1):
+    rod(p, [(sx * .22, .30, 1.06), (sx * .25, .33, .86), (sx * .26, .35, .64)], .042, LAM, 10)
+    rbox(p, (sx * .26, .35, .615), (.07, .07, .04), LAM, .8)
+rbox(p, (0, .228, .9), (.012, .002, .16), CHAR, .2)
+done(p)
+
 p = Part("SignPlate")         # a wall sign backing, 1 x 0.25 (scaled per sign); the text is a Label3D in front
 rbox(p, (0, 0, 0), (1.0, .012, .25), CHAR, .2); rbox(p, (0, -.0065, 0), (.96, .001, .21), POW, .05); done(p)
 

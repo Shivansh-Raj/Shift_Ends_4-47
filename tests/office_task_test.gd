@@ -263,13 +263,16 @@ func _printer_panel() -> void:
 	run("begin 1 00:12\neffect assign_task task=task.ops_1215\ndo queue_print doc=doc.q4_report version=2\ndo queue_print doc=doc.q4_report version=3")
 	var panel := world.node(&"obj.printer_02") as PrinterPanel
 	var ctx := player.interactor.ctx()
-	check("panel offers the first queued document, 1 copy, no reference", String(panel.prompt(ctx).get("primary", "")) == "Release 1 × Q4 Report v2 · No reference", panel.prompt(ctx))
-	panel.hold(ctx)
+	check("panel offers the first queued document, 1 copy, ITS ASSIGNMENT'S reference pre-selected (gate fix)", String(panel.prompt(ctx).get("primary", "")) == "Release 1 × Q4 Report v2 · job ref OPS-1215", panel.prompt(ctx))
 	panel.secondary(ctx)
+	check("R changes it: no reference (and the prompt warns those copies count for nothing)", String(panel.prompt(ctx).get("primary", "")).ends_with("job ref NONE")
+		and String(panel.prompt(ctx).get("info", "")).contains("count for no assignment"), panel.prompt(ctx))
+	panel.secondary(ctx)
+	panel.hold(ctx)
 	for i in 6:
 		panel.wheel(ctx, 1)
 	panel.wheel(ctx, -2)
-	check("hold = next document, R = job reference, wheel = copies", String(panel.prompt(ctx).get("primary", "")) == "Release 5 × Q4 Report v3 · OPS-1215", panel.prompt(ctx))
+	check("hold = next document, R = job reference, wheel = copies", String(panel.prompt(ctx).get("primary", "")) == "Release 5 × Q4 Report v3 · job ref OPS-1215", panel.prompt(ctx))
 	panel.primary(ctx)
 	check("E releases it: the job prints under OPS-1215", not Shift.printing.busy("obj.printer_02").is_empty() and String(panel.prompt(ctx).get("info", "")).begins_with("Printing 5 × Q4 Report v3 (OPS-1215)"), panel.prompt(ctx))
 	run("advance +2")
@@ -287,13 +290,13 @@ func _acceptance_play() -> void:
 	check("console demo: OPS-1215 assigned, v2 + v3 queued", Shift.fact("task.ops_1215.status") == "active" and Shift.ws.d.print_queue.size() == 2, demo)
 	var panel := world.node(&"obj.printer_02") as PrinterPanel
 	panel.sel = 0
-	panel.ref_i = 0
+	panel.ref_i = -1
 	panel.copies = 1
 	await _put(Vector3(9.3, 0.05, 6.9), 180.0)
 	await _aim(panel.global_position)
 	check("aiming at Printer 02's panel", player.interactor.target == panel)
 	await _press("interact", int(0.6 * HZ))          # hold: next document (v3)
-	await _press("secondary")                        # R: OPS-1215
+	# (no R: the panel now starts on the document's assignment reference, OPS-1215; gate fix)
 	for i in 4:
 		await _press("count_up")
 	await _press("interact")                         # release

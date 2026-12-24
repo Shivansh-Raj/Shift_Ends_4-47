@@ -102,6 +102,7 @@ func _build(state: WorldState) -> void:
 	ws = state
 	_fb = {}
 	_fb_ready = false                                  # a start or a load: the first look is silent
+	_warned = {}
 	clock = Clock.new()
 	var stall := String(Content.clock.get("stall_at", ""))
 	clock.setup(ws, float(Content.clock.get("real_seconds_per_game_minute", 12.0)), Content.time(stall) if stall != "" else -1)
@@ -231,6 +232,7 @@ func perform(action: Dictionary) -> Dictionary:
 	_record_violations(a, verdict, related)
 	tasks.reevaluate()
 	_not_counted(placed)
+	_print_unreferenced(a)
 	events.on_action(a)
 	events.check_when()
 	mail.check_when()
@@ -329,6 +331,23 @@ func _not_counted(placed: Dictionary) -> void:
 		if mine and not counts:
 			task_feedback.emit("%s — NOT PART OF %s. IT COUNTS: %s" % [TaskStatus.place_name(to, _label).to_upper(), String(d.get("ref", id)),
 				", ".join(wanted).to_upper()], "not_counted", id)
+
+
+## A print release of an active assignment's document under another (or no) job reference: those copies will not count
+## for it. Said at once, at the printer (gate fix: it used to surface only at the audit).
+func _print_unreferenced(a: Dictionary) -> void:
+	if String(a.verb) != "print":
+		return
+	var g: Dictionary = a.args
+	for id: String in _sorted_keys(ws.d.tasks):
+		if String(ws.d.tasks[id].status) != "active":
+			continue
+		for o: Dictionary in tasks.def_of(id).get("objectives", []):
+			if String(o.type) == "print" and String(o.doc) == String(g.get("doc", "")) and String(o.get("job_ref", "")) != String(g.get("job_ref", "")):
+				var got := String(g.get("job_ref", ""))
+				task_feedback.emit("%d COP%s RELEASED %s — NOT COUNTED FOR %s (IT NEEDS JOB REF %s)" % [int(g.get("copies", 0)),
+					"Y" if int(g.get("copies", 0)) == 1 else "IES", "WITHOUT A JOB REFERENCE" if got == "" else "UNDER " + got,
+					String(tasks.def_of(id).get("ref", id)), String(o.job_ref)], "not_counted", id)
 
 
 ## Where an action was aimed (the receptacle, the printer or the room), for the audit's words.
@@ -570,6 +589,29 @@ func _entity(table: Dictionary, seg: PackedStringArray) -> Variant:
 	return (rec as Dictionary).get(".".join(seg.slice(2)), null)
 
 
+# ------------------------------------------------------------------------------------------------------------ waiting
+
+## Gate fix (part 1 had nothing to do between the tutorial and 00:12): the next scheduled mail's time (-1 = none).
+func next_mail_at() -> int:
+	var best := -1
+	for e: Dictionary in ws.d.scheduler:
+		if String(e.get("id", "")).begins_with("mail:") and String(e.get("on", "t")) == "t" and int(e.at) > ws.t():
+			best = int(e.at) if best < 0 else mini(best, int(e.at))
+	return best
+
+
+## Nothing assigned and nothing in progress: you may wait at the desk until the next mail (time passes; logged).
+func can_wait() -> bool:
+	return active and next_mail_at() > 0 and not ws.d.tasks.values().any(func(t: Dictionary) -> bool: return String(t.status) in ["active", "pending"])
+
+
+func wait_for_mail() -> void:
+	if not can_wait():
+		return
+	_work("Waited at the desk")
+	advance_game(next_mail_at() - ws.t())
+
+
 # ------------------------------------------------------------------------------------------------------------ save
 
 ## Checkpoint saves only (design decision D13). Phase 8 adds: never during a meeting or an inspection.
@@ -715,8 +757,27 @@ func _task_feedback() -> void:
 			var msg := _status_message(id, s, String(prev.code))
 			if msg[0] != "":
 				task_feedback.emit(msg[0], msg[1], id)
+		_deadline_warning(id, s)
 	_fb = now
 	_fb_ready = true
+
+
+var _warned := {}                  ## task -> minutes already warned (10, 2): not saved; a load may repeat one warning
+
+
+## 10 and 2 minutes before an active assignment's deadline, if it is not yet met: say so, and what is still missing.
+func _deadline_warning(id: String, s: Dictionary) -> void:
+	if not (String(s.code) in ["not_started", "in_progress"]):
+		return
+	var left := (Content.time(String(tasks.def_of(id).get("deadline", "00:00"))) - ws.t()) / 60
+	for m in [10, 2]:
+		if left <= m and left > 0 and not (_warned.get(id, []) as Array).has(m):
+			if not _warned.has(id):
+				_warned[id] = []
+			(_warned[id] as Array).append(m)
+			var missing := (s.lines as Array).filter(func(l: Dictionary) -> bool: return not l.ok).map(func(l: Dictionary) -> String: return String(l.text))
+			task_feedback.emit("%s — %d MINUTES TO THE DEADLINE. STILL NEEDED: %s" % [String(s.ref), left, "; ".join(missing)], "unmet", id)
+			return
 
 
 ## [text, tone] for a status change ("" = nothing worth saying).

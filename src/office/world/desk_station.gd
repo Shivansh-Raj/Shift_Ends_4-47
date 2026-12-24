@@ -43,6 +43,13 @@ var _lamp_on := true
 var _lamp_energy := 6.0
 var _tw: Tween
 var _card_mesh: MeshInstance3D
+var coat: MeshInstance3D
+
+
+## The coat is on the chair from the moment the return note says so (it was not there before).
+func _coat_check(_id: String) -> void:
+	if coat:
+		coat.visible = Shift.active and Shift.ws.d.mail.has("mail.return_note")
 
 
 func _ready() -> void:
@@ -74,6 +81,11 @@ func _ready() -> void:
 	seat.chair = chair
 	seat.chair_path = seat.get_path_to(chair)
 	seat.set("_chair_rest", chair.transform)
+	coat = OfficeProps.put(chair, "Coat")             # gate fix: the coat the return note mentions (hidden until then)
+	coat.visible = false
+	Shift.mail_received.connect(_coat_check)
+	Shift.state_restored.connect(_coat_check.bind(""))
+	Shift.shift_started.connect(_coat_check.bind(""))
 	chair.transform = seat._rolled(1.0)
 	var tray := Receptacle.new()
 	tray.name = "DeskTray"

@@ -210,6 +210,13 @@ display_name = "Handwritten note"
 policy_id = &"note.204_inside"
 size = Vector3(0.36, 0.32, 0.01)
 
+[node name="NoticePOL0098" type="Area3D" parent="Rooms/CorridorA"]
+position = Vector3(-2.7, 1.45, -1.43)
+script = ExtResource("10_notice")
+object_id = &"obj.notice_pol_0098"
+display_name = "POL-0098"
+policy_id = &"pol.0098"
+
 [node name="PlateCopy" type="Label3D" parent="Rooms/CorridorA"]
 position = Vector3(-11.3, 2.0, 1.42)
 rotation_degrees = Vector3(0.0, 180.0, 0.0)
