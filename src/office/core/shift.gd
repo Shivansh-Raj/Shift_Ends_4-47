@@ -122,6 +122,7 @@ func _build(state: WorldState) -> void:
 	effects.policies = policies
 	mail = MailService.new()
 	mail.setup(ws, Content.mail, effects, fact, _log, tasks, policies)
+	mail.label_fn = _label
 	calendar = Calendar.new()
 	calendar.setup(ws, Content.meetings, effects, _log)
 	effects.mail = mail
@@ -242,13 +243,23 @@ func _policy_verdict(a: Dictionary) -> Dictionary:
 func _record_violations(a: Dictionary, v: Dictionary) -> void:
 	for x: Dictionary in v.violations:
 		var entry := {"t": ws.t(), "policy": x.policy, "ref": x.ref, "rule": x.rule, "severity": x.severity, "enforce": x.enforce,
-			"text": x.text, "why": x.get("why", ""), "room": String(ws.d.player.room), "verb": String(a.verb)}
+			"text": x.text, "why": x.get("why", ""), "room": String(ws.d.player.room), "verb": String(a.verb),
+			"target": _target_of(a)}
 		(ws.d.ledgers.compliance as Array).append(entry)
 		_log({"kind": "violation", "t": ws.t(), "ref": x.ref, "rule": x.rule, "severity": x.severity})
 		violation_recorded.emit(entry)
 		var vars := {"ref": String(x.ref), "rule": String(x.rule), "text": String(x.text), "room": entry.room,
 			"severity": int(x.severity), "time": ShiftTime.format(ws.t())}
 		effects.apply((Content.enforcement.get(String(x.enforce), []) as Array), {"source": String(x.policy), "vars": vars})
+
+
+## Where an action was aimed (the receptacle, the printer or the room), for the audit's words.
+static func _target_of(a: Dictionary) -> String:
+	var g: Dictionary = a.args
+	for k in ["to", "printer", "from", "door", "room"]:
+		if String(g.get(k, "")) != "":
+			return String(g[k])
+	return ""
 
 
 ## Step 1b: is it physically possible? "" = yes, otherwise the reason (shown to the player, logged in the trace).

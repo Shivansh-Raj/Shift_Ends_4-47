@@ -307,3 +307,45 @@ The mouse sensitivity never changes; this is tested. Every action registers at t
 - colleague, NPC and Usher animation (Phases 8 and 10);
 - the employee's reflection (Phase 7);
 - tremor at Low/Critical composure (the parameter exists; it is driven in Phase 9).
+
+---
+
+## Phase 6: GATE, the greybox paper slice (2026-12-24) · BUILD READY, AWAITING YOUR PLAYTEST
+
+Phase 5 was committed as `8aac4eb`.
+
+**Built (content plus the audit):**
+- **The 204 meeting:** `ev.conf_204_meeting` makes `room.conf_204` occupied from 00:20 to 01:20. Before 00:34, POL-0098 means hand delivery inside 204; from 00:34, POL-0117 means its external tray (the method changes mid-assignment). New `Occupancy` node: six grey seated stand-ins visible through 204's glass while the room is occupied (replaced by colleagues in Phase 8).
+- **TMP-0051:** a Facilities mail at 00:40 issues the rule (no hurrying in Corridor A; expires by itself at 00:55) and puts a PA line on the HUD.
+  - The HUD now shows every `announce` effect as a PA subtitle; until now nothing listened for them.
+- **The 01:15 audit mail** (`ev.audit_0115` → effect `audit_mail` → `MailService.audit_text`), generated from the ledgers in plain words:
+  - WORK: the performance ledger;
+  - COMPLIANCE: what you did, where, and the rule with its text;
+  - a findings count.
+  - It is a `when` event, so it comes after the 01:15 task audit of the same minute.
+  - Compliance entries now record the action's `target` (receptacle, printer or room) for these words.
+- **`--from=HH:MM`:** starts the shift at that time, seated, without the opening (gate part 2: `-- --from=00:12`).
+- **HUD refusals:** never shown as a raw code (`not_seated` leaked during a dev restart); standing up when the state already says standing just stands.
+- **Playtest kit:** `docs/office/playtest_gate.md` (launch, controls, what is not told, observer checklist, the criteria); `docs/office/gate_report.md` (template, status AWAITING PLAYTEST).
+
+**Verified:**
+- `tests/office_paper_slice_test` (27 checks). Golden audits, exact text, through the real OfficeMain:
+  - perfect;
+  - late;
+  - wrong count;
+  - wrong printer (FAC-022);
+  - entered 204 (POL-0117 §a, an inspection requested);
+  - followed the forged note (§a and §b; the note's words are not in the audit);
+  - missed the meeting;
+  - hurried on the wet floor (TMP-0051), with nothing recorded outside 00:40–00:55;
+  - determinism.
+- Gate content: the 204 state and stand-ins; the TMP mail, rule, PA line and expiry; no audit before 01:15.
+- Screenshots (`spike/office_gate_shots`): 204 occupied through the glass; the PA line; the audit mail on the monitor.
+- Real launch with `-- --from=00:12` via the menu: seated at 00:12, no comic.
+
+**Not done, deliberately:** the gate itself. It needs you to play (PLAN: at least 3 plays, ideally 1–2 cold players). Phase 7 waits for a **GO** in `gate_report.md`.
+
+**Known for the playtest:**
+- the 204 sign always says MEETING IN PROGRESS, even before 00:20;
+- the stand-ins have no collision;
+- part 1 has no content between the return beat and 00:12 (quit there).

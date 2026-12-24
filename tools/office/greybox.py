@@ -7,7 +7,7 @@ SCRIPTS = {
  "rcpt": "res://src/office/world/receptacle.gd", "pile": "res://src/office/world/doc_pile.gd",
  "door": "res://src/office/world/door.gd", "board": "res://src/office/world/serving_board.gd",
  "printer": "res://src/office/world/printer.gd", "notice": "res://src/office/world/notice.gd",
- "desk": "res://src/office/world/desk_station.gd",
+ "desk": "res://src/office/world/desk_station.gd", "occupancy": "res://src/office/world/occupancy.gd",
 }
 ids = {k: f"{i+1}_{k}" for i, k in enumerate(SCRIPTS)}
 out = []
@@ -25,6 +25,7 @@ def node(name, typ, parent, script=None, pos=None, rot=None, **props):
         elif isinstance(v, tuple): s = v3(v)
         elif isinstance(v, list): s = psa(v)
         elif isinstance(v, str) and v.startswith("&"): s = '&"%s"' % v[1:]
+        elif isinstance(v, str) and v.startswith("="): s = v[1:]          # a raw Godot literal
         else: s = '"%s"' % str(v).replace("\n", "\\n")
         out.append("%s = %s" % (k, s))
 
@@ -79,6 +80,9 @@ block(r, "Vending", (0, 1.0, -1.05), (1.0, 2.0, 0.7), "COFFEE · WATER")
 r = room("Conf204", (14, 0, -3), "room.conf_204", "Conference Room 204", ["meeting_room", "glass_walls"], (8.0, 3.0, 6.0), "new")
 block(r, "Table", (0, 0.37, -0.2), (3.2, 0.74, 1.4))
 rcpt(r, "Table204", (0, 0.79, 0.3), "rcpt.table_204", "TABLE · ROOM 204", "room.conf_204", ["inside_table"], size=(0.6, 0.05, 0.4))
+# Phase 6: the meeting in 204 (shown while room.conf_204.occupied; content/events/conf_204_meeting.json)
+node("Occupants204", "Node3D", r, "occupancy", room_id="&room.conf_204",
+     seats="=PackedVector3Array(-1.1, 0, -1.25, 0, 0, -1.25, 1.1, 0, -1.25, -1.1, 0, 0.85, 1.1, 0, 0.85, -2.0, 0, -0.2)")
 
 r = room("CopyRoom", (8, 0, 6), "room.copy", "Copy Room", ["copy_room"], (8.0, 3.0, 6.0), "sew")
 # Phase 3: real printers (panel + output tray) and a shredder. Fronts face the room (-z in world: rot 180).

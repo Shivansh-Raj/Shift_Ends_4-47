@@ -28,6 +28,7 @@ var trace_fn: Callable
 var tasks: TaskEngine
 var policies: PolicyEngine
 var notes: Array[Dictionary] = []
+var label_fn: Callable             ## (place id) -> its display name (Shift._label); the id itself when nothing registered it
 
 
 static func check_mail(id: String, m: Dictionary, content: Node) -> PackedStringArray:
@@ -101,6 +102,63 @@ func deliver_generated(subject: String, body: String, from_name: String, categor
 	ws.d.mail[id] = {"received_t": ws.t(), "read": false, "read_t": -1, "revisions": []}
 	notes.append({"kind": "mail", "mail": id})
 	return id
+
+
+## THE AUDIT (Phase 6 gate): a generated mail composed from the ledgers, every line in plain words so the employee can
+## understand it without help: WORK (the performance ledger) and COMPLIANCE (the permanent compliance ledger, each line
+## saying what you did, where, and the rule it broke). Pure: the golden playthroughs compare this text exactly.
+func audit_text() -> String:
+	var lines: Array[String] = ["Audit of your shift to %s." % ShiftTime.format_12h(ws.t()), "Employee %s · %s" % [
+		String(Content.narrative.get("employee_id", "")), String(Content.narrative.get("department", "")).capitalize()], "", "WORK"]
+	var perf: Array = ws.d.ledgers.performance
+	if perf.is_empty():
+		lines.append("· Nothing to report.")
+	for e: Dictionary in perf:
+		lines.append("· %s  %s" % [ShiftTime.format_12h(int(e.t)), String(e.text)])
+	lines.append_array(["", "COMPLIANCE"])
+	var comp: Array = ws.d.ledgers.compliance
+	if comp.is_empty():
+		lines.append("· No findings.")
+	for e: Dictionary in comp:
+		lines.append("· %s  %s. %s §%s: %s" % [ShiftTime.format_12h(int(e.t)), _did(e), String(e.ref), String(e.rule), String(e.text)])
+	var findings := perf.filter(func(e: Dictionary) -> bool: return int(e.severity) > 0).size() + comp.size()
+	lines.append_array(["", "Findings: %d." % findings if findings > 0 else "Findings: none. Thank you for your diligence.",
+		"These records are permanent. No reply is necessary."])
+	return "\n".join(lines)
+
+
+## What the employee did, in words, for an audit line (from the compliance entry's verb and target).
+func _did(e: Dictionary) -> String:
+	var where := _name(String(e.get("target", ""))) if String(e.get("target", "")) != "" else _name(String(e.get("room", "")))
+	match String(e.get("verb", "")):
+		"enter":
+			return "Entered %s" % where
+		"place", "deliver":
+			return "Left documents in %s" % where
+		"print":
+			return "Printed on %s" % where
+		"move":
+			return "Hurried in %s" % where
+		"take":
+			return "Took documents from %s" % where
+		"open":
+			return "Opened %s" % where
+		_:
+			return "%s in %s" % [String(e.get("verb", "")).capitalize(), where]
+
+
+func _name(id: String) -> String:
+	var n := String(label_fn.call(id)) if label_fn.is_valid() else id
+	if n != n.to_upper():
+		return n
+	var words := PackedStringArray()                 # signage ("PRINTER 01") reads as a name in a sentence ("Printer 01")
+	for w in n.split(" "):
+		words.append(w.substr(0, 1) + w.substr(1).to_lower())
+	return " ".join(words)
+
+
+func deliver_audit(subject: String, from_name: String) -> String:
+	return deliver_generated(subject, audit_text(), from_name, "audit")
 
 
 func check_when() -> void:

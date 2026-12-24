@@ -19,6 +19,8 @@ extends RefCounted
 ## Phase 5 types:
 ##   deliver_mail {mail} (through the mail service: effects_on_receive run) · revise_mail {mail, subject?, body?} (logged,
 ##   shown as EDITED) · invite {meeting, accepted_by=""} · pin {kind: task|mail|photo, id}
+## Phase 6 types:
+##   audit_mail {subject="Shift audit", from="Internal Audit (automated)"}: the generated audit from the ledgers
 ## Text fields (record, announce, compliance_notice, dispatch_usher) take {{name}} templates from ctx.vars (task outcomes pass ref, title, outcome,
 ## objective_failures). Later phases add theirs to TYPES (the validator rejects anything unknown).
 
@@ -30,6 +32,7 @@ const TYPES := {
 	"spawn_stack": ["doc", "version", "copies", "at"], "queue_print": ["doc", "version"],
 	"issue_policy": ["policy"], "revoke_policy": ["policy"], "compliance_notice": ["text"], "dispatch_usher": ["room", "reason"],
 	"revise_mail": ["mail"], "invite": ["meeting"], "pin": ["kind", "id"], "install_app": ["app"],
+	"audit_mail": [],
 }
 
 var ws: WorldState
@@ -158,6 +161,9 @@ func _apply_one(e: Dictionary, ctx: Dictionary) -> void:
 			policies.issue(String(e.policy))
 		"revoke_policy":
 			policies.revoke(String(e.policy), String(e.get("by", ctx.get("source", ""))))
+		"audit_mail":
+			if mail:
+				mail.deliver_audit(String(e.get("subject", "Shift audit")), String(e.get("from", "Internal Audit (automated)")))
 		"compliance_notice":
 			(ws.d.compliance_notices as Array).append({"t": ws.t(), "text": _fill(String(e.text), ctx)})
 			notes.append({"kind": "compliance", "text": _fill(String(e.text), ctx)})

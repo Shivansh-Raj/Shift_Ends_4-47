@@ -21,6 +21,8 @@ var prompt_label: Label
 var info_label: Label
 var room_label: Label
 var refusal_label: Label
+var pa_label: Label                ## the PA line (announce effects): a subtitle until Phase 7's AudioDirector gives it a voice
+var _pa_tween: Tween
 var violation_label: Label
 var reader: PanelContainer
 var reader_text: Label
@@ -42,6 +44,7 @@ const REFUSALS := {
 	"not_in_queue": "That document is not in the print queue.", "bad_count": "That is not a number of copies you have.",
 	"version_not_available": "That version is not available.", "no_such_document": "No such document.",
 	"no_active_task": "There is no such assignment to report.", "not_a_place": "You cannot put that there.",
+	"already_seated": "You are already sitting down.", "not_seated": "You are not sitting down.", "no_such_mail": "That mail is not here.",
 }
 
 
@@ -74,6 +77,18 @@ func _ready() -> void:
 	refusal_label.offset_bottom = -160
 	refusal_label.offset_left = -500
 	refusal_label.offset_right = 500
+	pa_label = _label("", 18, Color(0.78, 0.86, 0.95))
+	pa_label.set_anchors_and_offsets_preset(Control.PRESET_CENTER_BOTTOM)
+	pa_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	pa_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	pa_label.offset_top = -250
+	pa_label.offset_bottom = -196
+	pa_label.offset_left = -520
+	pa_label.offset_right = 520
+	pa_label.modulate.a = 0.0
+	pa_label.add_theme_constant_override("outline_size", 7)
+	pa_label.add_theme_color_override("font_outline_color", Color(0.04, 0.05, 0.07, 0.9))
+	Shift.announced.connect(_on_announced)
 	Shift.action_performed.connect(_on_action)   # a method, not a lambda: auto-disconnected when the HUD is freed
 	Shift.violation_recorded.connect(_on_violation)
 	violation_label = _label("", 17, Color(1.0, 0.55, 0.45))
@@ -131,12 +146,23 @@ func _ready() -> void:
 			_room_t = 2.5)
 
 
+## The PA: the line fades in, stays 7 s, fades out (subtitle style; non-blocking).
+func _on_announced(text: String) -> void:
+	pa_label.text = "PA · " + text
+	if _pa_tween:
+		_pa_tween.kill()
+	_pa_tween = create_tween()
+	_pa_tween.tween_property(pa_label, "modulate:a", 1.0, 0.25)
+	_pa_tween.tween_interval(7.0)
+	_pa_tween.tween_property(pa_label, "modulate:a", 0.0, 0.6)
+
+
 func _on_action(a: Dictionary, v: Dictionary) -> void:
 	if not v.allowed and a.actor == "player" and v.has("refused"):
 		if v.refused == "policy":
 			refusal_label.text = "ACCESS SUSPENDED · %s" % String(v.get("refused_text", ""))
 		else:
-			refusal_label.text = String(REFUSALS.get(String(v.refused), String(v.refused)))
+			refusal_label.text = String(REFUSALS.get(String(v.refused), "You can't do that."))   # never a raw code
 		_refusal_t = 3.0
 
 

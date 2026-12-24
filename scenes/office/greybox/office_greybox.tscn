@@ -1,4 +1,4 @@
-[gd_scene load_steps=12 format=3]
+[gd_scene load_steps=13 format=3]
 
 [ext_resource type="Script" path="res://src/office/world/office_world.gd" id="1_world"]
 [ext_resource type="Script" path="res://src/office/world/room.gd" id="2_room"]
@@ -11,6 +11,7 @@
 [ext_resource type="Script" path="res://src/office/world/printer.gd" id="9_printer"]
 [ext_resource type="Script" path="res://src/office/world/notice.gd" id="10_notice"]
 [ext_resource type="Script" path="res://src/office/world/desk_station.gd" id="11_desk"]
+[ext_resource type="Script" path="res://src/office/world/occupancy.gd" id="12_occupancy"]
 
 [node name="OfficeGreybox" type="Node3D"]
 script = ExtResource("1_world")
@@ -204,6 +205,11 @@ display_name = "TABLE · ROOM 204"
 serves_room = &"room.conf_204"
 tags = PackedStringArray("inside_table")
 size = Vector3(0.6, 0.05, 0.4)
+
+[node name="Occupants204" type="Node3D" parent="Rooms/Conf204"]
+script = ExtResource("12_occupancy")
+room_id = &"room.conf_204"
+seats = PackedVector3Array(-1.1, 0, -1.25, 0, 0, -1.25, 1.1, 0, -1.25, -1.1, 0, 0.85, 1.1, 0, 0.85, -2.0, 0, -0.2)
 
 [node name="CopyRoom" type="Node3D" parent="Rooms"]
 position = Vector3(8.0, 0.0, 6.0)

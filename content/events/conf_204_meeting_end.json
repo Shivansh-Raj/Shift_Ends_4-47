@@ -1,0 +1,1 @@
+{"_doc": "Phase 6 gate: the 204 meeting ends (scheduled by ev.conf_204_meeting).", "id": "ev.conf_204_meeting_end", "trigger": {"on_signal": "scheduled"}, "once": true, "effects": [{"type": "room_state", "room": "room.conf_204", "key": "occupied", "value": false}]}

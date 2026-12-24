@@ -42,8 +42,9 @@ func _ready() -> void:
 	_build_overlay()
 	_build_dev()
 	Shift.state_restored.connect(_on_restored)
-	Shift.begin()
-	if not Game.is_test and not opening_seen and not (OS.get_cmdline_user_args().has("--noopening") or OS.get_cmdline_args().has("--noopening")):
+	var from := start_from()
+	Shift.begin(1, from)
+	if not Game.is_test and not opening_seen and from == "" and not _arg("--noopening"):
 		opening_seen = true
 		var seq := Prologue.play(self, true, OPENING, true)
 		seq.finished.connect(func(_skipped: bool) -> void:
@@ -51,6 +52,20 @@ func _ready() -> void:
 				Input.mouse_mode = Input.MOUSE_MODE_CAPTURED)     # straight into play: no pause card after the comic
 	if not Game.is_test and not OS.has_feature("web"):
 		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED    # THE SHIFT was chosen with a click: no second "click to play"
+
+
+## Phase 6 gate, part 2: `-- --from=00:12` starts the shift at that time, seated, without the opening (the 12:15 hour on
+## its own). Part 1 is a normal start (the opening and the 23:00 timesheet).
+static func start_from() -> String:
+	for a in OS.get_cmdline_user_args() + OS.get_cmdline_args():
+		if a.begins_with("--from="):
+			var t := a.substr(7)
+			return t if Content.time(t) >= 0 else ""
+	return ""
+
+
+static func _arg(flag: String) -> bool:
+	return OS.get_cmdline_user_args().has(flag) or OS.get_cmdline_args().has(flag)
 
 
 func _exit_tree() -> void:

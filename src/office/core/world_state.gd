@@ -28,7 +28,7 @@ extends RefCounted
 ## Phase 4:
 ##   policies {policy_id: {issued_t, effective_t, expires_t, superseded_by, superseded_t, revoked_by, revoked_t,
 ##             last_state, env_prev}}   (provenance; the state at any t is computed from these, see PolicyEngine)
-##   ledgers.compliance entries {t, policy, ref, rule, severity, enforce, text, why, room, verb}: PERMANENT
+##   ledgers.compliance entries {t, policy, ref, rule, severity, enforce, text, why, room, verb, target}: PERMANENT
 ##   compliance_notices [{t, text}] (Phase 5 shows them as mail) · usher_dispatches [{t, room, reason}] (Phase 10)
 ##   read {notice_id: t} (notices the employee has read)
 ## Phase 5:

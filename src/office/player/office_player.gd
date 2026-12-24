@@ -200,8 +200,9 @@ func stand_up(instant := false) -> bool:
 	if seat == null:
 		return false
 	set_focus(false)
-	if Shift.active and not bool(Shift.perform({"verb": "stand", "args": {"seat": String(seat.object_id)}}).allowed):
-		return false
+	if Shift.active and String(Shift.fact("player.seat")) != "":       # (the state may already say standing: a dev restart)
+		if not bool(Shift.perform({"verb": "stand", "args": {"seat": String(seat.object_id)}}).allowed):
+			return false
 	var s := seat
 	seat = null
 	s.occupied(false, instant)
