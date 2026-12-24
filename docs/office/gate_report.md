@@ -4,7 +4,7 @@
 
 How to run each play and what to record: `playtest_gate.md`.
 
-**Build:** `office-core` @ `f876300`.
+**Build:** `office-core` @ `36ab440` (gate content `f876300` + generated-mail fix `f8fd8f5` + visual pass `36ab440`).
 
 **Automated coverage before the playtest:** `tests/office_paper_slice_test` (golden audits, exact text):
 - perfect;
