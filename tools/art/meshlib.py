@@ -47,7 +47,7 @@ class Part:
                 self.f.append(q[::-1] if flip else q)
         return idx
 
-    def tube(self, rings, reg, segs=14, caps=(None, None), wrinkle=0.0, seed=0, vspan=(0, 1)):
+    def tube(self, rings, reg, segs=14, caps=(None, None), wrinkle=0.0, seed=0, vspan=(0, 1), phase=0.0):
         """rings: dicts c, u, v, ru, rv, w, [e superellipse exponent]. u = 'right', v = 'front' seen from the front."""
         u0, v0, u1, v1 = reg; n = len(rings); P, UV, W = [], [], []
         pad = 0.012
@@ -55,7 +55,7 @@ class Part:
             c, U, V = Vector(r["c"]), Vector(r["u"]), Vector(r["v"]); e = r.get("e", 2.0); row, ru, rw = [], [], []
             t = r.get("t", i / max(1, n - 1)); t = vspan[0] + (vspan[1] - vspan[0]) * t
             for j in range(segs + 1):
-                a = (j / segs * 2 - 1) * math.pi; s, k = math.sin(a), math.cos(a)
+                a = (j / segs * 2 - 1) * math.pi + phase; s, k = math.sin(a), math.cos(a)   # phase: where the UV seam lies
                 sx = math.copysign(abs(s) ** (2 / e), s); cx = math.copysign(abs(k) ** (2 / e), k)
                 wr = 1.0 + wrinkle * r.get("wr", 1.0) * (math.sin(i * 1.9 + a * 2 + seed) * 0.6 + math.sin(i * 3.1 - a * 3 + seed * 2) * 0.4)
                 row.append(c + U * (r["ru"] * sx * wr) + V * (r["rv"] * cx * wr))

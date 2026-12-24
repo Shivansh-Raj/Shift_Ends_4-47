@@ -20,6 +20,13 @@ extends Node3D
 @export var per_copy_s := 4              ## game seconds per copy
 @export var size := Vector3(1.0, 1.1, 0.8)
 
+## Points on the Copier model (tools/art/build_office_props.py, "PRINTER"): where the paper comes out, the bin it lands in,
+## the console's screen and keypad. The collision stays the 1.0 x 1.1 x 0.8 box.
+const OUT_POS := Vector3(-0.17, 1.10, 0.06)       ## the output bin's receptacle centre (bin floor 1.07)
+const SLOT_POS := Vector3(-0.17, 1.095, -0.10)    ## the exit slot at the back of the bin
+const SCREEN_POS := Vector3(0.25, 1.06, 0.405)    ## the console's screen (the display text)
+const PANEL_POS := Vector3(0.28, 1.04, 0.43)      ## what you aim at to use the printer (the console)
+
 var panel: PrinterPanel
 var output: Receptacle
 var display: Label3D
@@ -40,21 +47,24 @@ func _ready() -> void:
 	cs.shape = bs
 	cs.position = Vector3(0, size.y * 0.5, 0)
 	body.add_child(cs)
-	var mi := MeshInstance3D.new()
-	var bm := BoxMesh.new()
-	bm.size = size
-	mi.mesh = bm
-	mi.material_override = PlaceholderArt.material("concrete")
-	mi.position = cs.position
-	body.add_child(mi)
 	add_child(body)
+	var mi: MeshInstance3D
+	if Engine.is_editor_hint():
+		mi = MeshInstance3D.new()
+		var bm := BoxMesh.new()
+		bm.size = size
+		mi.mesh = bm
+		mi.position = cs.position
+		body.add_child(mi)
+	else:
+		mi = OfficeProps.put(body, "Copier")
 	body_mesh = mi
 	display = Label3D.new()
 	display.text = "READY"
-	display.pixel_size = 0.0016
+	display.pixel_size = 0.0009
 	display.modulate = Color(0.55, 0.9, 0.7)
 	display.outline_size = 0
-	display.position = Vector3(size.x * 0.28, size.y - 0.02, size.z * 0.5 + 0.012)
+	display.position = SCREEN_POS
 	add_child(display)
 	if not Engine.is_editor_hint():
 		hum = AudioStreamPlayer3D.new()
@@ -78,7 +88,7 @@ func _ready() -> void:
 	panel.display_name = sign_text.split("\n")[0]
 	panel.tags = tags
 	add_child(panel)
-	panel.position = Vector3(size.x * 0.28, size.y - 0.12, size.z * 0.5 + 0.02)
+	panel.position = PANEL_POS
 
 	output = Receptacle.new()
 	output.name = "Output"
@@ -88,7 +98,7 @@ func _ready() -> void:
 	output.accepts = false
 	output.size = Vector3(0.36, 0.06, 0.3)
 	add_child(output)
-	output.position = Vector3(-size.x * 0.2, size.y + 0.03, size.z * 0.15)
+	output.position = OUT_POS
 
 	if not Engine.is_editor_hint():
 		_register.call_deferred()            # deferred: the Room stamps the panel's room_id after its children are ready
@@ -115,28 +125,23 @@ func _process(_dt: float) -> void:
 		_feed_sheet(_shown)
 	display.text = "PRINTING %d/%d%s" % [_shown, int(job.copies), (" · " + String(job.job_ref)) if String(job.job_ref) != "" else ""]
 	display.modulate = Color(0.95, 0.8, 0.45)
-	body_mesh.position = Vector3(0, size.y * 0.5, 0) + Vector3(randf_range(-1, 1), 0, randf_range(-1, 1)) * 0.0012
+	body_mesh.position = _rest() + Vector3(randf_range(-1, 1), 0, randf_range(-1, 1)) * 0.0012
 
 
-## One sheet: out of the top, a short arc forward, down into the tray, flat on the pile (0.65 s).
+## One report: out of the exit slot at the back of the bin, a short arc forward, down onto the pile in the bin (0.65 s).
+## It lands exactly where the output receptacle draws that copy, so the hand-over to the real stack does not jump.
 func _feed_sheet(n: int) -> void:
-	var sheet := MeshInstance3D.new()
-	var bm := BoxMesh.new()
-	bm.size = Vector3(0.21, 0.002, 0.297)
-	sheet.mesh = bm
-	var m := StandardMaterial3D.new()
-	m.albedo_color = Color(0.95, 0.94, 0.9)
-	sheet.material_override = m
-	add_child(sheet)
-	var start := Vector3(-size.x * 0.2, size.y + 0.02, -size.z * 0.15)
-	var land := output.position + Vector3(0, 0.035 + 0.0025 * n, 0)
+	var sheet := OfficeProps.put(self, "ReportStack")
+	var start := SLOT_POS
+	var land := output.position + output.copy_pos(n)
+	var yaw := 0.0 if output.portrait() else PI * 0.5
 	sheet.position = start
-	sheet.rotation_degrees = Vector3(-35, 0, 0)
+	sheet.rotation = Vector3(deg_to_rad(-35), yaw, 0)
 	var t := create_tween().set_parallel(true)
-	t.tween_property(sheet, "position", land + Vector3(0, 0.05, 0.04), 0.35).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
-	t.tween_property(sheet, "rotation_degrees", Vector3(4, 0, 0), 0.35)
+	t.tween_property(sheet, "position", land + Vector3(0, 0.03, 0.03), 0.35).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
+	t.tween_property(sheet, "rotation", Vector3(deg_to_rad(4), yaw, 0), 0.35)
 	t.chain().tween_property(sheet, "position", land, 0.3).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
-	t.parallel().tween_property(sheet, "rotation_degrees", Vector3.ZERO, 0.3)
+	t.parallel().tween_property(sheet, "rotation", Vector3(0, yaw, 0), 0.3)
 	_sheets.append(sheet)
 	Juice.play("pr_paper", -22.0, randf_range(0.9, 1.1))
 
@@ -149,9 +154,13 @@ func _finish_job() -> void:
 	_sheets.clear()
 	display.text = "READY"
 	display.modulate = Color(0.55, 0.9, 0.7)
-	body_mesh.position = Vector3(0, size.y * 0.5, 0)
+	body_mesh.position = _rest()
 	if hum:
 		hum.stop()
+
+
+func _rest() -> Vector3:
+	return Vector3(0, size.y * 0.5, 0) if Engine.is_editor_hint() else Vector3.ZERO
 
 
 func sheets_shown() -> int:

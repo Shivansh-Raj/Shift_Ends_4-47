@@ -14,5 +14,14 @@ func _build_look() -> void:
 	_count_label = make_label("", Vector3(0, 0.14, 0), 0.0022, Color(1.0, 0.95, 0.7))
 	_count_label.set_meta("look", true)
 	_count_label.billboard = BaseMaterial3D.BILLBOARD_ENABLED
-	_paper = make_box(Vector3(0.21, 0.004, 0.297), Vector3(0, 0.002, 0), "ceiling")
+	_paper = Node3D.new()                     # modelled reports, as in a tray (Receptacle._refresh_look)
 	_paper.set_meta("look", true)
+	add_child(_paper)
+
+
+func tray_piece() -> String:
+	return ""
+
+
+func floor_y() -> float:
+	return 0.0                                # lies on the surface it was put on

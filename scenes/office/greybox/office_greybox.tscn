@@ -42,38 +42,111 @@ desk_id = &"desk_0447"
 
 [node name="Desk2" type="StaticBody3D" parent="Rooms/DeskPod"]
 position = Vector3(-2.5, 0.37, -3.0)
+rotation_degrees = Vector3(0.0, 180.0, 0.0)
 script = ExtResource("4_block")
 size = Vector3(1.6, 0.74, 0.8)
 kind = "concrete"
 sign_text = ""
+model = "ColleagueDesk"
+
+[node name="Chair2" type="StaticBody3D" parent="Rooms/DeskPod"]
+position = Vector3(-2.5, 0.5, -3.62)
+rotation_degrees = Vector3(0.0, 0.0, 0.0)
+script = ExtResource("4_block")
+size = Vector3(0.5, 1.0, 0.5)
+kind = "concrete"
+sign_text = ""
+model = "TaskChairChar"
 
 [node name="Desk3" type="StaticBody3D" parent="Rooms/DeskPod"]
 position = Vector3(0.5, 0.37, -3.0)
+rotation_degrees = Vector3(0.0, 180.0, 0.0)
 script = ExtResource("4_block")
 size = Vector3(1.6, 0.74, 0.8)
 kind = "concrete"
 sign_text = ""
+model = "ManagerDesk"
+
+[node name="Chair3" type="StaticBody3D" parent="Rooms/DeskPod"]
+position = Vector3(0.5, 0.5, -3.62)
+rotation_degrees = Vector3(0.0, 0.0, 0.0)
+script = ExtResource("4_block")
+size = Vector3(0.5, 1.0, 0.5)
+kind = "concrete"
+sign_text = ""
+model = "TaskChairChar"
 
 [node name="Desk4" type="StaticBody3D" parent="Rooms/DeskPod"]
 position = Vector3(-2.5, 0.37, 1.5)
+rotation_degrees = Vector3(0.0, 0.0, 0.0)
 script = ExtResource("4_block")
 size = Vector3(1.6, 0.74, 0.8)
 kind = "concrete"
 sign_text = ""
+model = "ColleagueDesk"
+
+[node name="Chair4" type="StaticBody3D" parent="Rooms/DeskPod"]
+position = Vector3(-2.5, 0.5, 2.12)
+rotation_degrees = Vector3(0.0, 180.0, 0.0)
+script = ExtResource("4_block")
+size = Vector3(0.5, 1.0, 0.5)
+kind = "concrete"
+sign_text = ""
+model = "TaskChairChar"
 
 [node name="Desk5" type="StaticBody3D" parent="Rooms/DeskPod"]
 position = Vector3(-2.5, 0.37, 4.5)
+rotation_degrees = Vector3(0.0, 0.0, 0.0)
 script = ExtResource("4_block")
 size = Vector3(1.6, 0.74, 0.8)
 kind = "concrete"
 sign_text = ""
+model = "ColleagueDesk"
+
+[node name="Chair5" type="StaticBody3D" parent="Rooms/DeskPod"]
+position = Vector3(-2.5, 0.5, 5.12)
+rotation_degrees = Vector3(0.0, 180.0, 0.0)
+script = ExtResource("4_block")
+size = Vector3(0.5, 1.0, 0.5)
+kind = "concrete"
+sign_text = ""
+model = "TaskChairChar"
 
 [node name="Desk6" type="StaticBody3D" parent="Rooms/DeskPod"]
 position = Vector3(2.0, 0.37, 4.5)
+rotation_degrees = Vector3(0.0, 0.0, 0.0)
 script = ExtResource("4_block")
 size = Vector3(1.6, 0.74, 0.8)
 kind = "concrete"
 sign_text = ""
+model = "ColleagueDesk"
+
+[node name="Chair6" type="StaticBody3D" parent="Rooms/DeskPod"]
+position = Vector3(2.0, 0.5, 5.12)
+rotation_degrees = Vector3(0.0, 180.0, 0.0)
+script = ExtResource("4_block")
+size = Vector3(0.5, 1.0, 0.5)
+kind = "concrete"
+sign_text = ""
+model = "TaskChairChar"
+
+[node name="Cabinet1" type="StaticBody3D" parent="Rooms/DeskPod"]
+position = Vector3(-5.62, 0.66, -0.6)
+rotation_degrees = Vector3(0.0, 90.0, 0.0)
+script = ExtResource("4_block")
+size = Vector3(0.47, 1.32, 0.62)
+kind = "concrete"
+sign_text = ""
+model = "FilingCabinet"
+
+[node name="Cabinet2" type="StaticBody3D" parent="Rooms/DeskPod"]
+position = Vector3(-5.62, 0.66, 0.05)
+rotation_degrees = Vector3(0.0, 90.0, 0.0)
+script = ExtResource("4_block")
+size = Vector3(0.47, 1.32, 0.62)
+kind = "concrete"
+sign_text = ""
+model = "FilingCabinet"
 
 [node name="Tray3B" type="Area3D" parent="Rooms/DeskPod"]
 position = Vector3(0.5, 0.79, -3.0)
@@ -106,6 +179,7 @@ script = ExtResource("4_block")
 size = Vector3(0.5, 0.9, 0.36)
 kind = "concrete"
 sign_text = ""
+model = "DeliveryStand"
 
 [node name="Tray204Ext" type="Area3D" parent="Rooms/CorridorA"]
 position = Vector3(-3.65, 0.95, -1.2)
@@ -116,7 +190,7 @@ serves_room = &"room.conf_204"
 tags = PackedStringArray("external_tray")
 
 [node name="Plate204" type="Label3D" parent="Rooms/CorridorA"]
-position = Vector3(-5.3, 2.0, -1.43)
+position = Vector3(-5.3, 2.0, -1.42)
 text = "ROOM 204"
 pixel_size = 0.004
 outline_size = 8
@@ -137,25 +211,68 @@ policy_id = &"note.204_inside"
 size = Vector3(0.36, 0.32, 0.01)
 
 [node name="PlateCopy" type="Label3D" parent="Rooms/CorridorA"]
-position = Vector3(-11.3, 2.0, 1.43)
+position = Vector3(-11.3, 2.0, 1.42)
 rotation_degrees = Vector3(0.0, 180.0, 0.0)
 text = "COPY ROOM"
 pixel_size = 0.004
 outline_size = 8
 
 [node name="PlateArchive" type="Label3D" parent="Rooms/CorridorA"]
-position = Vector3(1.8, 2.0, 1.43)
+position = Vector3(1.8, 2.0, 1.42)
 rotation_degrees = Vector3(0.0, 180.0, 0.0)
 text = "ARCHIVE"
 pixel_size = 0.004
 outline_size = 8
 
 [node name="Plate307" type="Label3D" parent="Rooms/CorridorA"]
-position = Vector3(15.93, 2.45, 0.0)
+position = Vector3(15.92, 2.45, 0.0)
 rotation_degrees = Vector3(0.0, -90.0, 0.0)
 text = "CONFERENCE 307"
 pixel_size = 0.004
 outline_size = 8
+
+[node name="Plate204Back" type="StaticBody3D" parent="Rooms/CorridorA"]
+position = Vector3(-5.3, 2.0, -1.434)
+script = ExtResource("4_block")
+size = Vector3(0.62, 0.22, 0.012)
+kind = "concrete"
+sign_text = ""
+model = "SignPlate"
+model_fit = true
+collide = false
+
+[node name="PlateCopyBack" type="StaticBody3D" parent="Rooms/CorridorA"]
+position = Vector3(-11.3, 2.0, 1.434)
+rotation_degrees = Vector3(0.0, 180.0, 0.0)
+script = ExtResource("4_block")
+size = Vector3(0.72, 0.22, 0.012)
+kind = "concrete"
+sign_text = ""
+model = "SignPlate"
+model_fit = true
+collide = false
+
+[node name="PlateArchiveBack" type="StaticBody3D" parent="Rooms/CorridorA"]
+position = Vector3(1.8, 2.0, 1.434)
+rotation_degrees = Vector3(0.0, 180.0, 0.0)
+script = ExtResource("4_block")
+size = Vector3(0.62, 0.22, 0.012)
+kind = "concrete"
+sign_text = ""
+model = "SignPlate"
+model_fit = true
+collide = false
+
+[node name="Plate307Back" type="StaticBody3D" parent="Rooms/CorridorA"]
+position = Vector3(15.934, 2.45, 0.0)
+rotation_degrees = Vector3(0.0, -90.0, 0.0)
+script = ExtResource("4_block")
+size = Vector3(1.05, 0.22, 0.012)
+kind = "concrete"
+sign_text = ""
+model = "SignPlate"
+model_fit = true
+collide = false
 
 [node name="Kitchenette" type="Node3D" parent="Rooms"]
 position = Vector3(5.0, 0.0, -1.5)
@@ -176,6 +293,7 @@ script = ExtResource("4_block")
 size = Vector3(1.0, 2.0, 0.7)
 kind = "concrete"
 sign_text = "COFFEE · WATER"
+model = "kit:Vending+kit:VendingGlass"
 
 [node name="Conf204" type="Node3D" parent="Rooms"]
 position = Vector3(14.0, 0.0, -3.0)
@@ -196,9 +314,64 @@ script = ExtResource("4_block")
 size = Vector3(3.2, 0.74, 1.4)
 kind = "concrete"
 sign_text = ""
+model = "ConfTable32"
+
+[node name="Chair1" type="StaticBody3D" parent="Rooms/Conf204"]
+position = Vector3(-1.1, 0.5, -1.25)
+rotation_degrees = Vector3(0.0, 0.0, 0.0)
+script = ExtResource("4_block")
+size = Vector3(0.5, 1.0, 0.5)
+kind = "concrete"
+sign_text = ""
+model = "MeetingChair"
+
+[node name="Chair2" type="StaticBody3D" parent="Rooms/Conf204"]
+position = Vector3(0.0, 0.5, -1.25)
+rotation_degrees = Vector3(0.0, 0.0, 0.0)
+script = ExtResource("4_block")
+size = Vector3(0.5, 1.0, 0.5)
+kind = "concrete"
+sign_text = ""
+model = "MeetingChair"
+
+[node name="Chair3" type="StaticBody3D" parent="Rooms/Conf204"]
+position = Vector3(1.1, 0.5, -1.25)
+rotation_degrees = Vector3(0.0, 0.0, 0.0)
+script = ExtResource("4_block")
+size = Vector3(0.5, 1.0, 0.5)
+kind = "concrete"
+sign_text = ""
+model = "MeetingChair"
+
+[node name="Chair4" type="StaticBody3D" parent="Rooms/Conf204"]
+position = Vector3(-1.1, 0.5, 0.85)
+rotation_degrees = Vector3(0.0, 180.0, 0.0)
+script = ExtResource("4_block")
+size = Vector3(0.5, 1.0, 0.5)
+kind = "concrete"
+sign_text = ""
+model = "MeetingChair"
+
+[node name="Chair5" type="StaticBody3D" parent="Rooms/Conf204"]
+position = Vector3(1.1, 0.5, 0.85)
+rotation_degrees = Vector3(0.0, 180.0, 0.0)
+script = ExtResource("4_block")
+size = Vector3(0.5, 1.0, 0.5)
+kind = "concrete"
+sign_text = ""
+model = "MeetingChair"
+
+[node name="Chair6" type="StaticBody3D" parent="Rooms/Conf204"]
+position = Vector3(-2.0, 0.5, -0.2)
+rotation_degrees = Vector3(0.0, 90.0, 0.0)
+script = ExtResource("4_block")
+size = Vector3(0.5, 1.0, 0.5)
+kind = "concrete"
+sign_text = ""
+model = "MeetingChair"
 
 [node name="Table204" type="Area3D" parent="Rooms/Conf204"]
-position = Vector3(0.0, 0.79, 0.3)
+position = Vector3(0.0, 0.765, 0.3)
 script = ExtResource("5_rcpt")
 object_id = &"rcpt.table_204"
 display_name = "TABLE · ROOM 204"
@@ -244,10 +417,12 @@ tags = PackedStringArray("printer", "special_distribution")
 
 [node name="ShredderBody" type="StaticBody3D" parent="Rooms/CopyRoom"]
 position = Vector3(3.3, 0.4, 2.3)
+rotation_degrees = Vector3(0.0, 180.0, 0.0)
 script = ExtResource("4_block")
 size = Vector3(0.5, 0.8, 0.4)
 kind = "concrete"
 sign_text = ""
+model = "Shredder"
 
 [node name="NoticeFAC022" type="Area3D" parent="Rooms/CopyRoom"]
 position = Vector3(-0.25, 1.65, 2.93)
@@ -282,10 +457,57 @@ openings = PackedStringArray()
 
 [node name="Counter" type="StaticBody3D" parent="Rooms/Archive"]
 position = Vector3(0.0, 0.45, 2.3)
+rotation_degrees = Vector3(0.0, 180.0, 0.0)
 script = ExtResource("4_block")
 size = Vector3(5.6, 0.9, 0.6)
 kind = "concrete"
 sign_text = ""
+model = "ArchiveCounter"
+
+[node name="Shelving1" type="StaticBody3D" parent="Rooms/Archive"]
+position = Vector3(-2.0, 1.05, 3.2)
+rotation_degrees = Vector3(0.0, 180.0, 0.0)
+script = ExtResource("4_block")
+size = Vector3(1.8, 2.1, 0.45)
+kind = "concrete"
+sign_text = ""
+model = "ArchiveShelving"
+
+[node name="Shelving2" type="StaticBody3D" parent="Rooms/Archive"]
+position = Vector3(0.0, 1.05, 3.2)
+rotation_degrees = Vector3(0.0, 180.0, 0.0)
+script = ExtResource("4_block")
+size = Vector3(1.8, 2.1, 0.45)
+kind = "concrete"
+sign_text = ""
+model = "ArchiveShelving"
+
+[node name="Shelving3" type="StaticBody3D" parent="Rooms/Archive"]
+position = Vector3(2.0, 1.05, 3.2)
+rotation_degrees = Vector3(0.0, 180.0, 0.0)
+script = ExtResource("4_block")
+size = Vector3(1.8, 2.1, 0.45)
+kind = "concrete"
+sign_text = ""
+model = "ArchiveShelving"
+
+[node name="Cabinet1" type="StaticBody3D" parent="Rooms/Archive"]
+position = Vector3(-3.62, 0.66, 0.0)
+rotation_degrees = Vector3(0.0, 90.0, 0.0)
+script = ExtResource("4_block")
+size = Vector3(0.47, 1.32, 0.62)
+kind = "concrete"
+sign_text = ""
+model = "FilingCabinet"
+
+[node name="Cabinet2" type="StaticBody3D" parent="Rooms/Archive"]
+position = Vector3(-3.62, 0.66, 1.0)
+rotation_degrees = Vector3(0.0, 90.0, 0.0)
+script = ExtResource("4_block")
+size = Vector3(0.47, 1.32, 0.62)
+kind = "concrete"
+sign_text = ""
+model = "FilingCabinet"
 
 [node name="TrayA" type="Area3D" parent="Rooms/Archive"]
 position = Vector3(-2.1, 0.95, 2.3)
@@ -347,10 +569,94 @@ openings = PackedStringArray("w:door:0:1.1:2.2")
 
 [node name="Table" type="StaticBody3D" parent="Rooms/Conf307"]
 position = Vector3(0.5, 0.37, 0.0)
+rotation_degrees = Vector3(0.0, 90.0, 0.0)
 script = ExtResource("4_block")
-size = Vector3(1.4, 0.74, 4.0)
+size = Vector3(4.0, 0.74, 1.4)
 kind = "concrete"
 sign_text = ""
+model = "ConfTable40"
+
+[node name="Chair1" type="StaticBody3D" parent="Rooms/Conf307"]
+position = Vector3(1.55, 0.5, -1.3)
+rotation_degrees = Vector3(0.0, -90.0, 0.0)
+script = ExtResource("4_block")
+size = Vector3(0.5, 1.0, 0.5)
+kind = "concrete"
+sign_text = ""
+model = "MeetingChair"
+
+[node name="Chair2" type="StaticBody3D" parent="Rooms/Conf307"]
+position = Vector3(1.55, 0.5, 0.0)
+rotation_degrees = Vector3(0.0, -90.0, 0.0)
+script = ExtResource("4_block")
+size = Vector3(0.5, 1.0, 0.5)
+kind = "concrete"
+sign_text = ""
+model = "MeetingChair"
+
+[node name="Chair3" type="StaticBody3D" parent="Rooms/Conf307"]
+position = Vector3(1.55, 0.5, 1.3)
+rotation_degrees = Vector3(0.0, -90.0, 0.0)
+script = ExtResource("4_block")
+size = Vector3(0.5, 1.0, 0.5)
+kind = "concrete"
+sign_text = ""
+model = "MeetingChair"
+
+[node name="Chair4" type="StaticBody3D" parent="Rooms/Conf307"]
+position = Vector3(-0.55, 0.5, -1.3)
+rotation_degrees = Vector3(0.0, 90.0, 0.0)
+script = ExtResource("4_block")
+size = Vector3(0.5, 1.0, 0.5)
+kind = "concrete"
+sign_text = ""
+model = "MeetingChair"
+
+[node name="Chair5" type="StaticBody3D" parent="Rooms/Conf307"]
+position = Vector3(-0.55, 0.5, 1.3)
+rotation_degrees = Vector3(0.0, 90.0, 0.0)
+script = ExtResource("4_block")
+size = Vector3(0.5, 1.0, 0.5)
+kind = "concrete"
+sign_text = ""
+model = "MeetingChair"
+
+[node name="Chair6" type="StaticBody3D" parent="Rooms/Conf307"]
+position = Vector3(0.5, 0.5, 2.35)
+rotation_degrees = Vector3(0.0, 180.0, 0.0)
+script = ExtResource("4_block")
+size = Vector3(0.5, 1.0, 0.5)
+kind = "concrete"
+sign_text = ""
+model = "MeetingChair"
+
+[node name="Chair7" type="StaticBody3D" parent="Rooms/Conf307"]
+position = Vector3(0.5, 0.5, -2.35)
+rotation_degrees = Vector3(0.0, 0.0, 0.0)
+script = ExtResource("4_block")
+size = Vector3(0.5, 1.0, 0.5)
+kind = "concrete"
+sign_text = ""
+model = "MeetingChair"
+
+[node name="Projector" type="StaticBody3D" parent="Rooms/Conf307"]
+position = Vector3(0.5, 2.75, 0.0)
+script = ExtResource("4_block")
+size = Vector3(0.4, 0.5, 0.4)
+kind = "concrete"
+sign_text = ""
+model = "Projector"
+collide = false
+
+[node name="Screen" type="StaticBody3D" parent="Rooms/Conf307"]
+position = Vector3(3.93, 2.65, 0.0)
+rotation_degrees = Vector3(0.0, -90.0, 0.0)
+script = ExtResource("4_block")
+size = Vector3(2.2, 0.1, 0.2)
+kind = "concrete"
+sign_text = ""
+model = "ProjScreen"
+collide = false
 
 [node name="Doors" type="Node3D" parent="."]
 

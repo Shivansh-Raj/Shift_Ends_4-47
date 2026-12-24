@@ -46,7 +46,7 @@ var _card_mesh: MeshInstance3D
 
 
 func _ready() -> void:
-	OfficeKit.put(self, "Desk", Vector3.ZERO)
+	OfficeProps.put(self, "WorkDesk", Vector3.ZERO)       # the comic's prologue keeps its own kit desk (office.glb)
 	var body := StaticBody3D.new()
 	body.collision_layer = 1
 	var cs := CollisionShape3D.new()
@@ -57,12 +57,12 @@ func _ready() -> void:
 	body.add_child(cs)
 	add_child(body)
 	_monitor()
-	keyboard = OfficeKit.put(self, "Keyboard", Vector3(0, 0.74, 0.12))
+	keyboard = OfficeProps.put(self, "Keyboard104", Vector3(0, 0.74, 0.12))
 	_mouse()
 	_lamp()
 	_props()
 	_drawer()
-	var chair := OfficeKit.put(self, "OfficeChair", Vector3(0, 0, 0.62), PI)
+	var chair := OfficeProps.put(self, "TaskChair", Vector3(0, 0, 0.62), PI)   # the employee's chair: olive, his alone
 	OfficeKit.put(self, "Bin", Vector3(0.75, 0, 0.3))
 	seat = Seat.new()
 	seat.name = "Seat"
@@ -91,7 +91,7 @@ func _ready() -> void:
 # ------------------------------------------------------------------ the monitor
 
 func _monitor() -> void:
-	var mon := OfficeKit.put(self, "Monitor", Vector3(0, 0.74, -0.2))
+	var mon := OfficeProps.put(self, "Monitor24", Vector3(0, 0.74, -0.2))
 	vp = SubViewport.new()
 	vp.name = "ScreenUI"
 	vp.size = UI_SIZE
@@ -166,7 +166,7 @@ func _process(dt: float) -> void:
 	screen_mat.albedo_color = Color(0.08, 0.09, 0.1).lerp(Color.WHITE, k)
 	glow.light_energy = 0.75 * k
 	_mouse_off = _mouse_off.lerp(Vector2.ZERO, 1.0 - exp(-1.5 * dt)) if not using else _mouse_off
-	mouse.position = Vector3(0.3 + _mouse_off.x, 0.745, 0.14 + _mouse_off.y)
+	mouse.position = Vector3(0.3 + _mouse_off.x, 0.751, 0.14 + _mouse_off.y)
 
 
 func _player() -> OfficePlayer:
@@ -177,17 +177,8 @@ func _player() -> OfficePlayer:
 # ------------------------------------------------------------------ keyboard and mouse (moved by the hands)
 
 func _mouse() -> void:
-	mouse = MeshInstance3D.new()
-	mouse.name = "Mouse"
-	var bm := BoxMesh.new()
-	bm.size = Vector3(0.062, 0.03, 0.105)
-	(mouse as MeshInstance3D).mesh = bm
-	var m := StandardMaterial3D.new()
-	m.albedo_color = Color(0.16, 0.17, 0.18)
-	m.roughness = 0.6
-	(mouse as MeshInstance3D).material_override = m
-	add_child(mouse)
-	mouse.position = Vector3(0.3, 0.745, 0.14)
+	OfficeProps.put(self, "MousePad", Vector3(0.3, 0.74, 0.14))
+	mouse = OfficeProps.put(self, "Mouse", Vector3(0.3, 0.751, 0.14))
 
 
 ## The cursor moved (pixels on the UI): the mouse moves under the hand, a little, and drifts back to centre later.
@@ -214,7 +205,7 @@ func hand_anchor(h: String, working: bool) -> Dictionary:
 # ------------------------------------------------------------------ the lamp
 
 func _lamp() -> void:
-	OfficeKit.put(self, "DeskLamp", Vector3(-0.56, 0.74, -0.2), 0.5)
+	OfficeProps.put(self, "DeskLamp2", Vector3(-0.56, 0.74, -0.2), 0.5)
 	lamp = SpotLight3D.new()
 	lamp.light_color = Color(1.0, 0.94, 0.82)
 	lamp.light_energy = _lamp_energy
@@ -238,12 +229,16 @@ func _lamp() -> void:
 
 func _props() -> void:
 	OfficeKit.put(self, "Notepad", Vector3(-0.38, 0.74, 0.12), 0.25)
+	OfficeProps.put(self, "DeskPhone", Vector3(-0.6, 0.74, 0.06), 0.25)        # set dressing: a working desk, not props
+	OfficeProps.put(self, "PenCup", Vector3(-0.36, 0.74, -0.1))
+	OfficeProps.put(self, "Stapler", Vector3(0.17, 0.74, -0.08), 0.3)
+	OfficeProps.put(self, "Folders", Vector3(-0.3, 0.74, -0.26), PI * 0.5 + 0.05)
 	var note := _prop("obj.notepad_0447", Vector3(-0.38, 0.76, 0.12), Vector3(0.2, 0.06, 0.26))
 	note.prompt_fn = func(_c: Dictionary) -> Dictionary: return {"primary": "Read the notepad"}
 	note.primary_fn = func(c: Dictionary) -> void:
 		(c.player as OfficePlayer).hands.reach(note.global_position, "grab")
 		_read(c, "TO DO\n\n- Q4 numbers (again)\n- timesheet\n- call home\n\nA circle, drawn over and over in fountain pen. It never quite closes.")
-	mug = OfficeKit.put(self, "Mug", Vector3(0.36, 0.74, -0.02))
+	mug = OfficeProps.put(self, "Mug2", Vector3(0.36, 0.74, -0.02))
 	var cup := _prop("obj.mug_0447", Vector3(0.36, 0.8, -0.02), Vector3(0.12, 0.14, 0.12))
 	cup.prompt_fn = func(c: Dictionary) -> Dictionary:
 		return {"primary": "Drink the coffee"} if (c.player as OfficePlayer).seat == seat else {"info": "Your coffee. Cold by now."}
@@ -253,38 +248,20 @@ func _props() -> void:
 			return
 		Shift.perform({"verb": "drink", "args": {}})
 		p.hands.drink(mug)
-	var cardm := MeshInstance3D.new()                  # a folded card (the kit's "Frame" is the lift display, not a frame)
-	var cbm := BoxMesh.new()
-	cbm.size = Vector3(0.105, 0.14, 0.004)
-	cardm.mesh = cbm
-	var ccm := StandardMaterial3D.new()
-	ccm.albedo_color = Color(0.93, 0.88, 0.8)
-	cardm.material_override = ccm
-	add_child(cardm)
-	cardm.position = Vector3(0.24, 0.81, -0.31)
-	cardm.rotation_degrees = Vector3(-14, -18, 0)
-	var card := _prop("obj.card_0447", cardm.position, Vector3(0.14, 0.18, 0.08))
+	var cardm := OfficeProps.put(self, "TentCard", Vector3(0.24, 0.74, -0.31), deg_to_rad(-18))   # a folded card
+	var card := _prop("obj.card_0447", cardm.position + Vector3(0, 0.07, 0), Vector3(0.14, 0.18, 0.08))
 	card.prompt_fn = func(_c: Dictionary) -> Dictionary: return {"primary": "Look at the card"}
 	card.primary_fn = func(c: Dictionary) -> void:
 		(c.player as OfficePlayer).hands.reach(card.global_position, "grab")
 		_read(c, "A card propped against the monitor.\n\n\"Don't work too hard, love.\"")
-	var badge := MeshInstance3D.new()
-	var bb := BoxMesh.new()
-	bb.size = Vector3(0.054, 0.003, 0.086)
-	badge.mesh = bb
-	var bmat := StandardMaterial3D.new()
-	bmat.albedo_color = Color(0.86, 0.88, 0.9)
-	badge.material_override = bmat
-	add_child(badge)
-	badge.position = Vector3(-0.2, 0.742, 0.24)
-	badge.rotation.y = 0.35
+	var badge := OfficeProps.put(self, "IDBadge", Vector3(-0.2, 0.74, 0.24), 0.35)
 	var bl := Label3D.new()
 	bl.text = "EMPLOYEE\n%s" % Content.employee_id()
 	bl.pixel_size = 0.0007
 	bl.modulate = Color(0.1, 0.12, 0.2)
 	bl.outline_size = 0
 	bl.rotation_degrees = Vector3(-90, 0, 0)
-	bl.position = Vector3(0, 0.002, 0.01)
+	bl.position = Vector3(0, 0.0036, 0.005)
 	badge.add_child(bl)
 	var bp := _prop("obj.badge_0447", badge.position + Vector3(0, 0.02, 0), Vector3(0.1, 0.05, 0.12))
 	bp.prompt_fn = func(_c: Dictionary) -> Dictionary: return {"primary": "Look at your badge"}
@@ -325,21 +302,7 @@ func _drawer() -> void:
 	drawer.name = "Drawer"
 	add_child(drawer)
 	drawer.position = Vector3(0.42, 0.6, -0.02)
-	var box := MeshInstance3D.new()
-	var bm := BoxMesh.new()
-	bm.size = Vector3(0.4, 0.13, 0.5)
-	box.mesh = bm
-	var m := StandardMaterial3D.new()
-	m.albedo_color = Color(0.32, 0.33, 0.35)
-	box.material_override = m
-	drawer.add_child(box)
-	var front := MeshInstance3D.new()
-	var fm := BoxMesh.new()
-	fm.size = Vector3(0.42, 0.15, 0.02)
-	front.mesh = fm
-	front.material_override = m
-	drawer.add_child(front)
-	front.position = Vector3(0, 0, 0.26)
+	OfficeProps.put(drawer, "DeskDrawer")               # hollow: front at z 0.27 (flush with the pedestal), floor at -0.055
 	var handle := _prop("obj.drawer_0447", Vector3(0.42, 0.6, 0.3), Vector3(0.36, 0.13, 0.08))
 	handle.prompt_fn = func(_c: Dictionary) -> Dictionary: return {"primary": "%s the drawer" % ("Close" if _drawer_open else "Open")}
 	handle.primary_fn = func(c: Dictionary) -> void:
@@ -350,20 +313,12 @@ func _drawer() -> void:
 		t.tween_property(drawer, "position:z", 0.28 if _drawer_open else -0.02, 0.3)
 		t.parallel().tween_property(handle, "position:z", 0.6 if _drawer_open else 0.3, 0.3)
 	# what is inside rides with the drawer (content: narrative.json "drawer")
-	var card_mesh := MeshInstance3D.new()
-	var cm := BoxMesh.new()
-	cm.size = Vector3(0.054, 0.003, 0.086)
-	card_mesh.mesh = cm
-	var cmat := StandardMaterial3D.new()
-	cmat.albedo_color = Color(0.25, 0.45, 0.7)
-	card_mesh.material_override = cmat
-	drawer.add_child(card_mesh)
-	card_mesh.position = Vector3(0.05, 0.07, 0.05)
+	var card_mesh := OfficeProps.put(drawer, "AccessCard", Vector3(0.05, -0.054, 0.05), 0.3)
 	var take := DeskProp.new()
 	take.object_id = &"obj.access_card_0447"
-	take.size = Vector3(0.12, 0.06, 0.12)
+	take.size = Vector3(0.14, 0.08, 0.14)
 	drawer.add_child(take)
-	take.position = card_mesh.position
+	take.position = card_mesh.position + Vector3(0, 0.03, 0)
 	take.prompt_fn = func(_c: Dictionary) -> Dictionary:
 		return {"primary": "Take the access card"} if _drawer_open and Shift.active and (Shift.ws.d.drawer as Array).has("item.access_card") else {}
 	take.primary_fn = func(c: Dictionary) -> void:

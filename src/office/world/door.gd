@@ -50,13 +50,19 @@ func _ready() -> void:
 	cs.shape = bs
 	cs.position = Vector3(0, height * 0.5, 0)
 	leaf.add_child(cs)
-	var mi := MeshInstance3D.new()
-	var bm := BoxMesh.new()
-	bm.size = size
-	mi.mesh = bm
-	mi.material_override = PlaceholderArt.material("concrete")
-	mi.position = cs.position
-	leaf.add_child(mi)
+	if Engine.is_editor_hint():
+		var mi := MeshInstance3D.new()
+		var bm := BoxMesh.new()
+		bm.size = size
+		mi.mesh = bm
+		mi.position = cs.position
+		leaf.add_child(mi)
+	else:
+		# the modelled leaf (lever on the free edge, kick plates, hinges on the hinge edge) and a frame round the opening;
+		# both are built for 1.1 x 2.2 and scaled to this door. The collision box and the handle's aim box are unchanged.
+		var k := Vector3(width / 1.1, height / 2.2, 1.0)
+		OfficeProps.put(leaf, "DoorLeaf").scale = k
+		OfficeProps.put(self, "DoorFrame").scale = k
 	handle = DoorHandle.new()
 	handle.name = "Handle"
 	handle.door = self

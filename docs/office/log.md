@@ -349,3 +349,90 @@ Phase 5 was committed as `8aac4eb`.
 - the 204 sign always says MEETING IN PROGRESS, even before 00:20;
 - the stand-ins have no collision;
 - part 1 has no content between the return beat and 00:12 (quit there).
+
+---
+
+## Gate playtest fixes and visual pass (2026-12-24) · the Phase 6 gate is still AWAITING YOUR PLAYTEST
+
+### A. Generated-mail script error (commit `f8fd8f5`)
+
+**Root cause:** `MailService.mark_read()` read `effects_on_open` from the authored content (`defs[id]`). Generated mail (compliance notices, the 01:15 audit) lives in `WorldState.mail_gen` and has no content entry. Opening one raised a script error part-way through the `read_mail` action.
+
+**Fix:** a lookup with a fallback; generated mail has no open effects. Authored mail is unchanged.
+
+**Tests:**
+- generated mail is opened through the real inbox button (the playtest path);
+- no script error (the new `tests/support/error_counter.gd` `Logger`); read state and time; the text on screen;
+- authored mail still reads.
+
+Both suites fail on the old code and pass on the fixed code.
+
+### B. Visual pass: greybox props replaced by modelled, textured assets
+
+This is not Phase 7: no lighting, audio or room-shell work, and the layout is the same.
+
+**Pipeline:** the existing scripted Blender toolchain.
+- `tools/art/make_office_textures.py`: a 4×4 PBR atlas `office_props` (2048 px; albedo / normal / ORM). Muted palette: walnut, aged beige laminate, office-grey powder coat, charcoal plastic, brushed steel, olive and charcoal fabric, rubber, institutional green enamel, restrained red, cardboard, paper, screen glass, LED, door veneer, label card.
+- `tools/art/build_office_props.py` → `assets/models/office_props.glb` (38 pieces, soft-edged geometry).
+- `OfficeProps` loads them with the same character shader as everything else.
+- `office.glb` (the comic's kit) is untouched, so the prologue keeps its look.
+- `meshlib.tube` gained an optional `phase` (default unchanged) to keep UV seams off face centres.
+
+**Replaced:**
+
+| Before | After |
+|---|---|
+| Employee desk (kit pieces) | `WorkDesk`: laminate top with edge band, panel end, pedestal with drawers, pulls, label holders, modesty panel, grommet |
+| | the **animated drawer** is a hollow `DeskDrawer`, flush with the pedestal; the access card lies on its floor |
+| | `Monitor24`, `Keyboard104` (same footprint), `Mouse` and `MousePad` |
+| | `DeskLamp2` (the warm spot light sits in its shade), `Mug2` |
+| | `TentCard`, `IDBadge`, `AccessCard` |
+| | new dressing: `DeskPhone`, `PenCup`, `Stapler`, `Folders` |
+| Employee chair (kit) | `TaskChair`: olive, his alone; five-star base with casters, gas lift, height lever, arms. It still rolls on sit and stand |
+| Colleague desks (blocks) | `ColleagueDesk` ×4, `ManagerDesk` (Desk 3B, centre clear for its tray), each with a `TaskChairChar` |
+| Trays (boxes) | `LetterTray` (desk), `LetterTrayChar` (Desk 3B), red `DeliveryTray` on a green `DeliveryStand` (Room 204), steel `ArchiveTray` A–E with label cards |
+| | chosen by tag; ids and tags unchanged |
+| Paper (one stretched slab) | one modelled stapled report per copy (`ReportStack`, 4.2 mm), slightly askew, resting on the tray floor; deep trays portrait, shallow landscape |
+| Printers (boxes) | `Copier`: paper deck with three drawers (handles, level windows), engine body, vents, recessed output bin, exit slot, scanner lid and feeder, console with screen, keypad and status lights |
+| | the display text is on the console screen |
+| | the animated reports come out of the exit slot and land exactly where the bin draws that copy, so the hand-over does not jump |
+| Shredder (block) | `Shredder` |
+| Archive (block) | `ArchiveCounter`, 3× `ArchiveShelving` (document boxes, binders, labels), 2× `FilingCabinet` |
+| Conference rooms (blocks) | `ConfTable32` / `ConfTable40`, `MeetingChair` ×13, `Projector`, `ProjScreen` (307) |
+| Doors (boxes) | `DoorLeaf` (veneer, steel kick plates, lever on the free edge, hinges) and `DoorFrame` (green, round each opening) |
+| Kitchenette vending (block) | the existing kit `Vending` + `VendingGlass` (reused) |
+| Corridor signs | `SignPlate` backings behind the room plates |
+| Desk pod | 2× `FilingCabinet` |
+
+**Gameplay preserved:**
+- every collision box, aim box, id and tag is unchanged; greybox blocks keep their size when they show a model;
+- the door handle's aim box still spans the leaf;
+- the only positional changes:
+  - the Room 204 table receptacle moved 2.5 cm down, so paper rests on the table top;
+  - the printer's output bin, panel and display moved onto the model;
+- new chairs have small collision boxes placed clear of every route, tray and door used by the slice;
+- task, policy, event, content and movement code are untouched.
+
+**Verified:**
+- `tools/test.sh all`: 28 suites. One full run had a timing blip in the runner's m2 suite (chunk build 61.7 ms under load; 9.7 ms on rerun, and no runner code changed).
+- The runner launches and plays.
+- Screenshots of the seven requested views, before and after, plus close-ups: `docs/office/art/before_after.jpg`, `docs/office/art/closeups.jpg` (`spike/office_art_shots`).
+- **Performance** (`spike/office_perf`, Radeon Pro 5500M, all viewports):
+
+| Measure | Before (`f8fd8f5`) | After |
+|---|---|---|
+| GPU time per frame | 9.3–10.7 ms | 10.5–11.7 ms |
+| Draw calls | 40–131 | 38–137 |
+| Triangles | 1k–10k | 18k–68k |
+| CPU | ~0.4 ms | ~0.4 ms |
+
+60 fps (vsync) held in both, except one view that sampled below 60 fps in both builds.
+
+**Still placeholder, or not done:**
+- the meeting stand-ins (grey capsules: the colleagues are Phase 8);
+- room shells, ceilings and lights (Phase 7 lighting pass);
+- the Notepad and the bin are reused kit pieces;
+- the notices are paper planes (already textured);
+- the NOW SERVING board;
+- no door vision panels, no wall-mounted noticeboards;
+- the comic's prologue desk is the older kit desk, so the match cut lands on a more detailed desk (same footprint and positions).
