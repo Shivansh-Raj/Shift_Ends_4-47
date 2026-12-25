@@ -159,6 +159,19 @@ func _build(state: WorldState) -> void:
 	horror.enabled = not (OS.get_cmdline_user_args().has("--nohorror") or OS.get_cmdline_args().has("--nohorror"))
 	replay = ReplayEngine.new()
 	replay.setup(ws, effects.notes, _log)
+	replay.create_paper = func(doc: String, ver: String, ref: String, content: Dictionary, at: String) -> String:
+		var sid := items.create(doc, ver, 1, ref, content, {"kind": "place", "id": at})
+		effects.notes.append({"kind": "items"})
+		return sid
+	replay.docs_content = func(doc: String, ver: String, ref: String) -> Dictionary: return docs.content_of(doc, ver, {"job_ref": ref})
+	replay.active_docs = func() -> Array:
+		var out := []
+		for id: String in ws.d.tasks:
+			if String(ws.d.tasks[id].status) in ["active", "pending"]:
+				for o: Dictionary in tasks.def_of(id).get("objectives", []):
+					if o.has("doc"):
+						out.append(String(o.doc))
+		return out
 	effects.replay = replay
 	exit = ExitEngine.new()
 	exit.setup(ws, Content.exit_cfg, fact, _log, places)

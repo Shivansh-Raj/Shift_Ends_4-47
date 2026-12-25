@@ -142,6 +142,8 @@ func inspect_paper() -> void:
 		return
 	hands.inspecting = true
 	var st := Shift.items.get_stack(String(carry.stack.id))
+	if (st.get("content", {}) as Dictionary).has("routing") and String((Shift.replay.st().active as Dictionary).get("stage", "")) == "paper":
+		Shift.replay_report("paper", true)                # R2: reading the routing slip is the sighting
 	var w := OfficeWorld.of(self)
 	if w:
 		w.notice_read.emit(_Sheet.new(st, self))
@@ -163,6 +165,8 @@ class _Sheet:
 				lines.append("%s: %s" % [String(k).capitalize(), str(f[k])])
 		lines.append("Classification: %s" % String(c.get("classification", "")).to_upper())
 		lines.append("Job reference stamp: %s" % (String(c.job_ref) if String(c.get("job_ref", "")) != "" else "none"))
+		if c.has("routing"):                   # R2: a routing slip clipped to it
+			lines.append("Routing slip: From %s · %s · %s" % [String(c.routing.from), ShiftTime.format_12h(int(c.routing.t)), String(c.routing.get("note", ""))])
 		if c.has("stamps"):                    # T3: initials on the form (who, when)
 			lines.append("Initialled: %s" % ", ".join((c.stamps as Array).map(func(x: Dictionary) -> String:
 				return "%s (%s)" % [{"hr": "HR", "mgmt": "Management"}.get(String(x.office), String(x.office)), ShiftTime.format_12h(int(x.t))])))

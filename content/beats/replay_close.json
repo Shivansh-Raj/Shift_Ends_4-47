@@ -1,0 +1,12 @@
+{
+ "_doc": "R2: the distant sighting comes back later in the night, closer behind you each time (the echo is 8 minutes old after 02:30, 3 after 03:30: ReplayEngine.min_age). Same rules: out of view, never toward you.",
+ "id": "beat.replay_close",
+ "weight": 3,
+ "cooldown": 1800,
+ "group": "replay",
+ "group_gap": 1200,
+ "from": "02:30",
+ "until": "04:40",
+ "when": {"all": [{"fact": "replay.echo_points", "gte": 6}, {"fact": "replay.active", "eq": ""}]},
+ "effects": [{"type": "replay", "stage": "distant"}]
+}

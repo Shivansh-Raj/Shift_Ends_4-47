@@ -13,6 +13,11 @@ extends RefCounted
 ##   desk     seated at YOUR desk, in your posture, typing; seen from across the floor
 ##   printer  a job in the printer's log, released by 0447 at a time you were somewhere else (your own last job, again)
 ##   lift     the lift's button for the floor you were about to choose is already lit
+## R2 (stages 4–5, presence and replacement):
+##   paper    a copy of a paper you printed earlier is in your desk tray with a routing slip: "From 0447 · for your file"
+##            (real paper that counts for nothing: never a document an open assignment needs)
+##   signin   the Reception sign-in book has a second line in your number: 0447 · VISITOR; the time clock's face agrees
+##   and the echo comes closer as the night goes on: 15 minutes behind you, then 8 (02:30), then 3 (03:30)
 ## Rules: never a chase; never close with its face visible; every sighting maps to something you actually did; the
 ## record is never work (an imitated print job is LOGGED, not printed, so it counts for nothing).
 ## Engine rule: no Node here.
@@ -21,13 +26,17 @@ const TRACK_STEP := 1.5            ## metres between breadcrumbs
 const TRACK_CAP := 1500
 const ECHO_MIN_AGE := 15 * 60      ## a sighting replays something at least this old (game seconds)
 const ECHO_MAX_AGE := 120 * 60
-const STAGES := ["distant", "desk", "printer", "lift"]
-const STAGE_SECS := {"distant": 240, "desk": 360, "printer": 3000, "lift": 4500}   ## how long a sighting may wait to be seen (beat = game seconds, 5 per real second)
+const STAGES := ["distant", "desk", "printer", "lift", "paper", "signin"]
+const STAGE_SECS := {"distant": 240, "desk": 360, "printer": 3000, "lift": 4500, "paper": 4500, "signin": 6000}   ## how long a sighting may wait to be seen (beat = game seconds, 5 per real second)
 
 var ws: WorldState
 var notes: Array = []              ## shared with Effects (Shift flushes them)
 var printers: Callable             ## () -> Array of printer object ids (from Shift.places)
 var trace_fn: Callable
+var create_paper: Callable         ## R2: (doc, version, job_ref, content, place) -> stack id (Items.create via Shift)
+var docs_content: Callable         ## R2: (doc, version, job_ref) -> frozen content
+var active_docs: Callable          ## R2: () -> Array of documents any open assignment still needs
+const DESK_TRAY := "rcpt.desk_tray"
 
 
 func setup(state: WorldState, effect_notes: Array, log_fn: Callable) -> void:
@@ -37,7 +46,15 @@ func setup(state: WorldState, effect_notes: Array, log_fn: Callable) -> void:
 
 
 static func fresh_state() -> Dictionary:
-	return {"track": [], "prints": [], "rides": [], "active": {}, "log": [], "printer_echo": {}, "lift_echo": {}}
+	return {"track": [], "prints": [], "rides": [], "active": {}, "log": [], "printer_echo": {}, "lift_echo": {}, "paper": {}, "signin": {}}
+
+
+## R2: the paper to echo: your most recent own print, old enough, of a document no open assignment needs ({} = none).
+func paper_candidate() -> Dictionary:
+	var busy: Array = active_docs.call() if active_docs.is_valid() else []
+	var own: Array = (st().prints as Array).filter(func(p: Dictionary) -> bool:
+		return int(p.t) <= ws.t() - ECHO_MIN_AGE and not busy.has(String(p.doc)) and String(p.doc) != "doc.test_page")
+	return {} if own.is_empty() else own.back()
 
 
 func st() -> Dictionary:
@@ -72,12 +89,22 @@ func note_ride(lift: String, to_floor: int) -> void:
 	(st().rides as Array).append({"t": ws.t(), "lift": lift, "floor": to_floor})
 
 
+## R2: "a little later each time": how far behind you the echo is at time t (game seconds).
+static func min_age(t: int) -> int:
+	if t >= Content.time("03:30"):
+		return 3 * 60
+	if t >= Content.time("02:30"):
+		return 8 * 60
+	return ECHO_MIN_AGE
+
+
 ## Breadcrumbs old enough to be echoed now (oldest first). Not in the room the player is in.
 func echo_points(now := -1) -> Array:
 	var t := ws.t() if now < 0 else now
 	var room := String(ws.d.player.room)
+	var age := min_age(t)
 	return (st().track as Array).filter(func(p: Array) -> bool:
-		return int(p[0]) <= t - ECHO_MIN_AGE and int(p[0]) >= t - ECHO_MAX_AGE and String(p[5]) != room)
+		return int(p[0]) <= t - age and int(p[0]) >= t - ECHO_MAX_AGE and String(p[5]) != room)
 
 
 # ------------------------------------------------------------------------------------------------------------ facts
@@ -93,6 +120,10 @@ func fact(key: String, desk_room: String) -> Variant:
 			return (st().prints as Array).filter(func(p: Dictionary) -> bool: return int(p.t) <= ws.t() - ECHO_MIN_AGE).size()
 		"rides":
 			return (st().rides as Array).size()
+		"paper_ok":                                 # R2: a paper of yours could be echoed now
+			return not paper_candidate().is_empty()
+		"replaced":                                 # R2: the records have you twice (the sign-in book)
+			return not (st().signin as Dictionary).is_empty()
 		"active":
 			return String((st().active as Dictionary).get("stage", ""))
 		"away_s":
@@ -134,8 +165,21 @@ func start(stage: String, source: String) -> void:
 			var last: Dictionary = rides.back()
 			s.lift_echo = {"lift": String(last.lift), "t": ws.t(), "armed": true}
 			a["ref"] = "your ride at %s" % ShiftTime.format_12h(int(last.t))
+		"paper":
+			var pick := paper_candidate()
+			if pick.is_empty() or create_paper.is_null():
+				return
+			var content: Dictionary = docs_content.call(String(pick.doc), String(pick.version), String(pick.job_ref))
+			content["routing"] = {"from": "0447", "t": ws.t(), "note": "For your file."}
+			var sid: String = create_paper.call(String(pick.doc), String(pick.version), String(pick.job_ref), content, DESK_TRAY)
+			s.paper = {"stack": sid, "t": ws.t(), "of": int(pick.t), "doc": String(pick.doc)}
+			a["ref"] = "your print at %s" % ShiftTime.format_12h(int(pick.t))
+		"signin":
+			s.signin = {"t": ws.t()}
+			a["ref"] = "your arrival"
 	s.active = a
 	notes.append({"kind": "cue", "cue": "replay", "stage": stage})
+	notes.append({"kind": "state", "path": "replay.%s" % stage})
 	trace_fn.call({"kind": "replay", "t": ws.t(), "stage": stage})
 
 

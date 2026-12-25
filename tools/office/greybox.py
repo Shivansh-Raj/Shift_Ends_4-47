@@ -10,7 +10,7 @@ SCRIPTS = {
  "desk": "res://src/office/world/desk_station.gd", "occupancy": "res://src/office/world/occupancy.gd",
  "lift": "res://src/office/world/elevator.gd",
  "tclock": "res://src/office/world/time_clock.gd", "secdesk": "res://src/office/world/security_desk.gd", "rdoor": "res://src/office/world/revolving_door.gd",
- "switch": "res://src/office/world/switch.gd", "inspect": "res://src/office/world/inspectable.gd", "lamp": "res://src/office/world/state_lamp.gd", "stamp": "res://src/office/world/stamp_pad.gd",
+ "switch": "res://src/office/world/switch.gd", "inspect": "res://src/office/world/inspectable.gd", "lamp": "res://src/office/world/state_lamp.gd", "stamp": "res://src/office/world/stamp_pad.gd", "signin": "res://src/office/world/sign_in_book.gd",
 }
 ids = {k: f"{i+1}_{k}" for i, k in enumerate(SCRIPTS)}
 out = []
@@ -182,6 +182,7 @@ node("PlateReception", "Label3D", r, pos=(0, 2.0, -4.38), text="RECEPTION", pixe
 node("TimeClock", "Area3D", r, "tclock", pos=(2.2, 1.4, -4.37), object_id="&obj.time_clock", display_name="Time clock", tags=["time_clock"])
 block(r, "SecurityDeskBody", (-3.0, 0.45, -1.2), (2.2, 0.9, 0.8), "SECURITY", model="ArchiveCounter", fit=True)
 node("SecurityTerminal", "Area3D", r, "secdesk", pos=(-3.0, 1.15, -1.2), object_id="&obj.security_desk", display_name="Security desk", tags=["security_desk"])
+node("SignInBook", "Area3D", r, "signin", pos=(-2.25, 0.92, -1.05), rot=180, object_id="&obj.signin_book", display_name="Sign-in book")
 for k, z in enumerate((-0.6, 0.6, 1.8)):
     chair(r, "WaitingChair%d" % (k + 1), 5.2, z, -90, "MeetingChair")
 

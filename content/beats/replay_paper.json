@@ -1,0 +1,12 @@
+{
+ "_doc": "R2 stage 4 (presence): while you are away from your desk, a copy of a paper you printed earlier arrives in your desk tray with a routing slip: From 0447, for your file. Real paper that counts for nothing (never a document an open assignment needs). Reading it is the sighting.",
+ "id": "beat.replay_paper",
+ "weight": 4,
+ "once": true,
+ "group": "replay",
+ "group_gap": 1200,
+ "from": "02:30",
+ "until": "03:40",
+ "when": {"all": [{"fact": "replay.paper_ok", "eq": true}, {"fact": "player.room", "ne": "room.desk_pod"}, {"fact": "replay.active", "eq": ""}]},
+ "effects": [{"type": "replay", "stage": "paper"}]
+}

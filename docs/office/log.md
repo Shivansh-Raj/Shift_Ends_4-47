@@ -793,3 +793,17 @@ None of these contains a supernatural event except the lift overload (a selected
 **Lift encounter (overload):** a boarding anomaly (content/lifts.json, `phase: board`, once a shift, from 02:00): the display counts 2, 3, 4, OVERLOAD, a buzzer and "Please, someone step out." The doors stay open and the car will not move (no ride is attempted, so state never disagrees with the car); step out and it is an ordinary lift. The other approved lift encounter (the button already lit) is R1's lift imitation.
 
 **Tests:** `tests/office_t3_test` (50 checks). `office_h2` updated for the seventh requirement (the request hands you the handover). `office_desk`: the desk-stance check waits for two rendered frames (it failed on a clean R1 checkout too: a slow first frame can pass all six physics steps before any rendered one). Screenshots: `spike/office_t3_shots`.
+
+## 2026-12-25 — R2: the Replay, stages 4–5 (presence and replacement)
+
+Records only; nothing chases, nothing is a hidden requirement, and none of it touches the work.
+
+| Stage | Beat (window) | What you find | Seen when |
+|---|---|---|---|
+| closer | `beat.replay_close` (02:30–04:40) | the distant sighting again, but closer behind you: the echo is 8 minutes old after 02:30 and 3 after 03:30 (15 before) | as R1 |
+| presence | `beat.replay_paper` (02:30–03:40, once, while you are away from your desk) | a copy of a paper you printed earlier in your desk tray, with a routing slip "From 0447 · 2:35 AM · For your file." Real paper (conserved) that counts for nothing: never a document an open assignment needs | you read it |
+| replacement | `beat.replay_signin` (03:30–04:40, once, while you are not in Reception) | the sign-in book on the Security desk has you twice: 10:58 PM 0447 EMPLOYEE, then 0447 VISITOR, host: Operations. The time clock's face reads 0447 · VISITOR. Clocking out still works | you read the book |
+
+**New pieces:** `SignInBook` (Security desk, reads from state), `ReplayEngine.min_age`, the paper candidate rule, routing slips on paper (shown when you read it), facts `replay.paper_ok` and `replay.replaced`.
+
+**Tests:** `tests/office_r2_test` (17 checks). Screenshots: `spike/office_r2_shots`.

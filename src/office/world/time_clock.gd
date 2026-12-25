@@ -47,4 +47,7 @@ func refresh() -> void:
 		return
 	var ws: WorldState = Shift.ws
 	var out: bool = bool(ws.flag("exit.punched"))
-	_face.text = "TIME CLOCK\n%s\n%s" % [Content.employee_id(), ("OUT  %s" % ShiftTime.format(int(ws.d.flags.get("exit.punched_t", 0)))) if out else "IN   %s" % ShiftTime.format(Content.shift_start_s())]
+	var who := Content.employee_id()
+	if not (Shift.replay.st().get("signin", {}) as Dictionary).is_empty():
+		who += " · VISITOR"                            # R2: the records have you as someone else now (it changes nothing)
+	_face.text = "TIME CLOCK\n%s\n%s" % [who, ("OUT  %s" % ShiftTime.format(int(ws.d.flags.get("exit.punched_t", 0)))) if out else "IN   %s" % ShiftTime.format(Content.shift_start_s())]

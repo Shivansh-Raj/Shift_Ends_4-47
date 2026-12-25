@@ -1,4 +1,4 @@
-[gd_scene load_steps=21 format=3]
+[gd_scene load_steps=22 format=3]
 
 [ext_resource type="Script" path="res://src/office/world/office_world.gd" id="1_world"]
 [ext_resource type="Script" path="res://src/office/world/room.gd" id="2_room"]
@@ -20,6 +20,7 @@
 [ext_resource type="Script" path="res://src/office/world/inspectable.gd" id="18_inspect"]
 [ext_resource type="Script" path="res://src/office/world/state_lamp.gd" id="19_lamp"]
 [ext_resource type="Script" path="res://src/office/world/stamp_pad.gd" id="20_stamp"]
+[ext_resource type="Script" path="res://src/office/world/sign_in_book.gd" id="21_signin"]
 
 [node name="OfficeGreybox" type="Node3D"]
 script = ExtResource("1_world")
@@ -994,6 +995,13 @@ script = ExtResource("15_secdesk")
 object_id = &"obj.security_desk"
 display_name = "Security desk"
 tags = PackedStringArray("security_desk")
+
+[node name="SignInBook" type="Area3D" parent="Rooms/Reception"]
+position = Vector3(-2.25, 0.92, -1.05)
+rotation_degrees = Vector3(0.0, 180.0, 0.0)
+script = ExtResource("21_signin")
+object_id = &"obj.signin_book"
+display_name = "Sign-in book"
 
 [node name="WaitingChair1" type="StaticBody3D" parent="Rooms/Reception"]
 position = Vector3(5.2, 0.5, -0.6)

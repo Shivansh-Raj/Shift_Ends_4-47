@@ -1,0 +1,12 @@
+{
+ "_doc": "R2 stage 5 (replacement): the Reception sign-in book gains a second line in your number, 0447 · VISITOR, and the time clock's face agrees. Only while you are not in Reception. It changes nothing (clocking out still works); reading the book is the sighting.",
+ "id": "beat.replay_signin",
+ "weight": 5,
+ "once": true,
+ "group": "replay",
+ "group_gap": 1200,
+ "from": "03:30",
+ "until": "04:40",
+ "when": {"all": [{"fact": "player.room", "ne": "room.reception"}, {"fact": "replay.active", "eq": ""}]},
+ "effects": [{"type": "replay", "stage": "signin"}]
+}
