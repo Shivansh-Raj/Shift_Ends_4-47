@@ -214,6 +214,12 @@ func _gate_fixes() -> void:
 		"do enter room=room.corridor_a", "do enter room=room.conf_204"])
 	await get_tree().process_frame
 	check("FIX 4b: a violation also appears in the work lines, where you are already looking", om.hud.last_work_line.begins_with("POLICY VIOLATION RECORDED — POL-0117 §a"), om.hud.last_work_line)
+	var rec := ""
+	for id: String in Shift.ws.d.mail_gen:
+		if String(Shift.ws.d.mail_gen[id].subject) == Shift.COMPLIANCE_SUBJECT:
+			rec = String(Shift.ws.d.mail_gen[id].body)
+	check("FIX 8: a compliance mail says plainly it is a record: no action needed", rec.contains("POL-0117") and rec.contains("No action is needed"), rec)
+	check("FIX 9: it no longer promises an inspection that does not exist yet", rec != "" and not rec.to_lower().contains("inspection"), rec)
 	var desk := om.world().find_child("YourDesk", true, false) as DeskStation
 	run(["begin 1 00:12"])
 	Shift.perform({"verb": "sit", "args": {"seat": "seat.desk_0447"}})

@@ -45,6 +45,8 @@ signal app_installed(app: String)
 ## submitted | settled_ok | settled_bad. Never sent unless the state supports it.
 signal task_feedback(text: String, tone: String, task_id: String)
 
+const COMPLIANCE_SUBJECT := "Compliance record · no action needed"
+
 const TRACE_KEEP := 400
 const SAVE_PATH := "user://shift.json"
 
@@ -677,7 +679,8 @@ func _flush_notes() -> void:
 			"items":
 				items_changed.emit()
 			"compliance":
-				mail.deliver_generated("Compliance notice", String(n.text), "Compliance")
+				# gate fix (play 4): a record, plainly not an assignment
+				mail.deliver_generated(COMPLIANCE_SUBJECT, String(n.text) + "\n\nThis is a record for your file. No action is needed; it will appear in your audit.", "Compliance")
 				notice_issued.emit(String(n.text))
 			"app":
 				app_installed.emit(String(n.app))

@@ -224,7 +224,7 @@ func _mail_and_apps() -> void:
 	Shift.apply_effects([{"type": "issue_policy", "policy": "pol.0117"}, {"type": "room_state", "room": "room.conf_204", "key": "occupied", "value": true}])
 	Shift.perform({"verb": "enter", "args": {"room": "room.corridor_a"}})
 	Shift.perform({"verb": "enter", "args": {"room": "room.conf_204"}})
-	check("a compliance notice arrives AS MAIL (generated, saved)", _mail_ids().any(func(id: String) -> bool: return Shift.mail.current(id).subject == "Compliance notice" and Shift.mail.current(id).body.contains("POL-0117")))
+	check("a compliance notice arrives AS MAIL (generated, saved)", _mail_ids().any(func(id: String) -> bool: return Shift.mail.current(id).subject == Shift.COMPLIANCE_SUBJECT and Shift.mail.current(id).body.contains("POL-0117")))
 	Shift.perform({"verb": "enter", "args": {"room": "room.desk_pod"}})
 	await _open_generated_notice()
 
@@ -235,7 +235,7 @@ func _mail_and_apps() -> void:
 func _open_generated_notice() -> void:
 	var gid := ""
 	for id: String in Shift.ws.d.mail_gen:
-		if Shift.mail.current(id).subject == "Compliance notice":
+		if Shift.mail.current(id).subject == Shift.COMPLIANCE_SUBJECT:
 			gid = id
 	check("GENERATED: the compliance notice is received, unread, with no content file", gid != "" and not Content.mail.has(gid) and not bool(Shift.ws.d.mail[gid].read))
 	desk.ui.open_mail = ""
@@ -246,7 +246,7 @@ func _open_generated_notice() -> void:
 	OS.add_logger(errs)
 	var btn: Button = null
 	for b in desk.ui.find_children("*", "Button", true, false):
-		if (b as Button).text.contains("Compliance notice"):
+		if (b as Button).text.contains("Compliance record"):
 			btn = b
 	check("...listed in the inbox as a button", btn != null)
 	if btn:
@@ -257,7 +257,7 @@ func _open_generated_notice() -> void:
 	var shown := " ".join(desk.ui.body.find_children("*", "RichTextLabel", true, false).map(func(r: RichTextLabel) -> String: return r.text))
 	check("OPENING it raises NO script error", errs.errors.is_empty(), str(errs.errors))
 	check("...it is read, with the time it was read", bool(Shift.ws.d.mail[gid].read) and int(Shift.ws.d.mail[gid].read_t) == Shift.ws.t())
-	check("...and the screen shows its text", desk.ui.open_mail == gid and shown.contains("Compliance notice") and shown.contains("POL-0117"), shown)
+	check("...and the screen shows its text", desk.ui.open_mail == gid and shown.contains("Compliance record") and shown.contains("POL-0117"), shown)
 	var unread0 := Shift.mail.unread()
 	Shift.perform({"verb": "read_mail", "args": {"mail": "mail.ops_1215"}})
 	check("AUTHORED mail still reads normally (content file, effects_on_open path)", bool(Shift.ws.d.mail["mail.ops_1215"].read) and Shift.mail.unread() <= unread0)
