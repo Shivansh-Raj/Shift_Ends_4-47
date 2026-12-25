@@ -36,7 +36,7 @@ const TYPES := {
 	"spawn_stack": ["doc", "version", "copies", "at"], "queue_print": ["doc", "version"],
 	"issue_policy": ["policy"], "revoke_policy": ["policy"], "compliance_notice": ["text"], "dispatch_usher": ["room", "reason"],
 	"revise_mail": ["mail"], "invite": ["meeting"], "pin": ["kind", "id"], "install_app": ["app"],
-	"audit_mail": [], "replay": ["stage"], "light_fx": ["room", "fx", "secs"], "hum": ["state", "secs"], "sequence": ["sequence"],
+	"audit_mail": [], "replay": ["stage"], "printer_fault": ["printer", "code"], "light_fx": ["room", "fx", "secs"], "hum": ["state", "secs"], "sequence": ["sequence"],
 }
 
 var ws: WorldState
@@ -79,6 +79,8 @@ static func check_shape(e: Variant, where: String) -> PackedStringArray:
 		out.append("%s: hum needs state 'missing' and secs 1..60" % where)
 	if t == "replay":
 		out.append_array(ReplayEngine.check_effect(e as Dictionary, where))
+	if t == "printer_fault" and not Printing.FAULTS.has(String((e as Dictionary).get("code", ""))):
+		out.append("%s: printer_fault code must be one of %s" % [where, ", ".join(Printing.FAULTS.keys())])
 	if t == "amend_task" and not ((e as Dictionary).get("patch", null) is Dictionary):
 		out.append("%s: amend_task patch must be an object" % where)
 	return out
@@ -183,6 +185,10 @@ func _apply_one(e: Dictionary, ctx: Dictionary) -> void:
 		"compliance_notice":
 			(ws.d.compliance_notices as Array).append({"t": ws.t(), "text": _fill(String(e.text), ctx)})
 			notes.append({"kind": "compliance", "text": _fill(String(e.text), ctx)})
+		"printer_fault":                                   # T3: a printer stops with an error code (Printing.FAULTS)
+			if printing:
+				printing.fault(String(e.printer), String(e.code))
+				notes.append({"kind": "state", "path": "printer.%s" % e.printer})
 		"replay":                                          # R1: a Replay sighting (ReplayEngine decides what of yours it echoes)
 			if replay:
 				replay.start(String(e.stage), String(ctx.get("source", "")))

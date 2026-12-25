@@ -95,10 +95,10 @@ func deliver(id: String) -> void:
 
 ## Edge-triggered `when` deliveries (like WHEN events): checked after every action and clock step.
 ## System mail without a content definition (a compliance notice). Returns its id.
-func deliver_generated(subject: String, body: String, from_name: String, category := "notice") -> String:
+func deliver_generated(subject: String, body: String, from_name: String, category := "notice", department := "compliance") -> String:
 	var id := "mail.gen_%d" % (ws.d.mail_gen.size() + 1)
 	ws.d.mail_gen[id] = {"subject": subject, "body": body, "from": {"name": from_name, "address": "noreply@company.internal",
-		"department": "compliance"}, "category": category, "priority": "high"}
+		"department": department}, "category": category, "priority": "high"}
 	ws.d.mail[id] = {"received_t": ws.t(), "read": false, "read_t": -1, "revisions": []}
 	notes.append({"kind": "mail", "mail": id})
 	return id

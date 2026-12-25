@@ -74,6 +74,7 @@ var busy: Dictionary = {}          ## H1: key -> true while the player is using 
 var _exit_res: Dictionary = {}     ## H2: the answer to this action's exit attempt (see _feasibility)
 var locks := 0                     ## H1: how many sequences hold the player's body right now
 var mail: MailService
+var calls: CallService             ## T3: the desk phone
 var calendar: Calendar
 var last_verdict: Dictionary = {}  ## the most recent verdict with something in its trace (inspector)
 var places: Dictionary = {}        ## id -> {kind: receptacle|printer|room|surface, ...}: scene facts, not saved
@@ -149,6 +150,8 @@ func _build(state: WorldState) -> void:
 	calendar.setup(ws, Content.meetings, effects, _log)
 	effects.mail = mail
 	effects.calendar = calendar
+	calls = CallService.new()
+	calls.setup(ws, Content.calls, effects, mail, _log)
 	horror = HorrorDirector.new()
 	horror.setup(ws, effects, fact, _log, Content.horror, Content.beats)
 	horror.busy_fn = busy_reasons
@@ -222,6 +225,7 @@ func _after_time() -> void:
 		elif not calendar.handle(sid):
 			events.fire(sid, {"source": "scheduler"})
 	mail.check_when()
+	calls.tick()
 	for j in printing.tick():
 		_work("Printed %d × %s v%s on %s%s" % [int(j.copies), docs.title(j.doc), j.version, _label(j.printer), _ref(j.job_ref)])
 		effects.notes.append({"kind": "items"})
@@ -429,6 +433,8 @@ func _feasibility(a: Dictionary) -> String:
 			var pinfo: Dictionary = places.get(String(g.get("printer", "")), {})
 			if pinfo.get("kind", "") != "printer":
 				return "not_a_printer"
+			if String(printing.pstate(String(g.printer)).state) != "ready":
+				return "printer_error"
 			if not printing.queued(String(g.get("doc", "")), str(g.get("version", ""))):
 				return "not_in_queue"
 			if not printing.busy(String(g.printer)).is_empty():
@@ -468,6 +474,34 @@ func _feasibility(a: Dictionary) -> String:
 			_exit_res = exit.attempt(String(a.verb))
 			if not bool(_exit_res.ok) and not (a.verb == "leave" and bool(_exit_turn_back(String(_exit_res.req)))):
 				return "exit"
+		"service":                                     # T3: a printer repaired by the manual's steps, in order
+			if (places.get(String(g.get("printer", "")), {}) as Dictionary).get("kind", "") != "printer":
+				return "not_a_printer"
+			return printing.service_refusal(String(g.printer), String(g.get("step", "")))
+		"print_test":
+			if (places.get(String(g.get("printer", "")), {}) as Dictionary).get("kind", "") != "printer":
+				return "not_a_printer"
+			if String(printing.pstate(String(g.printer)).state) != "ready":
+				return "printer_error"
+			if not printing.busy(String(g.printer)).is_empty():
+				return "printer_busy"
+		"answer_call":
+			if calls.ringing() == "":
+				return "no_call"
+		"stamp":                                       # T3: initials in the procedure's order
+			var hs := items.held()
+			if hs == "":
+				return "hands_empty"
+			var order: Array = (Content.docs.get(String(items.get_stack(hs).doc), {}) as Dictionary).get("stamps", [])
+			var office := String(g.get("office", ""))
+			if not order.has(office):
+				return "not_stampable"
+			var have: Array = (items.get_stack(hs).content as Dictionary).get("stamps", []).map(func(x: Dictionary) -> String: return String(x.office))
+			if have.has(office):
+				return "already_stamped"
+			for prev: String in order.slice(0, order.find(office)):
+				if not have.has(prev):
+					return "stamp_order"
 		"request_departure":
 			if ws.flag("exit.requested"):
 				return "already_requested"
@@ -572,6 +606,27 @@ func _apply_action(a: Dictionary) -> void:
 			(ws.d.player.pockets as Array).append(String(g.item))
 		"drink":
 			ws.inc("coffee")
+		"service":
+			printing.service(String(g.printer), String(g.step))
+			effects.notes.append({"kind": "state", "path": "printer.%s" % g.printer})
+			_work("%s: %s" % [_label(String(g.printer)), {"open_cover": "opened cover A", "clear_jam": "pulled out the jammed sheet",
+				"close_cover": "closed cover A", "reset": "pressed RESET — READY"}.get(String(g.step), String(g.step))])
+		"print_test":
+			printing.print_test(String(g.printer), places[String(g.printer)])
+			_work("Printing a test page on %s" % _label(String(g.printer)))
+		"answer_call":
+			var cid := calls.ringing()
+			g["call"] = cid
+			calls.answer(cid)
+			_work("Answered the desk phone (%s)" % String((Content.calls.get(cid, {}) as Dictionary).get("from", "")))
+		"stamp":
+			var sk := items.get_stack(items.held())
+			var stamps: Array = (sk.content as Dictionary).get("stamps", [])
+			stamps.append({"office": String(g.office), "t": ws.t()})
+			sk.content["stamps"] = stamps
+			ws.set_flag("stamp.%s.%s" % [String(sk.doc).trim_prefix("doc."), String(g.office)])
+			effects.notes.append({"kind": "items"})
+			_work("Initialled by %s (duty stamp)" % String(g.get("office_name", g.office)))
 		"request_departure":                               # H2: lodged at Security; the supervisor's reply comes later
 			ws.set_flag("exit.requested")
 			ws.set_flag("exit.requested_t", ws.t())
@@ -702,6 +757,14 @@ func fact(path: String) -> Variant:
 			return exit.fact(seg[1]) if seg.size() > 1 else null
 		"replay":
 			return replay.fact(seg[1], desk_room()) if seg.size() > 1 else null
+		"printer":                                         # T3: printer.<id>.state|code|cover|jam|tested
+			if seg.size() < 3:
+				return null
+			return printing.pstate(seg[1] + "." + seg[2] if seg.size() > 3 else seg[1]).get(seg[seg.size() - 1], null)
+		"shift":                                           # T3 (the handover): the night as the records stand
+			if seg.size() < 2:
+				return null
+			return _shift_fact(seg[1])
 		"held":
 			var h := items.held()
 			if h == "":
@@ -762,9 +825,11 @@ func lift_arrived(id: String, floor_no: int) -> void:
 
 ## The anomaly this ride shows, if any (content/lifts.json): each at most once a shift, only when its condition holds and
 ## from its ride number on, at most one per ride. Deterministic (the shift seed). Logged in the trace, nothing else.
-func lift_anomaly(id: String) -> Dictionary:
+func lift_anomaly(id: String, phase := "ride") -> Dictionary:
 	var lr := lift(id)
 	for an: Dictionary in Content.lifts.get("anomalies", []):
+		if String(an.get("phase", "ride")) != phase:     # T3: "board" anomalies happen as you step in (the overload)
+			continue
 		if (lr.anomalies as Array).has(String(an.id)) or int(lr.rides) < int(an.get("ride_min", 1)):
 			continue
 		if not (an.get("lifts", []) as Array).is_empty() and not (an.lifts as Array).has(id):
@@ -822,6 +887,28 @@ func restore(data: Dictionary) -> void:
 # ------------------------------------------------------------------------------------------------------------ trace
 
 ## H1: the presentation says what the player is busy with; the HorrorDirector never fires over it.
+## T3: what the handover form is checked against. completed = assignments settled as completed (on time or late);
+## open = active assignments other than the handover itself; records = compliance records issued tonight.
+func _shift_fact(key: String) -> Variant:
+	match key:
+		"completed":
+			var n := 0
+			for id: String in ws.d.tasks:
+				var inst: Dictionary = ws.d.tasks[id]
+				if String(inst.status) == "settled" and String(inst.outcome) in ["complete", "late"]:
+					n += 1
+			return n
+		"open":
+			var n := 0
+			for id: String in ws.d.tasks:
+				if String(ws.d.tasks[id].status) in ["active", "pending"] and not bool(tasks.def_of(id).get("handover", false)):
+					n += 1
+			return n
+		"records":
+			return (ws.d.compliance_notices as Array).size()
+	return null
+
+
 ## R1: the room of the player's own desk (narrative.desk_room; the desk pod by default).
 func desk_room() -> String:
 	return String(Content.narrative.get("desk_room", "room.desk_pod"))
@@ -896,6 +983,12 @@ func _flush_notes() -> void:
 			"app":
 				app_installed.emit(String(n.app))
 			"cue":
+				if String(n.cue) == "phone":                  # T3: routine work information (never a horror cue)
+					var cfrom := String((Content.calls.get(String(n.call), {}) as Dictionary).get("from", ""))
+					if String(n.state) == "ringing":
+						notify("progress", "DESK PHONE", "Your desk phone is ringing (%s)." % cfrom)
+					elif String(n.state) == "voicemail":
+						notify("progress", "MISSED CALL", "%s left a voicemail. It is in Mail." % cfrom)
 				cue.emit(String(n.cue), n)
 	for n: Dictionary in mail.notes.duplicate():
 		match n.kind:

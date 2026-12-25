@@ -99,6 +99,8 @@ func _seated_start() -> void:
 	check("the eye is at seated height", absf(player.head.position.y - OfficePlayer.SEATED_EYE) < 0.03, player.head.position.y)
 	var to_screen := (desk.screen_center() - player.camera.global_position).normalized()
 	check("looking at the monitor", (-player.camera.global_basis.z).dot(to_screen) > 0.97)
+	for i in 2:                                        # the hands pick their stance per RENDERED frame; a slow first frame can
+		await get_tree().process_frame                 # pass all six physics steps before any rendered one (load-dependent)
 	check("the hands rest on the desk (desk stance)", player.hands.stance() == "desk" and player.hands.R.visible and player.hands.L.visible)
 	check("the pre-shift URGENT thread is already in the inbox, read", Shift.ws.d.mail.has("mail.thread_urgent") and bool(Shift.ws.d.mail["mail.thread_urgent"].read))
 	check("it shows the stamp it was written at (22:51), not when the shift began", ShiftTime.format(int(Shift.mail.current("mail.thread_urgent").stamp)) == "22:51")

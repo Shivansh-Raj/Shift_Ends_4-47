@@ -163,6 +163,9 @@ class _Sheet:
 				lines.append("%s: %s" % [String(k).capitalize(), str(f[k])])
 		lines.append("Classification: %s" % String(c.get("classification", "")).to_upper())
 		lines.append("Job reference stamp: %s" % (String(c.job_ref) if String(c.get("job_ref", "")) != "" else "none"))
+		if c.has("stamps"):                    # T3: initials on the form (who, when)
+			lines.append("Initialled: %s" % ", ".join((c.stamps as Array).map(func(x: Dictionary) -> String:
+				return "%s (%s)" % [{"hr": "HR", "mgmt": "Management"}.get(String(x.office), String(x.office)), ShiftTime.format_12h(int(x.t))])))
 		lines.append("\n%d %s in your hands." % [int(st.copies), "copy" if int(st.copies) == 1 else "copies"])
 		return "\n".join(lines)
 	func on_close() -> void:

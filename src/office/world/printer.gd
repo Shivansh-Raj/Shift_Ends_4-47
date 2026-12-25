@@ -26,8 +26,10 @@ const OUT_POS := Vector3(-0.17, 1.10, 0.06)       ## the output bin's receptacle
 const SLOT_POS := Vector3(-0.17, 1.095, -0.10)    ## the exit slot at the back of the bin
 const SCREEN_POS := Vector3(0.25, 1.06, 0.405)    ## the console's screen (the display text)
 const PANEL_POS := Vector3(0.28, 1.04, 0.43)      ## what you aim at to use the printer (the console)
+const COVER_POS := Vector3(-0.12, 0.55, 0.415)    ## T3: cover A on the front of the body (the paper path behind it)
 
 var panel: PrinterPanel
+var cover: PrinterCover               ## T3: cover A and the paper path (repairs)
 var output: Receptacle
 var display: Label3D
 var body_mesh: MeshInstance3D
@@ -92,6 +94,15 @@ func _ready() -> void:
 	add_child(panel)
 	panel.position = PANEL_POS
 
+	if not Engine.is_editor_hint():
+		cover = PrinterCover.new()
+		cover.name = "CoverA"
+		cover.printer = self
+		cover.object_id = StringName(String(object_id) + "_cover")
+		cover.display_name = "Cover A"
+		add_child(cover)
+		cover.position = COVER_POS
+
 	output = Receptacle.new()
 	output.name = "Output"
 	output.object_id = output_id
@@ -113,6 +124,8 @@ func _process(_dt: float) -> void:
 	if job.is_empty():
 		if _job_id != "":
 			_finish_job()
+		if _fault_display():
+			return
 		_replay_echo()
 		return
 	if String(job.id) != _job_id:
@@ -149,6 +162,25 @@ func _feed_sheet(n: int) -> void:
 	t.parallel().tween_property(sheet, "rotation", Vector3(0, yaw, 0), 0.3)
 	_sheets.append(sheet)
 	Juice.play("pr_paper", -22.0, randf_range(0.9, 1.1))
+
+
+## T3: an error shows on the display until it is put right (then READY).
+var _was_fault := false
+
+
+func _fault_display() -> bool:
+	var s: Dictionary = Shift.printing.pstate(String(object_id))
+	if String(s.state) == "error":
+		var f: Dictionary = Printing.FAULTS.get(String(s.code), {})
+		display.text = "ERROR %s\n%s%s" % [String(s.code), String(f.get("title", "")), "\nCOVER A OPEN" if String(s.cover) == "open" else ""]
+		display.modulate = Color(1.0, 0.4, 0.3)
+		_was_fault = true
+		return true
+	if _was_fault:
+		_was_fault = false
+		display.text = "READY"
+		display.modulate = Color(0.55, 0.9, 0.7)
+	return false
 
 
 ## R1 (the Replay, imitation): a job of yours in this printer's log again, released by 0447. The display says so and the

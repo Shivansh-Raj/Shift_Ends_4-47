@@ -38,6 +38,7 @@ static func make(id: String) -> AudioStreamWAV:
 		"keys": s = G._mixs(G._mixs(G._bell(0.25, 2600.0), G._delay(G._bell(0.2, 3300.0), 0.12)), G._delay(G._bell(0.25, 2900.0), 0.27))
 		"steps": s = G._steps(r, 2.4, 4, 0.4)
 		"breath": s = _breath(r)
+		"phone_loop": s = _phone()
 		_: s = G._sweep(0.1, 440.0, 440.0, 0.2, 4.0)
 	var w := G._wav(s)
 	if loop:
@@ -45,6 +46,22 @@ static func make(id: String) -> AudioStreamWAV:
 		w.loop_begin = 0
 		w.loop_end = s.size()
 	return w
+
+
+## T3: a desk phone: a two-tone electronic trill (twice), then quiet; 3 s, looped while it rings
+static func _phone() -> PackedFloat32Array:
+	var n := RATE * 3
+	var out := PackedFloat32Array()
+	out.resize(n)
+	for i in n:
+		var t := float(i) / RATE
+		var on := (t < 0.42) or (t > 0.55 and t < 0.97)
+		if not on:
+			continue
+		var f := 1320.0 if int(t * 22.0) % 2 == 0 else 1650.0
+		var env := minf(1.0, fmod(t, 0.55) * 40.0)
+		out[i] = sin(TAU * f * t) * 0.22 * env
+	return out
 
 
 ## an office air handler: low rumble with a slow beat (2 s of whole cycles)

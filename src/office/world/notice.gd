@@ -10,6 +10,7 @@ extends Interactable
 
 @export var policy_id: StringName
 @export_multiline var sign_text := ""
+@export var face_text := ""                    ## T3: what the paper shows from a distance (a binder's spine); E reads sign_text
 @export var size := Vector3(0.5, 0.36, 0.02)
 
 var _label3d: Label3D
@@ -48,7 +49,7 @@ func _short_text() -> String:
 		return String(policy_id) if policy_id != &"" else sign_text
 	var p := _def()
 	if p.is_empty():
-		return sign_text
+		return face_text if face_text != "" else sign_text
 	var body := "\n".join((p.get("rules", []) as Array).filter(func(r: Dictionary) -> bool: return r.effect != "set_env").map(func(r: Dictionary) -> String: return String(r.text)))
 	if not bool(p.get("verified", true)):
 		return body

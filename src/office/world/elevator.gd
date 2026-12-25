@@ -50,6 +50,9 @@ var buttons: Array[MeshInstance3D] = []   ## the car panel's floor buttons (R1: 
 var _echo_lit := -1
 var _echo_in := 0.0
 var _echo_prev: Material
+var _was_inside := false
+var overload := 0.0                  ## T3: >0 while the car "counts" passengers that are not there (seconds since it began)
+var _over_n := 1
 var _anom_shown := false
 
 
@@ -233,6 +236,8 @@ func _call_press(i: int, btn: LiftControl) -> void:
 func _panel_prompt(_c: Dictionary) -> Dictionary:
 	if state == "moving":
 		return {"info": "Going to %s" % floor_names[target_i]}
+	if overload > 0.0:
+		return {"info": "OVERLOAD — the car will not move. %s" % ("Please, someone step out." if _over_n >= 5 else "")}
 	if selected == floor_i:
 		selected = (floor_i + 1) % floor_heights.size()
 	return {"primary": "Press %d (%s)" % [selected + 1, floor_names[selected]], "info": "Wheel: choose a floor"}
@@ -240,6 +245,9 @@ func _panel_prompt(_c: Dictionary) -> Dictionary:
 
 func _panel_press(c: Dictionary) -> void:
 	if state == "moving":
+		return
+	if overload > 0.0:                                     # T3: it will not move until someone steps out
+		Juice.play("pr_detune", -14.0, 1.6)
 		return
 	var p: OfficePlayer = c.get("player", null)
 	if p:
@@ -308,6 +316,7 @@ func _arrive() -> void:
 
 func _physics_process(dt: float) -> void:
 	_replay_echo(dt)
+	_overload(dt)
 	match state:
 		"opening":
 			doors = move_toward(doors, 1.0, dt / DOOR_T)
@@ -387,6 +396,40 @@ func _play_anomaly() -> void:
 			occupancy.text = String(_anomaly.get("text", "OCCUPANCY 2"))
 		"announce":
 			Shift.announced.emit(String(_anomaly.get("text", "")))
+
+
+## T3 (lift encounter): step in and the occupancy display counts more people than there are: 2, 3, 4, then OVERLOAD, a
+## buzzer and "Please, someone step out." The doors stay open and the car will not move until you step out; step back in
+## and it is an ordinary lift again. Rare (content/lifts.json, phase "board", once a shift). It changes nothing.
+func _overload(dt: float) -> void:
+	var inside := _player_inside()
+	if inside and not _was_inside and state in ["idle", "open", "opening"] and Shift.active and overload <= 0.0:
+		var an := Shift.lift_anomaly(String(object_id), "board")
+		if String(an.get("kind", "")) == "overload":
+			overload = 0.001
+			_over_n = 1
+	_was_inside = inside
+	if overload <= 0.0:
+		return
+	if not inside:                                     # someone stepped out: it was you
+		overload = 0.0
+		occupancy.text = "OCCUPANCY 0"
+		occupancy.modulate = Color(0.6, 0.95, 0.65)
+		return
+	overload += dt
+	_open_t = 0.0                                      # the doors stay open
+	if state in ["closing", "idle"]:
+		_open()
+	var n := mini(1 + int(overload / 0.9), 5)
+	if n != _over_n:
+		_over_n = n
+		if n < 5:
+			occupancy.text = "OCCUPANCY %d" % n
+		else:
+			occupancy.text = "OVERLOAD"
+			occupancy.modulate = Color(1.0, 0.35, 0.3)
+			Juice.play("pr_detune", -10.0, 1.4)
+			Shift.announced.emit("Lift: Please, someone step out.")
 
 
 ## R1 (the Replay, imitation): step into the car and the button for the floor you were about to choose is already lit.

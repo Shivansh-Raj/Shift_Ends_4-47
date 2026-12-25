@@ -776,3 +776,20 @@ Never stated: your own night, repeated by something, a little later. Built on th
 **Tests:** `tests/office_r1_test` (30 checks): breadcrumbs and echo age, distant placement on your route and out of view, seen → leaves without approaching, unseen → lapses, desk sighting and flicker exit, printer imitation counts for nothing, lift button, the 20-minute rule, busy gating, save/load. Screenshots: `spike/office_r1_shots`.
 
 **The gate question (for the combined playtest):** do you recognise your own route?
+
+## 2026-12-25 — T3: second batch (printer repair, phone message, sign-off round, handover) and the lift overload
+
+None of these contains a supernatural event except the lift overload (a selected lift encounter); the handover's "incoming employee: 0447" is the only odd detail, and it is accepted either way.
+
+| Ref | Time | What the player does | How it is checked |
+|---|---|---|---|
+| PRN-0305 Printer 01 out of order | 03:05 | read the code (E-23) on the display, look it up in the printer manual (binder, Copy Room shelf), open cover A, pull out the jammed sheet, close cover A, RESET, print a test page | printer state (READY) + test page printed; the printer REFUSES steps out of order, with the reason |
+| MSG-0320 Take a message | 03:20 | the desk phone rings: answer (the caller's words in the reader) or miss it (voicemail in Mail); pass it on by memo at the desk | memo form: the right person and the right message; correctable |
+| SGN-0335 Sign-off round | 03:35 | take the overtime form from your tray, Floor 2: HR's duty stamp, then Management's; leave it in Desk 3B's tray | initials as flags (order enforced by the stamp), filed at the tray |
+| HND-0345 Shift handover | 03:45 (or at once when you lodge a departure request) | the form is pre-filled from the records when issued; check it against the night and correct it | completed / open / compliance records checked against the night at submit; correctable; filing it is an exit requirement (`req.handover`) |
+
+**New pieces:** `CallService` (content/calls; rings, answer_call, voicemail, a call note in Mail), `DeskPhone` (rings, line lamp, the reader shows the transcript), printer faults in `Printing` (`printer_fault` effect, `service` and `print_test` verbs, `printer.<id>.*` facts), `PrinterCover` (cover A, the jammed sheet), the manual as a `Notice` with a short `face_text`, `StampPad` (`stamp` verb, stamps on the paper's content, shown when you read it), `shift.completed|open|records` facts, desk forms with `prefill` (snapshot at assignment) and `any` answers, and resubmissions that keep your last answers.
+
+**Lift encounter (overload):** a boarding anomaly (content/lifts.json, `phase: board`, once a shift, from 02:00): the display counts 2, 3, 4, OVERLOAD, a buzzer and "Please, someone step out." The doors stay open and the car will not move (no ride is attempted, so state never disagrees with the car); step out and it is an ordinary lift. The other approved lift encounter (the button already lit) is R1's lift imitation.
+
+**Tests:** `tests/office_t3_test` (50 checks). `office_h2` updated for the seventh requirement (the request hands you the handover). `office_desk`: the desk-stance check waits for two rendered frames (it failed on a clean R1 checkout too: a slow first frame can pass all six physics steps before any rendered one). Screenshots: `spike/office_t3_shots`.

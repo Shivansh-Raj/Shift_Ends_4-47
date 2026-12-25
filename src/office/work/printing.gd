@@ -23,6 +23,79 @@ func _init(state: WorldState, doc_reg: DocRegistry, item_reg: Items) -> void:
 	items = item_reg
 
 
+# ------------------------------------------------------------------------------------------------------------ T3: faults
+## A printer's own condition (WorldState.printer_state[id], saved): READY or ERROR with a code. A fault is put right by
+## the manual's steps IN ORDER (service {printer, step}); the printer itself refuses a step the manual does not allow yet,
+## with the reason. After a repair a test page (print_test) proves it. A printer in error refuses print jobs.
+##   E-23  paper jam on path A: open cover A · pull out the jammed sheet · close cover A · RESET
+const FAULTS := {
+	"E-23": {"title": "PAPER JAM · PATH A", "steps": ["open_cover", "clear_jam", "close_cover", "reset"]},
+}
+const STEPS := ["open_cover", "clear_jam", "close_cover", "reset"]
+
+
+func pstate(id: String) -> Dictionary:
+	if not ws.d.has("printer_state"):
+		ws.d["printer_state"] = {}
+	if not ws.d.printer_state.has(id):
+		ws.d.printer_state[id] = {"state": "ready", "code": "", "cover": "closed", "jam": false, "tested": false, "faults": 0}
+	return ws.d.printer_state[id]
+
+
+func fault(id: String, code: String) -> void:
+	var s := pstate(id)
+	s.state = "error"
+	s.code = code
+	s.jam = true
+	s.tested = false
+	s.faults = int(s.faults) + 1
+
+
+## Why the printer will not take this step now ("" = it will).
+func service_refusal(id: String, step: String) -> String:
+	var s := pstate(id)
+	match step:
+		"open_cover":
+			return "cover_already_open" if s.cover == "open" else ""
+		"close_cover":
+			return "cover_already_closed" if s.cover == "closed" else ""
+		"clear_jam":
+			if not bool(s.jam):
+				return "no_jam"
+			return "cover_closed" if s.cover != "open" else ""
+		"reset":
+			if s.state != "error":
+				return "no_fault"
+			if bool(s.jam):
+				return "still_jammed"
+			return "cover_open" if s.cover == "open" else ""
+	return "nothing_there"
+
+
+func service(id: String, step: String) -> void:
+	var s := pstate(id)
+	match step:
+		"open_cover":
+			s.cover = "open"
+		"close_cover":
+			s.cover = "closed"
+		"clear_jam":
+			s.jam = false
+		"reset":
+			s.state = "ready"
+			s.code = ""
+
+
+## A test page: one sheet of the printer's own page, no job reference; when it lands the printer counts as tested.
+func print_test(printer: String, printer_info: Dictionary) -> Dictionary:
+	var dur := int(printer_info.get("base_s", 20)) + int(printer_info.get("per_copy_s", 4))
+	var job := {"id": "job.%d" % (ws.d.print_jobs.size() + 1), "printer": printer, "output": String(printer_info.get("output", "")),
+		"doc": "doc.test_page", "version": "1", "copies": 1, "job_ref": "", "status": "printing", "test": true,
+		"t_sent": ws.t(), "t_done": ws.t() + dur, "content": docs.content_of("doc.test_page", "1", {"job_ref": ""})}
+	(ws.d.print_jobs as Array).append(job)
+	return job
+
+
 func queue(doc: String, version: String) -> void:
 	(ws.d.print_queue as Array).append({"doc": doc, "version": version, "t": ws.t()})
 
@@ -70,6 +143,8 @@ func tick() -> Array[Dictionary]:
 				items.create(String(ex.doc), str(ex.version), int(ex.get("copies", 1)), "", docs.content_of(String(ex.doc), str(ex.version)), {"kind": "place", "id": j.output})
 				j["extra"] = String(ex.doc)
 			j["stack"] = items.create(j.doc, j.version, int(j.copies), j.job_ref, j.content, {"kind": "place", "id": j.output})
+			if bool(j.get("test", false)):
+				pstate(String(j.printer)).tested = true
 			done.append(j)
 	return done
 

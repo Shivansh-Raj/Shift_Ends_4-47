@@ -10,7 +10,7 @@ SCRIPTS = {
  "desk": "res://src/office/world/desk_station.gd", "occupancy": "res://src/office/world/occupancy.gd",
  "lift": "res://src/office/world/elevator.gd",
  "tclock": "res://src/office/world/time_clock.gd", "secdesk": "res://src/office/world/security_desk.gd", "rdoor": "res://src/office/world/revolving_door.gd",
- "switch": "res://src/office/world/switch.gd", "inspect": "res://src/office/world/inspectable.gd", "lamp": "res://src/office/world/state_lamp.gd",
+ "switch": "res://src/office/world/switch.gd", "inspect": "res://src/office/world/inspectable.gd", "lamp": "res://src/office/world/state_lamp.gd", "stamp": "res://src/office/world/stamp_pad.gd",
 }
 ids = {k: f"{i+1}_{k}" for i, k in enumerate(SCRIPTS)}
 out = []
@@ -140,6 +140,10 @@ switch(r, "LightSwitch", (-1.75, 1.3, -2.92), 0, "room.copy")
 node("NoticeFAC022", "Area3D", r, "notice", pos=(-0.25, 1.65, 2.93), rot=180, object_id="&obj.notice_fac_022", display_name="FAC-022",
      policy_id="&pol.fac_022")
 rcpt(r, "Shredder", (3.3, 0.85, 2.3), "rcpt.shredder", "SHREDDER", "", ["shredder"], rot=180, size=(0.4, 0.06, 0.3))
+# T3 (PRN-0305): the printer manual, a binder on the wall shelf between the printers (E reads it)
+block(r, "ManualShelf", (-0.25, 1.18, 2.82), (0.7, 0.03, 0.3), collide=False)
+node("PrinterManual", "Area3D", r, "notice", pos=(-0.25, 1.36, 2.78), rot=180, object_id="&obj.printer_manual", display_name="Printer manual",
+     size=(0.26, 0.33, 0.05), face_text="PRINTER MANUAL\n\nERROR CODES\nE-14 · E-23 · E-31", sign_text="PRINTER MANUAL · ERROR CODES\n\nE-14  TONER LOW\nOpen the front door, replace the toner cartridge, close the door.\n\nE-23  PAPER JAM · PATH A\n1. Open cover A (front of the printer).\n2. Pull out the jammed sheet.\n3. Close cover A.\n4. Press RESET on the panel.\nDo the steps in this order. When the display reads READY, print a test page.\n\nE-31  TRAY EMPTY\nLoad paper into the tray, press RESET.")
 
 r = room("Archive", (20, 0, 6.5), "room.archive", "Archive", ["archive"], (8.0, 3.0, 7.0), "sew")
 block(r, "Counter", (0, 0.45, 2.3), (5.6, 0.9, 0.6), rot=180, model="ArchiveCounter")
@@ -226,10 +230,12 @@ for k, (x, z) in enumerate(((-2.2, -1.6), (1.8, -1.6))):
 for k, z in enumerate((-2.2, -1.5, -0.8)):
     block(r, "HRCabinet%d" % (k + 1), (3.62, 0.66, z), (0.47, 1.32, 0.62), rot=-90, model="FilingCabinet")
 block(r, "IntakeCounter", (-2.6, 0.45, 2.3), (1.8, 0.9, 0.6), rot=180, model="ArchiveCounter", fit=True)
+node("HRStamp", "Area3D", r, "stamp", pos=(-1.75, 0.79, -1.45), object_id="&obj.stamp_hr", display_name="HR duty stamp", office="hr", office_name="HR")
 rcpt(r, "HRIntake", (-2.6, 0.95, 2.3), "rcpt.hr_intake", "HR INTAKE", "room.hr", ["intake_tray"], rot=180)
 
 r = room("Mgmt", (21, F2, -3), "room.mgmt", "Management", ["office", "management"], (6.0, 3.0, 6.0), "ne", floor=2)
 block(r, "MgmtDesk", (0.3, 0.37, -1.2), (1.6, 0.74, 0.8), model="ManagerDesk")
+node("MgmtStamp", "Area3D", r, "stamp", pos=(0.85, 0.79, -1.05), object_id="&obj.stamp_mgmt", display_name="Management duty stamp", office="mgmt", office_name="Management")
 chair(r, "MgmtChair", 0.3, -1.82, 0, "TaskChair")
 block(r, "MgmtCabinet", (2.62, 0.66, -2.2), (0.47, 1.32, 0.62), rot=-90, model="FilingCabinet")
 

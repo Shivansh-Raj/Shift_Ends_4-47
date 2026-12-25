@@ -11,7 +11,7 @@ extends Node
 
 const ROOT := "res://content"
 const ID_PREFIXES := ["doc.", "task.", "pol.", "note.", "room.", "obj.", "rcpt.", "seat.", "mail.", "mtg.", "enc.", "anom.",
-	"ev.", "npc.", "ch.", "end.", "thr.", "beat.", "seq.", "req."]
+	"ev.", "npc.", "ch.", "end.", "thr.", "beat.", "seq.", "req.", "call."]
 
 var root := ROOT
 var narrative: Dictionary = {}
@@ -25,6 +25,7 @@ var meetings: Dictionary = {}       ## mtg.* id -> meeting definition (Phase 5: 
 var enforcement: Dictionary = {}    ## enforce kind -> effects (content/enforcement.json)
 var beats: Dictionary = {}          ## H1: beat.* id -> ambient horror beat (content/beats)
 var sequences: Dictionary = {}      ## H1: seq.* id -> scripted moment (content/sequences)
+var calls: Dictionary = {}          ## T3: call.* id -> a phone call to your desk (content/calls)
 var horror: Dictionary = {}         ## H1: pacing (content/horror.json)
 var exit_cfg: Dictionary = {}       ## H2: the exit checklist (content/exit.json)
 var lifts: Dictionary = {}          ## expansion: lift anomalies (content/lifts.json; optional)
@@ -56,6 +57,7 @@ func load_all(from := ROOT) -> void:
 	meetings.clear()
 	beats.clear()
 	sequences.clear()
+	calls.clear()
 	errors = PackedStringArray()
 	_scan(root)
 	narrative = files.get(root + "/narrative.json", {})
@@ -71,7 +73,7 @@ func load_all(from := ROOT) -> void:
 			continue
 		var def: Dictionary = files[path]
 		var id := String(def.get("id", ""))
-		for kind: Array in [["/events/", events], ["/docs/", docs], ["/tasks/", tasks], ["/policies/", policies], ["/mail/", mail], ["/meetings/", meetings], ["/beats/", beats], ["/sequences/", sequences]]:
+		for kind: Array in [["/events/", events], ["/docs/", docs], ["/tasks/", tasks], ["/policies/", policies], ["/mail/", mail], ["/meetings/", meetings], ["/beats/", beats], ["/sequences/", sequences], ["/calls/", calls]]:
 			if path.begins_with(root + kind[0]):
 				if (kind[1] as Dictionary).has(id):
 					errors.append("%s: duplicate id %s" % [path, id])
@@ -140,6 +142,8 @@ func validate() -> PackedStringArray:
 		out.append_array(HorrorDirector.check_beat(id, beats[id], self))
 	for id: String in sequences:
 		out.append_array(SequenceRunner.check_sequence(id, sequences[id], self))
+	for id: String in calls:
+		out.append_array(CallService.check_call(id, calls[id], self))
 	out.append_array(HorrorDirector.check_config(horror))
 	if not exit_cfg.is_empty():
 		out.append_array(ExitEngine.check_config(exit_cfg, self))

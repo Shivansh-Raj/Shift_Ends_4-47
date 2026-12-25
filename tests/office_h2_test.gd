@@ -61,16 +61,16 @@ func clear_work() -> void:
 func _content() -> void:
 	check("the exit checklist validates", Content.errors.is_empty() and not Content.exit_cfg.is_empty(), str(Content.errors))
 	var reqs: Array = Content.exit_cfg.requirements
-	check("six requirements, in order: work, paper, request, approval, punch, processing",
-		reqs.map(func(r: Dictionary) -> String: return String(r.id)) == ["req.work", "req.paper", "req.request", "req.approval", "req.punch", "req.processing"])
+	check("seven requirements, in order: work, paper, request, handover (T3), approval, punch, processing",
+		reqs.map(func(r: Dictionary) -> String: return String(r.id)) == ["req.work", "req.paper", "req.request", "req.handover", "req.approval", "req.punch", "req.processing"])
 	check("every requirement states WHY it is real procedure (condition 1)", reqs.all(func(r: Dictionary) -> bool: return String(r.get("why", "")).length() > 30))
 	check("every requirement speaks in all three tones", reqs.all(func(r: Dictionary) -> bool: return ["polite", "procedural", "concerned"].all(func(t: String) -> bool: return (r.reason[t] as Array).size() >= 1)))
 	var missing := reqs.filter(func(r: Dictionary) -> bool: return String(r.get("why", "")) == "")
 	check("the validator rejects a requirement with no why", not ExitEngine.check_config({"requirements": [{"id": "req.x", "when": null, "reason": {"polite": ["a"], "procedural": ["a"], "concerned": ["a"]}}]}, Content).is_empty() and missing.is_empty())
 	check("no requirement sends the player somewhere for its own sake: each one's condition is a fact the player already makes true by working",
 		reqs.all(func(r: Dictionary) -> bool: return r.has("when")))
-	check("the clock gates the same four as the door, then the door adds punch and processing",
-		reqs.filter(func(r: Dictionary) -> bool: return (r.applies_to as Array).has("punch_out")).size() == 4 and reqs.filter(func(r: Dictionary) -> bool: return (r.applies_to as Array).has("leave")).size() == 6)
+	check("the clock gates the same five as the door, then the door adds punch and processing",
+		reqs.filter(func(r: Dictionary) -> bool: return (r.applies_to as Array).has("punch_out")).size() == 5 and reqs.filter(func(r: Dictionary) -> bool: return (r.applies_to as Array).has("leave")).size() == 7)
 	check("the last requirement turns you back", bool(reqs.back().get("turn_back", false)))
 	check("the 04:47 line is the canon minute, not an invented one", String(reqs.back().when.gte) == "04:47" and String(Content.clock.collapse_at) == "04:47")
 
@@ -107,6 +107,12 @@ func _checklist() -> void:
 	check("the request is lodged at the Security desk", request().allowed and Shift.ws.flag("exit.requested"))
 	check("asking twice is refused politely", request().refused == "already_requested")
 	check("a notification says it was lodged and when to expect an answer", (Shift.ws.d.notifications as Array).any(func(n: Dictionary) -> bool: return String(n.title) == "DEPARTURE REQUEST"))
+	var rh := leave()
+	check("T3: the request hands you the handover report, and now that is the reason", Shift.ws.d.tasks.has("task.hnd_0345") and String(rh.refused_text).contains("HND-0345"), rh.refused_text)
+	Shift.apply_effects([{"type": "cancel_task", "task": "task.hnd_0345"}])
+	var rh2 := leave()
+	check("...with no open work, the missing handover is still said in its own words", String(rh2.refused_text).to_lower().contains("handover"), rh2.refused_text)
+	Shift.apply_effects([{"type": "set_flag", "flag": "hnd.filed"}])
 	var r2 := leave()
 	check("now the reason is the supervisor's approval (still being looked at)", not r2.allowed and String(r2.refused_text).to_lower().contains("your request"), r2.refused_text)
 	check("the clock will not take your badge before approval", not punch().allowed)
@@ -138,7 +144,7 @@ func _checklist() -> void:
 	# the stall
 	fresh("04:30")
 	clear_work()
-	Shift.apply_effects([{"type": "set_flag", "flag": "exit.requested"}, {"type": "set_flag", "flag": "exit.approved"}, {"type": "set_flag", "flag": "exit.punched"}])
+	Shift.apply_effects([{"type": "set_flag", "flag": "exit.requested"}, {"type": "set_flag", "flag": "hnd.filed"}, {"type": "set_flag", "flag": "exit.approved"}, {"type": "set_flag", "flag": "exit.punched"}])
 	Shift.advance_to("04:44")
 	Shift.advance_game(600)
 	var st := leave()
@@ -205,6 +211,8 @@ func _scene() -> void:
 	await get_tree().process_frame
 	desk.refresh()
 	check("and approved after the reply", String(desk._screen.text).contains("APPROVED"))
+	clear_work()                                         # T3: the request handed you the handover report: filed
+	Shift.apply_effects([{"type": "set_flag", "flag": "hnd.filed"}])
 	clock_obj.primary(ctx)
 	await get_tree().process_frame
 	clock_obj.refresh()

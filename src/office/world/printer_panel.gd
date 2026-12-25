@@ -75,7 +75,13 @@ func prompt(_ctx: Dictionary) -> Dictionary:
 	if not job.is_empty():
 		return {"info": "Printing %d × %s v%s%s… %ds" % [int(job.copies), Shift.docs.title(job.doc), job.version,
 			" (%s)" % job.job_ref if job.job_ref != "" else "", maxi(0, int(job.t_done) - Shift.ws.t())]}
+	var ps: Dictionary = Shift.printing.pstate(String(printer.object_id))
+	if String(ps.state) == "error":                    # T3: out of order until repaired by the manual's steps
+		var f: Dictionary = Printing.FAULTS.get(String(ps.code), {})
+		return {"primary": "Press RESET", "info": "ERROR %s · %s — see the printer manual (binder, Copy Room shelf)" % [String(ps.code), String(f.get("title", ""))]}
 	var echo := _replay_line()
+	if int(ps.get("faults", 0)) > 0 and not bool(ps.get("tested", false)):          # after a repair: prove it first
+		return {"primary": "Print a test page", "info": "READY after the repair." + echo}
 	var s := selected()
 	if s.is_empty():
 		return {"info": "No documents waiting. Send them from your desk." + echo}
@@ -103,6 +109,13 @@ func _replay_line() -> String:
 
 
 func primary(_ctx: Dictionary) -> void:
+	var ps: Dictionary = Shift.printing.pstate(String(printer.object_id))
+	if String(ps.state) == "error":
+		Shift.perform({"verb": "service", "args": {"printer": String(printer.object_id), "step": "reset"}})
+		return
+	if int(ps.get("faults", 0)) > 0 and not bool(ps.get("tested", false)):
+		Shift.perform({"verb": "print_test", "args": {"printer": String(printer.object_id)}})
+		return
 	var s := selected()
 	if s.is_empty():
 		return

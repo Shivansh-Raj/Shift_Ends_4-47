@@ -1,4 +1,4 @@
-[gd_scene load_steps=20 format=3]
+[gd_scene load_steps=21 format=3]
 
 [ext_resource type="Script" path="res://src/office/world/office_world.gd" id="1_world"]
 [ext_resource type="Script" path="res://src/office/world/room.gd" id="2_room"]
@@ -19,6 +19,7 @@
 [ext_resource type="Script" path="res://src/office/world/switch.gd" id="17_switch"]
 [ext_resource type="Script" path="res://src/office/world/inspectable.gd" id="18_inspect"]
 [ext_resource type="Script" path="res://src/office/world/state_lamp.gd" id="19_lamp"]
+[ext_resource type="Script" path="res://src/office/world/stamp_pad.gd" id="20_stamp"]
 
 [node name="OfficeGreybox" type="Node3D"]
 script = ExtResource("1_world")
@@ -565,6 +566,24 @@ display_name = "SHREDDER"
 serves_room = &""
 tags = PackedStringArray("shredder")
 size = Vector3(0.4, 0.06, 0.3)
+
+[node name="ManualShelf" type="StaticBody3D" parent="Rooms/CopyRoom"]
+position = Vector3(-0.25, 1.18, 2.82)
+script = ExtResource("4_block")
+size = Vector3(0.7, 0.03, 0.3)
+kind = "concrete"
+sign_text = ""
+collide = false
+
+[node name="PrinterManual" type="Area3D" parent="Rooms/CopyRoom"]
+position = Vector3(-0.25, 1.36, 2.78)
+rotation_degrees = Vector3(0.0, 180.0, 0.0)
+script = ExtResource("10_notice")
+object_id = &"obj.printer_manual"
+display_name = "Printer manual"
+size = Vector3(0.26, 0.33, 0.05)
+face_text = "PRINTER MANUAL\n\nERROR CODES\nE-14 · E-23 · E-31"
+sign_text = "PRINTER MANUAL · ERROR CODES\n\nE-14  TONER LOW\nOpen the front door, replace the toner cartridge, close the door.\n\nE-23  PAPER JAM · PATH A\n1. Open cover A (front of the printer).\n2. Pull out the jammed sheet.\n3. Close cover A.\n4. Press RESET on the panel.\nDo the steps in this order. When the display reads READY, print a test page.\n\nE-31  TRAY EMPTY\nLoad paper into the tray, press RESET."
 
 [node name="Archive" type="Node3D" parent="Rooms"]
 position = Vector3(20.0, 0.0, 6.5)
@@ -1279,6 +1298,14 @@ sign_text = ""
 model = "ArchiveCounter"
 model_fit = true
 
+[node name="HRStamp" type="Area3D" parent="Rooms/HR"]
+position = Vector3(-1.75, 0.79, -1.45)
+script = ExtResource("20_stamp")
+object_id = &"obj.stamp_hr"
+display_name = "HR duty stamp"
+office = "hr"
+office_name = "HR"
+
 [node name="HRIntake" type="Area3D" parent="Rooms/HR"]
 position = Vector3(-2.6, 0.95, 2.3)
 rotation_degrees = Vector3(0.0, 180.0, 0.0)
@@ -1313,6 +1340,14 @@ size = Vector3(1.6, 0.74, 0.8)
 kind = "concrete"
 sign_text = ""
 model = "ManagerDesk"
+
+[node name="MgmtStamp" type="Area3D" parent="Rooms/Mgmt"]
+position = Vector3(0.85, 0.79, -1.05)
+script = ExtResource("20_stamp")
+object_id = &"obj.stamp_mgmt"
+display_name = "Management duty stamp"
+office = "mgmt"
+office_name = "Management"
 
 [node name="MgmtChair" type="StaticBody3D" parent="Rooms/Mgmt"]
 position = Vector3(0.3, 0.5, -1.82)

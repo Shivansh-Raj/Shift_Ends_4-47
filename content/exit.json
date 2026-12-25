@@ -94,6 +94,31 @@
    }
   },
   {
+   "id": "req.handover",
+   "why": "A departure needs a handover on file: the morning shift has to know what is open.",
+   "when": {
+    "flag": "hnd.filed"
+   },
+   "applies_to": [
+    "punch_out",
+    "leave"
+   ],
+   "reason": {
+    "polite": [
+     "One small thing: the morning shift needs your handover report. It is in your Assignments.",
+     "Before you go, could you file the handover? The morning team works from it."
+    ],
+    "procedural": [
+     "A departure needs a handover report on file (HND-0345, Assignments, at your desk).",
+     "Procedure: file the shift handover report first. The morning shift must know what is open."
+    ],
+    "concerned": [
+     "There is no handover on file. Someone will sit down at your desk at seven and not know what you left.",
+     "Please file the handover. We cannot let the desk go without it."
+    ]
+   }
+  },
+  {
    "id": "req.approval",
    "applies_to": [
     "punch_out",

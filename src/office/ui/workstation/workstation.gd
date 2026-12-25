@@ -371,8 +371,12 @@ func _tasks_view(col: VBoxContainer) -> void:
 			row.add_child(_button("Pin to phone", func() -> void: Shift.perform({"verb": "pin", "args": pin}); _dirty = true, 14))
 		if String(d.get("settle", "world")) == "desk" and inst.status == "active":
 			var fields := {}
+			var last_claim: Dictionary = {} if (inst.get("claims", []) as Array).is_empty() else ((inst.claims as Array).back().values as Dictionary)
+			var pre: Dictionary = inst.get("prefill", {})
 			for o: Dictionary in d.get("objectives", []):
 				if o.type == "reply":
+					# T3: what the form shows: your last answer (a correction is a quick fix), else the pre-filled value
+					var shown: Variant = last_claim.get(String(o.field), pre.get(String(o.field), null))
 					var fr := HBoxContainer.new()             # one row per answer (a form, not a crowded line)
 					fr.add_theme_constant_override("separation", 10)
 					col.add_child(fr)
@@ -382,11 +386,15 @@ func _tasks_view(col: VBoxContainer) -> void:
 						for opt: Variant in o.options:
 							ob.add_item(str(opt))
 						ob.selected = -1
+						if shown != null:
+							ob.selected = (o.options as Array).map(func(x: Variant) -> String: return str(x)).find(str(shown))
 						fr.add_child(ob)
 						fields[String(o.field)] = ob
 					else:
 						var le := LineEdit.new()
 						le.custom_minimum_size = Vector2(120, 0)
+						if shown != null:
+							le.text = str(shown)
 						fr.add_child(le)
 						fields[String(o.field)] = le
 			col.move_child(row, col.get_child_count() - 1)      # the Submit button after the form

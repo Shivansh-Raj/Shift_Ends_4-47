@@ -31,6 +31,7 @@ var ui: Workstation
 var keyboard: Node3D
 var mouse: Node3D
 var seat: Seat
+var phone: DeskPhone
 var drawer: Node3D
 var lamp: SpotLight3D
 var mug: MeshInstance3D
@@ -242,6 +243,13 @@ func _lamp() -> void:
 func _props() -> void:
 	OfficeKit.put(self, "Notepad", Vector3(-0.38, 0.74, 0.12), 0.25)
 	OfficeProps.put(self, "DeskPhone", Vector3(-0.6, 0.74, 0.06), 0.25)        # set dressing: a working desk, not props
+	phone = DeskPhone.new()                         # T3: it rings (calls), E answers
+	phone.name = "Phone"
+	phone.object_id = &"obj.desk_phone"
+	phone.display_name = "Desk phone"
+	phone.position = Vector3(-0.6, 0.8, 0.06)
+	phone.rotation.y = 0.25
+	add_child(phone)
 	OfficeProps.put(self, "PenCup", Vector3(-0.36, 0.74, -0.1))
 	OfficeProps.put(self, "Stapler", Vector3(0.17, 0.74, -0.08), 0.3)
 	OfficeProps.put(self, "Folders", Vector3(-0.3, 0.74, -0.26), PI * 0.5 + 0.05)

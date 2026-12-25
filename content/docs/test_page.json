@@ -1,0 +1,1 @@
+{"_doc": "T3: a printer's own test page (printed from its panel after a repair). Not a work document.", "id": "doc.test_page", "title": "Printer test page", "classification": "internal", "versions": [{"v": "1", "file": "(printer test page)", "modified": "00:00", "author": "Printer", "fields": {"footer": "TEST PAGE · ALIGNMENT AND TONER · OK", "pages": 1}}]}

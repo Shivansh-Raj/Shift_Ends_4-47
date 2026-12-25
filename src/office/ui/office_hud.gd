@@ -56,6 +56,12 @@ const REFUSALS := {
 	"not_a_lift": "That is not a lift.", "out_of_service": "The lift is out of service.", "no_such_floor": "There is no such floor.",
 	"already_there": "You are already on that floor.",
 	"already_requested": "Your request is already with Security.",
+	"printer_error": "The printer shows an error code. Look it up in the printer manual (the binder in the Copy Room).",
+	"cover_closed": "Cover A is closed: open it first.", "still_jammed": "RESET refused: the paper path is still jammed.",
+	"cover_open": "RESET refused: close cover A first.", "no_fault": "There is nothing to reset.", "no_jam": "There is no jammed sheet.",
+	"cover_already_open": "Cover A is already open.", "cover_already_closed": "Cover A is already closed.", "no_call": "The phone is not ringing.",
+	"not_stampable": "That stamp is not for this paper.", "already_stamped": "It already has these initials.",
+	"stamp_order": "Not yet: the form needs the earlier initials first (HR, then Management).",
 	"already_seated": "You are already sitting down.", "not_seated": "You are not sitting down.", "no_such_mail": "That mail is not here.",
 }
 

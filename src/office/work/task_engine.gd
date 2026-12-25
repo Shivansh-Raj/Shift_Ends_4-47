@@ -35,7 +35,7 @@ extends RefCounted
 ## INCORRECT. Accepted the moment a submission passes.
 ## Engine rule: no Node here.
 
-const SOURCES := ["mail", "meeting", "colleague", "device", "environment"]
+const SOURCES := ["mail", "meeting", "colleague", "device", "environment", "call"]
 const SETTLES := ["world", "desk"]
 const OUTCOMES := ["complete", "late", "incorrect", "failed"]
 const TYPES := {
@@ -100,6 +100,12 @@ func assign(id: String) -> void:
 		return
 	ws.d.tasks[id] = {"status": "pending", "source": String(defs[id].get("source", "mail")), "assigned_t": ws.t(), "overrides": {}, "amendments": [], "objectives": {},
 		"all_ok_since": -1, "submitted_t": -1, "claims": [], "outcome": "", "settled_t": -1, "result": []}
+	var pre := {}                                   # T3: a form pre-filled from the records AS THEY STOOD when it was issued
+	for o: Dictionary in defs[id].get("objectives", []):
+		if o.has("prefill"):
+			pre[String(o.field)] = str(facts.call(String(o.prefill.fact))) if o.prefill is Dictionary else str(o.prefill)
+	if not pre.is_empty():
+		ws.d.tasks[id]["prefill"] = pre
 	_activate_ready()
 	_note(id, "assigned")
 
@@ -254,6 +260,8 @@ func eval_objective(o: Dictionary, task_id: String) -> Dictionary:
 			var got: Variant = null if claims.is_empty() else (claims.back().values as Dictionary).get(String(o.field), null)
 			var want_v: Variant = facts.call(String(o.equals.fact)) if o.equals is Dictionary else o.equals
 			var ok2 := got != null and str(got) == str(want_v)
+			if bool(o.get("any", false)):                     # T3: any answer is accepted (what was written is on file)
+				ok2 = got != null and str(got).strip_edges() != ""
 			return {"ok": ok2, "progress": got != null, "detail": "%s: answered %s" % [String(o.get("label", o.field)), "nothing" if got == null else str(got)]}
 		"attend":
 			var st2: Variant = facts.call("%s.state" % o.meeting)
