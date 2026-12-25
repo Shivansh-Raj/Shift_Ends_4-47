@@ -1173,7 +1173,7 @@ He never runs and never chases. "Avoidance" means planning routes and timings, s
 8. **Complexity:** Medium.
 9. **Major risks:** the gate fails. That is not a disaster; it is the cheapest possible moment to learn it.
 10. **Definition of done:** a gate report with an explicit go / no-go.
-11. **Status (2026-12-24): BUILD READY, AWAITING THE HUMAN PLAYTEST.** See `playtest_gate.md` and `gate_report.md`. The golden audits are in `tests/office_paper_slice_test`.
+11. **Status (2026-12-25): PASSED (GO), after four plays and four gate iterations.** Previously: BUILD READY, AWAITING THE HUMAN PLAYTEST. See `playtest_gate.md` and `gate_report.md`. The golden audits are in `tests/office_paper_slice_test`.
 
 ### Phase 7: The slice rooms: art, light and sound
 1. **Objective:** turn the greybox into the night office.

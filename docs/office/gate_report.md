@@ -1,6 +1,6 @@
 # Phase 6 gate report
 
-**Status: AWAITING PLAYTEST.** No human results yet; the gate is **not** passed.
+**Status: PASSED — GO (2026-12-25).** Your verdict after four plays and gate iteration 4 (`254039c`).
 
 How to run each play and what to record: `playtest_gate.md`.
 
@@ -61,6 +61,6 @@ How to run each play and what to record: `playtest_gate.md`.
 
 ## Decision
 
-**GO / NO-GO:** _(yours to fill in)_
+**GO / NO-GO:** **GO** (2026-12-25). Implementation of the approved direction may begin (`horror_direction.md`, T0/T1/T2 first; stop at every manual gate).
 
 If NO-GO, what changes before replaying (task variety, interface friction, time pressure):
