@@ -96,9 +96,9 @@ static func _line(o: Dictionary, r: Dictionary, label_fn: Callable) -> Dictionar
 	if t in ["print", "deliver", "file", "send"]:
 		text += ": %d/%d" % [have, want]
 		if wrong > 0:
-			text += " (+%d wrong copy%s: another version or job)" % [wrong, "" if wrong == 1 else "ies"]
+			text += " (+%d wrong copy%s: another version or job%s)" % [wrong, "" if wrong == 1 else "ies", "; shred them" if t == "print" else ""]
 		elif have > want:
-			text += " (%d too many)" % (have - want)
+			text += " (%d too many%s)" % [have - want, " — shred the extras" if t == "print" else ""]
 	elif t == "submit":
 		text += ": " + ("yes" if r.get("ok", false) else "not yet")
 	elif t == "attend":

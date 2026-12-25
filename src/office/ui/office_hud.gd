@@ -522,10 +522,11 @@ func _process(dt: float) -> void:
 	if t == null and player.carry.holding() and player.seat == null and not player.hands.phone_up:
 		p = {"hold": "Read the top sheet"}
 	if player.hands.phone_up:
-		var verb := "Check the selected reference"
+		p = {"secondary": "Next tab", "info": "Wheel: scroll"}
 		if t is Notice:
-			verb = "Check its reference" if player.phone.photographed(String((t as Notice).object_id)) else "Photograph the notice"
-		p = {"primary": verb, "secondary": "Next tab", "info": "Wheel: scroll"}
+			p["primary"] = "Check its reference" if player.phone.photographed(String((t as Notice).object_id)) else "Photograph the notice"
+		elif OfficePhone.TABS[player.phone.tab] == "CHECK" and not (Shift.ws.d.photos as Array).is_empty():
+			p["primary"] = "Check the selected reference"      # playtest F3: only where E does something
 	_update_focus()
 	_update_phone()
 	hint_label.text = ""

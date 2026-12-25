@@ -14,6 +14,9 @@ extends Node3D
 @export var seats: PackedVector3Array = PackedVector3Array()   ## local positions (floor level), one per attendee
 @export var cast: PackedStringArray = ["tired", "smiling", "silent", "familiar", "unidentified", "manager"]
 @export var table_center := Vector3(0, 0, -0.2)                ## local; seats face across the table (ends face along it)
+@export var facings: PackedFloat32Array = PackedFloat32Array()  ## playtest F5: per-seat yaw in degrees (overrides the table rule)
+@export var id_suffix := ""                                     ## playtest F5: a second room's cast needs its own ids ("_307")
+@export var appear_unseen := false                              ## playtest F5: they are placed only while you cannot see the seats
 var attendees: Array[Attendee] = []
 var _shown := false
 var _acc := 0.0
@@ -35,11 +38,11 @@ func _ready() -> void:
 		a.name = "Attendee_" + a.who
 		add_child(a)
 		a.position = seat
-		a.rotation.y = _facing(seat)
+		a.rotation.y = deg_to_rad(facings[i]) if i < facings.size() else _facing(seat)
 		attendees.append(a)
 		var info := AttendeeInfo.new()
 		info.attendee = a
-		info.object_id = StringName("npc.att_" + a.who)
+		info.object_id = StringName("npc.att_" + a.who + id_suffix)
 		a.add_child(info)
 		info.position = Vector3(0, 0.95, -0.02)
 	var lead := _lead()
@@ -144,6 +147,8 @@ func freeze_all(hold: float) -> void:
 
 func _sync() -> void:
 	var on: bool = Shift.active and Shift.fact("%s.occupied" % room_id) == true
+	if on and not _shown and appear_unseen and _seats_seen():
+		return                                      # playtest F5: never arrive in front of you; after you look away
 	if on != _shown:
 		_shown = on
 		visible = on
@@ -151,6 +156,22 @@ func _sync() -> void:
 			for c in a.get_children():
 				if c is AttendeeInfo:
 					(c as AttendeeInfo).enabled = on
+
+
+## Can the player see any of the seats right now (in the room, the seat inside the view)? Outside the room they are simply
+## there already, as if they had been seated a while.
+func _seats_seen() -> bool:
+	if not (Shift.active and String(Shift.fact("player.room")) == String(room_id)):
+		return false
+	var cam := get_viewport().get_camera_3d()
+	if cam == null:
+		return false
+	var fwd := -cam.global_basis.z
+	for s: Vector3 in seats:
+		var to := (global_transform * (s + Vector3(0, 1.1, 0))) - cam.global_position
+		if fwd.angle_to(to.normalized()) < deg_to_rad(55.0):
+			return true
+	return false
 
 
 func shown() -> bool:

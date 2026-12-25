@@ -169,4 +169,13 @@ func printed_under(job_ref: String, doc: String, version: String, printer := "")
 			match_n += int(j.copies)
 		else:
 			other_n += int(j.copies)
-	return {"match": match_n, "other": other_n}
+	# playtest F4: copies you shredded no longer exist, so they leave the count (an overprint is put right by shredding the extras)
+	for id: String in ws.d.items:
+		var st: Dictionary = ws.d.items[id]
+		if String((st.loc as Dictionary).get("kind", "")) != "shredded" or String(st.get("job_ref", "")) != job_ref:
+			continue
+		if st.doc == doc and String(st.version) == version:
+			match_n -= int(st.copies)
+		else:
+			other_n -= int(st.copies)
+	return {"match": maxi(match_n, 0), "other": maxi(other_n, 0)}

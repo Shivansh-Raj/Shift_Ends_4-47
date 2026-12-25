@@ -168,6 +168,11 @@ for k, (x, z) in enumerate([(1.0, -1.3), (1.0, 0.0), (1.0, 1.3), (0.0, -1.3), (0
     node("Seat%dPlace" % (k + 1), "Area3D", r, "rcpt", pos=(x, 0.76, z), object_id="&rcpt.307_seat_%d" % (k + 1), display_name="PLACE %d" % (k + 1),
          serves_room="&room.conf_307", tags=["agenda_place"], look="", size=(0.3, 0.04, 0.34), label_px=0.0011)
 block(r, "Screen", (3.93, 2.65, 0), (2.2, 0.1, 0.2), rot=-90, model="ProjScreen", collide=False)
+# playtest F5: the people in 307's meetings (1:00 AM sync, 3:00 AM review): six of the seven chairs (one is left for you),
+# placed only while you cannot see the seats (content/events/conf_307_*.json)
+node("Occupants307", "Node3D", r, "occupancy", room_id="&room.conf_307", appear_unseen=True, id_suffix="_307", table_center="=Vector3(0.5, 0, 0)",
+     seats="=PackedVector3Array(1.55, 0, -1.3, 1.55, 0, 0, 1.55, 0, 1.3, -0.55, 0, -1.3, -0.55, 0, 1.3, 0.5, 0, -2.35)",
+     facings="=PackedFloat32Array(-90, -90, -90, 90, 90, 0)")
 
 # ===================================================================== H2: RECEPTION (the way out; docs/office/horror_direction.md)
 # Reception: x 20..32, z -9..0, off Corridor A's north wall. The revolving door is in its north wall; the time clock by it; Security desk.
@@ -188,7 +193,7 @@ for k, z in enumerate((-0.6, 0.6, 1.8)):
 
 # ===================================================================== EXPANSION (docs/office/expansion_floors.md)
 # Floor 1 lift lobby (x 7.06..10, z -4..0): lifts A (passenger) and S (service) in its north wall
-r = room("Lobby1", (8.53, 0, -2), "room.lobby_1", "Lift lobby", ["lobby"], (2.94, 3.0, 4.0), "nw", ["n:door:-0.83:0.95:2.15", "n:door:0.77:0.95:2.15"])
+r = room("Lobby1", (8.53, 0, -2), "room.lobby_1", "Lift lobby", ["lobby"], (2.94, 3.0, 4.0), "nw", ["n:door:-0.83:0.95:2.15", "n:door:0.6:0.95:2.15"])
 plate(r, "FloorSign1Back", (-1.40, 2.0, 0.6), 0.9, 90)
 node("FloorSign1", "Label3D", r, pos=(-1.39, 2.0, 0.6), rot=90, text="1 · OPERATIONS", pixel_size=0.0034, outline_size=6)
 plate(r, "Directory1Back", (-1.40, 1.45, 0.6), 1.15, 90, 0.42)
@@ -200,7 +205,7 @@ node("NoticeSEC014", "Area3D", r, "notice", pos=(-1.40, 1.5, -1.55), rot=90, obj
      policy_id="&pol.sec_014")
 
 F2 = 4.0
-r = room("Lobby2", (8.53, F2, -2), "room.lobby_2", "Lift lobby", ["lobby"], (2.94, 3.0, 4.0), "nw", ["n:door:-0.83:0.95:2.15", "n:door:0.77:0.95:2.15"], floor=2)
+r = room("Lobby2", (8.53, F2, -2), "room.lobby_2", "Lift lobby", ["lobby"], (2.94, 3.0, 4.0), "nw", ["n:door:-0.83:0.95:2.15", "n:door:0.6:0.95:2.15"], floor=2)
 plate(r, "FloorSign2Back", (-1.40, 2.0, 0.6), 0.9, 90)
 node("FloorSign2", "Label3D", r, pos=(-1.39, 2.0, 0.6), rot=90, text="2 · ADMINISTRATION", pixel_size=0.0034, outline_size=6)
 plate(r, "Directory2Back", (-1.40, 1.45, 0.6), 1.15, 90, 0.42)
@@ -230,9 +235,9 @@ for k, (x, z) in enumerate(((-2.2, -1.6), (1.8, -1.6))):
     chair(r, "HRChair%d" % (k + 1), x, z + 0.62, 180, "TaskChairChar")
 for k, z in enumerate((-2.2, -1.5, -0.8)):
     block(r, "HRCabinet%d" % (k + 1), (3.62, 0.66, z), (0.47, 1.32, 0.62), rot=-90, model="FilingCabinet")
-block(r, "IntakeCounter", (-2.6, 0.45, 2.3), (1.8, 0.9, 0.6), rot=180, model="ArchiveCounter", fit=True)
+block(r, "IntakeCounter", (-3.6, 0.45, 1.3), (1.8, 0.9, 0.6), rot=90, model="ArchiveCounter", fit=True)   # playtest F8: along the west wall, clear of the door
 node("HRStamp", "Area3D", r, "stamp", pos=(-1.75, 0.79, -1.45), object_id="&obj.stamp_hr", display_name="HR duty stamp", office="hr", office_name="HR")
-rcpt(r, "HRIntake", (-2.6, 0.95, 2.3), "rcpt.hr_intake", "HR INTAKE", "room.hr", ["intake_tray"], rot=180)
+rcpt(r, "HRIntake", (-3.6, 0.95, 1.3), "rcpt.hr_intake", "HR INTAKE", "room.hr", ["intake_tray"], rot=90)
 
 r = room("Mgmt", (21, F2, -3), "room.mgmt", "Management", ["office", "management"], (6.0, 3.0, 6.0), "ne", floor=2)
 block(r, "MgmtDesk", (0.3, 0.37, -1.2), (1.6, 0.74, 0.8), model="ManagerDesk")
@@ -256,7 +261,7 @@ node("RecordsDesk", "Area3D", r, "pile", pos=(-3.0, 0.91, -0.6), object_id="&rcp
 
 node("Lifts", "Node3D", ".")
 node("LiftA", "Node3D", "Lifts", "lift", pos=(7.7, 0, -4.83), object_id="&obj.lift_a", display_name="LIFT A", kind="passenger")
-node("LiftS", "Node3D", "Lifts", "lift", pos=(9.3, 0, -4.83), object_id="&obj.lift_s", display_name="SERVICE LIFT", kind="service")
+node("LiftS", "Node3D", "Lifts", "lift", pos=(9.13, 0, -4.83), object_id="&obj.lift_s", display_name="SERVICE LIFT", kind="service")
 
 node("Doors", "Node3D", ".")
 node("Door204", "Node3D", "Doors", "door", pos=(11.5, 0, 0), object_id="&obj.door_204", room_a="&room.corridor_a", room_b="&room.conf_204", swing=-1.0)

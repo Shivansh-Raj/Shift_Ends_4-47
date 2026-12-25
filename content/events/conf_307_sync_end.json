@@ -1,0 +1,1 @@
+{"_doc": "Playtest F5: the 1:00 AM sync ends (scheduled by ev.conf_307_sync).", "id": "ev.conf_307_sync_end", "trigger": {"on_signal": "scheduled"}, "once": true, "effects": [{"type": "room_state", "room": "room.conf_307", "key": "occupied", "value": false}]}

@@ -6,6 +6,7 @@ var size := Vector3(0.15, 0.2, 0.15)
 var prompt_fn: Callable                 ## (ctx) -> Dictionary
 var primary_fn: Callable                ## (ctx) -> void
 var wheel_fn: Callable                  ## (ctx, dir) -> void
+var secondary_fn: Callable              ## (ctx) -> void (the car panel: open the doors)
 
 
 func aim_size() -> Vector3:
@@ -19,6 +20,11 @@ func prompt(ctx: Dictionary) -> Dictionary:
 func primary(ctx: Dictionary) -> void:
 	if primary_fn.is_valid():
 		primary_fn.call(ctx)
+
+
+func secondary(ctx: Dictionary) -> void:
+	if secondary_fn.is_valid():
+		secondary_fn.call(ctx)
 
 
 func wheel(ctx: Dictionary, dir: int) -> void:

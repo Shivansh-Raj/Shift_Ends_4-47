@@ -73,8 +73,8 @@ func prompt(_ctx: Dictionary) -> Dictionary:
 		return {}
 	var job := Shift.printing.busy(String(printer.object_id))
 	if not job.is_empty():
-		return {"info": "Printing %d × %s v%s%s… %ds" % [int(job.copies), Shift.docs.title(job.doc), job.version,
-			" (%s)" % job.job_ref if job.job_ref != "" else "", maxi(0, int(job.t_done) - Shift.ws.t())]}
+		return {"info": "Printing %d × %s v%s%s… %ds · queue: %d waiting" % [int(job.copies), Shift.docs.title(job.doc), job.version,
+			" (%s)" % job.job_ref if job.job_ref != "" else "", maxi(0, int(job.t_done) - Shift.ws.t()), queue().size()]}
 	var ps: Dictionary = Shift.printing.pstate(String(printer.object_id))
 	if String(ps.state) == "error":                    # T3: out of order until repaired by the manual's steps
 		var f: Dictionary = Printing.FAULTS.get(String(ps.code), {})
@@ -87,7 +87,7 @@ func prompt(_ctx: Dictionary) -> Dictionary:
 		return {"info": "No documents waiting. Send them from your desk." + echo}
 	var ref := current_ref()
 	var p := {"primary": "Release %d × %s v%s · job ref %s" % [copies, Shift.docs.title(s.doc), s.version, ref if ref != "" else "NONE"],
-		"secondary": "Change job reference", "info": "Wheel: copies" + ("" if ref != "" else " · with no reference, copies count for no assignment")}
+		"secondary": "Change job reference", "info": "Queue: %d waiting · Wheel: copies" % queue().size() + ("" if ref != "" else " · with no reference, copies count for no assignment")}
 	if queue().size() > 1:
 		p["hold"] = "Next document (%d waiting)" % queue().size()
 	return p

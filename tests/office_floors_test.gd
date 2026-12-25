@@ -166,10 +166,10 @@ func _hours_and_service() -> void:
 	lift_a.selected = 1
 	lift_a.panel.primary({"player": player, "carry": player.carry})
 	check("ELV-002: after 03:00 the passenger lift refuses staff (even with the card)", int(Shift.lift("obj.lift_a").floor) == 1 and lift_a.state != "moving")
-	await put(Vector3(9.3, 0.05, -2.6), 180.0)
+	await put(Vector3(9.13, 0.05, -2.6), 180.0)
 	lift_s.calls[0].primary({"player": player, "carry": player.carry})
 	await until(lift_s, "open")
-	await put(Vector3(9.3, 0.05, -4.83), 0.0)
+	await put(Vector3(9.13, 0.05, -4.83), 0.0)
 	run(["effect spawn_stack doc=doc.personnel_summary version=1 copies=1 at=rcpt.desk_tray"])
 	var n0 := (Shift.ws.d.ledgers.compliance as Array).size()
 	lift_s.selected = 1
@@ -181,7 +181,7 @@ func _hours_and_service() -> void:
 
 
 func _doorway() -> void:
-	await put(Vector3(9.3, 4.05, -4.83 + 0.85), 0.0)            # standing in the doorway
+	await put(Vector3(9.13, 4.05, -4.83 + 0.85), 0.0)            # standing in the doorway
 	lift_s.state = "open"
 	lift_s._open_t = 10.0
 	await step(90)

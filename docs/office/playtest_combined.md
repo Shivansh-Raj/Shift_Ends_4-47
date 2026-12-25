@@ -51,3 +51,83 @@ You asked to test everything at once. This brief replaces the separate gates for
 - Greybox. Audio is synthesised; the Replay has no footsteps.
 - The ending (the Revolving Door's final outcome) is not built yet (H9). At 04:44 the clock stalls and the door turns you back, as in H2.
 - Nobody has seen the light flicker, heard the missing hum, or watched the Replay in real play yet. They are checked by tests and still screenshots only.
+
+## Findings
+
+### F1: How to answer a meeting invite is not discoverable (usability gap) · FIXED
+
+- **Seen (2026-12-25, player at 1:43 AM):** opened the "MANDATORY QUICK SYNC" mail and looked for a way to accept it, then looked in the phone's CALENDAR tab. Neither has Accept or Decline. The 1:00 AM meeting was recorded as MISSED.
+- **Cause:** the buttons exist only in the workstation's Calendar app (`workstation.gd`, `_calendar_view`). The invite mail offers only "Pin to phone" and does not mention the Calendar.
+- **Design status:** a read-only phone is intended (PLAN.md D6: replies and forms stay at the desk), so the missing phone buttons are not a bug. The missing pointer to the Calendar app is not addressed anywhere.
+- **Also unclear:** accepting has no effect on attendance. Only being in the room at start + 2 minutes counts, and nothing tells the player that.
+- **Options:** Accept / Decline (or "Open in Calendar") on the invite mail; a line on the phone such as "Respond at your desk".
+- **Fixed: the invite mail shows the meeting, your response, Accept / Decline (the Calendar's own actions) and Open Calendar, and says that attendance is checked in the room two minutes after the start; accepting does not mark you present.**
+
+### F2: The phone's calendar does not show your response (gap) · FIXED
+
+- Each entry shows only its state (SCHEDULED, MISSED...), never accepted / declined / not answered (`office_phone.gd`, `compose`). During CAL-0130 the three 3:00 AM meetings look the same, including the one already accepted in your name.
+- **Fixed: each phone calendar entry shows ACCEPTED (and by whom, e.g. "you · 02:58"), DECLINED or NOT ANSWERED, with a line: respond at your desk; attendance is checked in the room.**
+
+### F3: The phone shows an E prompt that does nothing (bug) · FIXED
+
+- With the phone up and no notice in view, the HUD always says "[E] Check the selected reference" (`office_hud.gd`, `_process`), on every tab. `OfficePhone.primary` acts only on the CHECK tab, and only with a photo taken; elsewhere E does nothing.
+- **Expected:** show the prompt only when E would do something.
+- **Fixed: with the phone up, E is offered only on a notice or on the CHECK tab with a photo; otherwise only "[R] Next tab".**
+
+### F4: Printing too many copies cannot be corrected (design gap) · FIXED
+
+- **Seen (2026-12-25, FAC-0200):** "Printed under FAC-0200: 9/7 (2 too many)". The player asked how to undo it.
+- **Cause:** the print objective is `exact` (`fac_0200.json`) and counts every finished print job under the job reference (`printing.gd`, `printed_under`). Shredding the extra copies does not lower the count.
+- **Effect:** the task can only settle as incorrect (a severity 1 performance record), even if all seven places and the projector are right. The game does not say that nothing can be done.
+- **Options:** count the copies that still exist (shredded ones leave the count); let the player void a job reference and print again; or state on the card that the overprint is permanent. Check other `exact` print objectives for the same problem.
+- **Fixed: shredded copies leave the count (copies that no longer exist), so an overprint is corrected by shredding the extras; the card says "(2 too many — shred the extras)". Applies to every print objective.**
+
+### F5: Scheduled meetings have nobody in the room (gap, idea from the player) · ADDRESSED
+
+- **Player's point (2026-12-25):** if a meeting is scheduled, someone must be in the room when it begins. The creepy characters could walk in, or appear when the meeting starts.
+- **Now:** only Room 204 is populated (`Occupancy`, six seated attendees, shown by `content/events/conf_204_meeting.json`). Room 307 has no `Occupancy`, so the 1:00 AM sync and the 3:00 AM review happen in an empty room.
+- **Design status:** PLAN.md Phase 8 makes the 1:00 AM sync playable; it is not built. It does not name the 3:00 AM review.
+- **Suggestion (not approved):** they appear, unseen, rather than walk in.
+  - The room is empty until the start time. They are only placed while the player cannot see the seats; a player already inside finds them after looking away (or after a light dip).
+  - Seen through the door or from outside, they are already seated, as if they had been there a while.
+  - Reuse `Occupancy` and a content event per meeting; attendees are built seated, so walking in would need new animation and pathing.
+  - 3:00 AM review: six attendees, seven places laid (FAC-0200). Leave one chair empty, for the player.
+  - No head-turn or other group moment at the moment they appear; keep those rare.
+- **Decide later:** whether they also attend if the player failed to set the room up, and when they leave.
+- **Built as suggested: Conference 307 has six attendees for the 1:00 AM sync and the 3:00 AM review (one of the seven chairs left for you). They are placed only while you cannot see the seats; from outside they are already seated; no group moment when they appear. Decide: the 1:00 AM sync overlaps the 204 meeting (00:20–01:20, fixed by the golden audits), so the same six people are in both rooms at 1:00–1:15. Kept as an uncanny detail; say if you want a different cast or timing.**
+
+### F6: Printer queue count does not update while holding E (bug, reported) · ADDRESSED
+
+- **Seen (2026-12-25):** with many documents lined up, the player kept holding E; all the papers printed, but the queue count did not update. To be fixed.
+- **From reading the code:** on the printer panel a tap releases one queue entry and a hold only selects the next document (`printer_panel.gd`, `interactor.gd`). This does not explain the report.
+- **To do:** reproduce it, and note which count was wrong (the "N waiting" prompt, the desk's "Print queue" line, or the copies number).
+- **Not reproduced. The printer panel now always shows "Queue: N waiting" (also while printing), and it drops with each release. If you see it again, note which number was wrong.**
+
+### F7: The lift shaft reaches into Conference Room 204 (bug) · FIXED
+
+- **Seen (2026-12-25):** the lift is visible inside Room 204. To be fixed.
+- **Likely cause (from the coordinates, not checked in play):** the service lift is at x 9.3 and its shaft walls reach about x 10.13 (`elevator.gd`, `_build_shaft`), while Room 204 starts at x 10 (`greybox.py`). The shaft runs both floors, so check Human Resources above it too.
+- **Fixed: the service lift (and its lobby doorway, both floors) moved 0.17 m west; no shaft wall reaches Room 204 or HR (tested).**
+
+### F8: The HR intake counter blocks the Human Resources door (bug, blocks work) · FIXED
+
+- **Seen (2026-12-25):** on Floor 2 the player cannot get into the HR room. To be fixed first.
+- **Cause (from the coordinates):** `IntakeCounter` (`greybox.py`, HR room) spans about x 10.5–12.3, 0.4 m inside the door. The doorway spans x 11.45–12.55, which leaves about 0.25 m, too narrow for the player.
+- **Effect:** anything that needs the HR room (HR duty stamp, HR intake tray) cannot be done on foot.
+- **Fix idea:** move the counter, its `HRIntake` tray with it, clear of the doorway; add a walk test through every door.
+- **Fixed: the HR intake counter and tray moved to the west wall, clear of the door. A new test walks the player's capsule through every door.**
+
+### F9: The player can be trapped in Lift A after 3:00 AM (bug, soft lock) · FIXED
+
+- **Seen (2026-12-25, after 3:00 AM):** the player is stuck inside the lift and cannot get out.
+- **Cause (from the code, not reproduced):** ELV-002 locks riding the passenger lift from 03:00 (`elv_002.json`). The doors still close by themselves after 6 seconds (`elevator.gd`), the panel inside only asks to ride, which is refused, and there is no "open doors" action. The call button is outside.
+- **Effect:** the session cannot continue.
+- **Fix idea:** always let the panel open the doors, and say inside the car why the ride is refused (or do not let the doors close on a passenger who cannot ride).
+- **Fixed: a refused ride opens the doors and the panel says why ("Refused: ELV-002 ..."); the panel always offers [R] Open the doors; a shut, still car with you inside opens by itself after 3 s.**
+
+### F10: Your double in the lift (idea from the player, a suggestion, not a requirement) · ADDRESSED
+
+- **Liked:** the overload ("it was already overloaded, that was really terrifying").
+- **Idea:** you step into an empty lift; once inside, your counterpart appears behind you, then disappears.
+- **Notes if taken up:** show it in a reflection or at the edge of view as you turn, gone when you look straight; once a shift, like the other lift anomalies; change nothing in the game's state; keep it apart from the overload so the two do not land in one ride.
+- **Built: a rare boarding anomaly (once a shift, never on the same boarding as the overload): your double stands behind you in the car, visible only at the edge of view; look straight at it and it is gone.**

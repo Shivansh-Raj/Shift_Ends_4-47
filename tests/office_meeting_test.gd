@@ -78,7 +78,8 @@ func _presence() -> void:
 func _life() -> void:
 	var a: Attendee = occ.attendees.filter(func(x: Attendee) -> bool: return x.who == "tired")[0]
 	var lids := []
-	for i in 300:
+	var t0 := Time.get_ticks_msec()
+	while Time.get_ticks_msec() - t0 < 6000 and not (lids.size() > 0 and lids.max() > 0.9 and lids.back() < 0.5):   # real time: a blink comes every 2.5-4.5 s
 		await get_tree().process_frame
 		lids.append(a.lid_amount())
 	check("blinks happen (the tired one: lids close fully and reopen)", lids.max() > 0.9 and lids.min() < 0.5, [lids.min(), lids.max()])

@@ -268,6 +268,7 @@ func _mail_view(col: VBoxContainer) -> void:
 			row.add_child(_label("Pinned to your phone", 14, DIM))
 		for a: Variant in c.attachments:
 			row.add_child(_button("Open %s in Files" % Shift.docs.title(String(a)), open_app.bind("files")))
+		_invite_rows(col, open_mail)
 		return
 	col.add_child(_label("Inbox", 20, INK))
 	if Shift.can_wait():                     # gate fix: nothing to do until the next mail -> you may wait for it
@@ -323,6 +324,32 @@ func _files_view(col: VBoxContainer) -> void:
 					col.add_child(_rich("[color=#cfd8c8]" + Paperwork.page_text(pg).replace("[", "[lb]") + "[/color]", 14))
 	var q: Array = Shift.ws.d.print_queue
 	col.add_child(_label("Print queue: " + (", ".join(q.map(func(e: Dictionary) -> String: return "%s v%s" % [Shift.docs.title(e.doc), e.version])) if not q.is_empty() else "empty") + "   (release them at a printer)", 14, DIM))
+
+
+## Playtest F1: an invitation answers itself where you read it: Accept / Decline (the same actions as the Calendar), your
+## response, and the rule nobody told you (accepting does not mark you present; being in the room does).
+func _invite_rows(col: VBoxContainer, mail_id: String) -> void:
+	var effs: Array = (Content.mail.get(mail_id, {}) as Dictionary).get("effects_on_receive", [])
+	for e: Dictionary in effs.filter(func(x: Dictionary) -> bool: return String(x.get("type", "")) == "invite"):
+		var mid := String(e.meeting)
+		if not Shift.ws.d.calendar.has(mid):
+			continue
+		var b := Shift.calendar.block(mid)
+		var ent: Dictionary = Shift.ws.d.calendar[mid]
+		var resp := String(ent.get("response", ""))
+		var row := HBoxContainer.new()
+		row.add_theme_constant_override("separation", 10)
+		col.add_child(row)
+		row.add_child(_label("%s · %s — your response: %s" % [b.title, ShiftTime.format_12h(Content.time(String(b.start))), resp if resp != "" else "not answered"], 14, INK))
+		if String(ent.state) == "scheduled":
+			if resp != "accepted":
+				row.add_child(_button("Accept", func() -> void: Shift.perform({"verb": "accept_invite", "args": {"meeting": mid}}); _dirty = true, 14))
+			if resp != "declined":
+				row.add_child(_button("Decline", func() -> void: Shift.perform({"verb": "decline_invite", "args": {"meeting": mid}}); _dirty = true, 14))
+		if (Shift.ws.d.apps as Array).has("calendar"):
+			row.add_child(_button("Open Calendar", open_app.bind("calendar"), 14))
+		if bool(b.get("track", true)):
+			col.add_child(_label("Attendance is checked in %s two minutes after the start. Accepting does not mark you present." % Shift._label(String(b.room)), 13, DIM))
 
 
 ## H3: a document that takes your signature (the timesheet) asks for it, once, before it goes to the print queue.

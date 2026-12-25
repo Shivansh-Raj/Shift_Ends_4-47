@@ -197,9 +197,16 @@ func compose() -> String:
 		"CALENDAR":
 			for mid: String in Shift.calendar.entries():
 				var c := Shift.calendar.block(mid)
-				lines.append("%s  %s\n%s · %s" % [ShiftTime.format_12h(Content.time(String(c.start))), c.title, Shift._label(String(c.room)), String(Shift.ws.d.calendar[mid].state).to_upper()])
+				var e: Dictionary = Shift.ws.d.calendar[mid]
+				var resp := String(e.get("response", ""))         # playtest F2: your response, not only the state
+				var said := "ACCEPTED" if resp == "accepted" else ("DECLINED" if resp == "declined" else "NOT ANSWERED")
+				if resp != "declined" and String(e.get("accepted_by", "")) != "":
+					said = "ACCEPTED (%s)" % String(e.accepted_by)          # accepted in your name (CAL-0130)
+				lines.append("%s  %s\n%s · %s · %s" % [ShiftTime.format_12h(Content.time(String(c.start))), c.title, Shift._label(String(c.room)), String(e.state).to_upper(), said])
 			if lines.is_empty():
 				lines.append("No meetings.")
+			else:
+				lines.append("[color=#9aa0a6]Respond at your desk (Calendar). Attendance is checked in the room, two minutes after the start.[/color]")
 		"CHECK":
 			var ph: Array = Shift.ws.d.photos
 			for i in ph.size():

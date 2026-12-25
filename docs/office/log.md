@@ -834,3 +834,9 @@ Documents carry words. Read closely, the night's routine paperwork is your own o
 **Tests:** `tests/office_h3_test` (32 checks): pages validate and freeze, the reader turns pages, Files shows them, the arc's facts, the canon (0447 never 0445), the signature drawn once (pad, verb, save/load, stand-in), presigned papers, the notes (drawer-only, last page signed), and no task objective depends on reading. Screenshots: `spike/office_h3_shots`.
 
 **The question for a playtest (H3 has no gate):** do players who read notice the arc, and do players who skip still finish?
+
+## 2026-12-25 — Combined playtest findings F1–F10 (docs/office/playtest_combined.md)
+
+Fixed: F9 (never trapped in a lift: refused rides open the doors and say why; door-open button; a shut car with you inside opens), F8 (HR intake counter clear of the door; every door walked through by a test), F7 (service lift 0.17 m west, no shaft inside 204 or HR), F3 (no dead E prompt on the phone), F4 (shredded copies leave the print count: an overprint is corrected by shredding the extras; the card says so), F1 (the invite mail offers Accept / Decline and states the attendance rule), F2 (the phone calendar shows your response). Addressed: F6 (not reproduced; the printer panel always shows the queue count), F5 (Conference 307 has six attendees for the 1:00 AM sync and the 3:00 AM review, placed only while you cannot see the seats; the 1:00 sync overlaps the 204 meeting, so the same faces are in both rooms: flagged for a decision), F10 (the double in the lift: a rare boarding anomaly, edge of view only).
+
+**Tests:** `tests/office_fixes_test` (28 checks). `office_floors` positions follow the moved service lift. `office_meeting`'s blink check now waits real time (it counted frames, so it failed when the machine was idle).

@@ -46,6 +46,8 @@ var _move_from := 0.0
 var _move_t := 0.0
 var _move_len := 1.0
 var _anomaly := {}
+var _refused := ""                   ## playtest F9: why the last ride was refused (shown on the panel)
+var _idle_in := 0.0
 var buttons: Array[MeshInstance3D] = []   ## the car panel's floor buttons (R1: one may already be lit)
 var _echo_lit := -1
 var _echo_in := 0.0
@@ -163,6 +165,9 @@ func _build_car() -> void:
 	panel.prompt_fn = _panel_prompt
 	panel.primary_fn = _panel_press
 	panel.wheel_fn = func(_c: Dictionary, dir: int) -> void: selected = wrapi(selected + dir, 0, floor_heights.size())
+	panel.secondary_fn = func(_c: Dictionary) -> void:      # playtest F9: the door-open button (never trapped)
+		if state != "moving":
+			_open()
 	hum = AudioStreamPlayer3D.new()
 	hum.stream = SfxSynth.get_sfx("pr_lift")
 	hum.volume_db = -12.0
@@ -237,10 +242,11 @@ func _panel_prompt(_c: Dictionary) -> Dictionary:
 	if state == "moving":
 		return {"info": "Going to %s" % floor_names[target_i]}
 	if overload > 0.0:
-		return {"info": "OVERLOAD — the car will not move. %s" % ("Please, someone step out." if _over_n >= 5 else "")}
+		return {"info": "OVERLOAD — the car will not move. %s" % ("Please, someone step out." if _over_n >= 5 else ""), "secondary": "Open the doors"}
 	if selected == floor_i:
 		selected = (floor_i + 1) % floor_heights.size()
-	return {"primary": "Press %d (%s)" % [selected + 1, floor_names[selected]], "info": "Wheel: choose a floor"}
+	return {"primary": "Press %d (%s)" % [selected + 1, floor_names[selected]], "secondary": "Open the doors",
+		"info": ("Refused: %s" % _refused) if _refused != "" else "Wheel: choose a floor"}
 
 
 func _panel_press(c: Dictionary) -> void:
@@ -256,6 +262,10 @@ func _panel_press(c: Dictionary) -> void:
 	var v := Shift.perform({"verb": "ride", "args": {"lift": String(object_id), "to": selected + 1}})
 	if bool(v.allowed):
 		_go(selected)
+		_refused = ""
+	else:                                                  # playtest F9: refused -> the doors open, and the panel says why
+		_refused = String(v.get("refused_text", "")) if String(v.get("refused_text", "")) != "" else "The lift will not go there now."
+		_open()
 
 
 ## A call: come to floor i (or open, if it is already here).
@@ -317,6 +327,13 @@ func _arrive() -> void:
 func _physics_process(dt: float) -> void:
 	_replay_echo(dt)
 	_overload(dt)
+	if state == "idle" and _player_inside():              # playtest F9: someone inside a shut, still car: open up
+		_idle_in += dt
+		if _idle_in > 3.0:
+			_idle_in = 0.0
+			_open()
+	else:
+		_idle_in = 0.0
 	match state:
 		"opening":
 			doors = move_toward(doors, 1.0, dt / DOOR_T)
@@ -408,7 +425,10 @@ func _overload(dt: float) -> void:
 		if String(an.get("kind", "")) == "overload":
 			overload = 0.001
 			_over_n = 1
+		elif String(an.get("kind", "")) == "double":
+			_double_begin()
 	_was_inside = inside
+	_double_tick(dt, inside)
 	if overload <= 0.0:
 		return
 	if not inside:                                     # someone stepped out: it was you
@@ -454,6 +474,52 @@ func _replay_echo(dt: float) -> void:
 			Shift.replay_report("lift", seen)
 	if _echo_lit >= 0:
 		_echo_in += dt
+
+
+## Playtest F10 (the player's idea): you step into an empty car and someone is standing behind you: you, in your grey jacket,
+## head down. Only at the edge of your view; look straight at it and it is gone (for good, this ride). Once a shift, never in
+## the same boarding as the overload (content/lifts.json, phase "board"). It changes nothing.
+var double: Attendee
+var _double_t := 0.0
+var _double_shown := false
+
+
+func _double_begin() -> void:
+	if double:
+		return
+	double = Attendee.new()
+	double.who = "self"
+	double.standing = true
+	double.name = "Double"
+	car.add_child(double)
+	double.position = Vector3(-W * 0.25, 0.0, -D * 0.5 + 0.3)        # by the back wall, behind someone facing the doors
+	double.visible = false
+	double.focus = double.global_position + Vector3(0, 0.6, 2.0)
+	_double_t = 0.0
+	_double_shown = false
+
+
+func _double_tick(dt: float, inside: bool) -> void:
+	if double == null:
+		return
+	_double_t += dt
+	var cam := get_viewport().get_camera_3d()
+	if not inside or _double_t > 25.0 or cam == null:
+		_double_end()
+		return
+	var head := double.global_position + Vector3(0, 1.5, 0)
+	var ang := rad_to_deg((-cam.global_basis.z).angle_to((head - cam.global_position).normalized()))
+	if ang < 28.0 and _double_shown:                  # looked at straight (after you glimpsed it): gone
+		_double_end()
+		return
+	double.visible = ang >= 28.0 and ang <= 115.0     # the edge of the view, or not at all
+	_double_shown = _double_shown or double.visible
+
+
+func _double_end() -> void:
+	if double:
+		double.queue_free()
+	double = null
 
 
 func _player() -> OfficePlayer:
