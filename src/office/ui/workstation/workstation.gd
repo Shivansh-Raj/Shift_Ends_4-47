@@ -312,15 +312,46 @@ func _files_view(col: VBoxContainer) -> void:
 			row.add_child(_label("%s  (v%s)   modified %s · %s" % [vd.get("file", doc), v, vd.get("modified", "?"), vd.get("author", "")], 15, INK))
 			var key := "%s|%s" % [doc, v]
 			row.add_child(_button("Hide" if expanded.get(key, false) else "Details", func() -> void: expanded[key] = not expanded.get(key, false); _dirty = true, 14))
-			row.add_child(_button("Send to print queue", func() -> void: Shift.perform({"verb": "queue_print", "args": {"doc": doc, "version": v}}); _dirty = true, 14))
+			row.add_child(_button("Send to print queue", func() -> void: _queue_print(doc, v), 14))
 			for to: String in _send_targets(doc):           # T1: an active assignment wants this document sent somewhere
 				row.add_child(_button("Send to %s" % Shift._label(to), func() -> void: Shift.perform({"verb": "send_file", "args": {"doc": doc, "version": v, "to": to}}); _dirty = true, 14))
 			col.add_child(row)
 			if expanded.get(key, false):
 				var f: Dictionary = vd.get("fields", {})
 				col.add_child(_rich("[color=#9aa0a6]" + "\n".join(f.keys().map(func(k: String) -> String: return "   %s: %s" % [k.capitalize(), str(f[k])])) + "[/color]", 14))
+				for pg: Dictionary in vd.get("text", []):    # H3: the document's words, on screen
+					col.add_child(_rich("[color=#cfd8c8]" + Paperwork.page_text(pg).replace("[", "[lb]") + "[/color]", 14))
 	var q: Array = Shift.ws.d.print_queue
 	col.add_child(_label("Print queue: " + (", ".join(q.map(func(e: Dictionary) -> String: return "%s v%s" % [Shift.docs.title(e.doc), e.version])) if not q.is_empty() else "empty") + "   (release them at a printer)", 14, DIM))
+
+
+## H3: a document that takes your signature (the timesheet) asks for it, once, before it goes to the print queue.
+var pad: SignaturePad
+
+
+func _queue_print(doc: String, v: String) -> void:
+	var needs := bool((Content.docs.get(doc, {}) as Dictionary).get("signature", false)) and not (Shift.ws.d.get("signed", {}) as Dictionary).has(doc)
+	if not needs:
+		Shift.perform({"verb": "queue_print", "args": {"doc": doc, "version": v}})
+		_dirty = true
+		return
+	if pad:
+		return
+	pad = SignaturePad.new("%s needs your signature before it prints. Draw it with the mouse." % Shift.docs.title(doc))
+	add_child(pad)
+	pad.set_anchors_and_offsets_preset(Control.PRESET_CENTER)
+	pad.signed.connect(func(strokes: Array) -> void:
+		Shift.perform({"verb": "sign", "args": {"doc": doc, "strokes": strokes}})
+		Shift.perform({"verb": "queue_print", "args": {"doc": doc, "version": v}})
+		_close_pad())
+	pad.cancelled.connect(_close_pad)
+
+
+func _close_pad() -> void:
+	if pad:
+		pad.queue_free()
+	pad = null
+	_dirty = true
 
 
 ## Where active assignments want this document sent (their send objectives).

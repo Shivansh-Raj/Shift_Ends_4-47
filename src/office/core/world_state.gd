@@ -59,7 +59,7 @@ static func fresh(seed: int, t0: int) -> WorldState:
 		"items": {}, "next_stack": 1, "item_seq": 0, "created_copies": 0,
 		"print_queue": [], "print_jobs": [], "published": {}, "tasks": {},
 		"policies": {}, "compliance_notices": [], "usher_dispatches": [], "read": {},
-		"horror": HorrorDirector.fresh_state(), "replay": ReplayEngine.fresh_state(), "calls": {}, "printer_state": {}, "exit": {"attempts": 0, "punched": false, "log": []},
+		"horror": HorrorDirector.fresh_state(), "replay": ReplayEngine.fresh_state(), "calls": {}, "printer_state": {}, "signature": [], "signed": {}, "exit": {"attempts": 0, "punched": false, "log": []},
 		"calendar": {}, "pins": [], "photos": [], "mail_gen": {}, "drawer": [], "desk": {"left_t": -1, "returns": 0}, "apps": ["mail", "files"],
 	}
 	return w

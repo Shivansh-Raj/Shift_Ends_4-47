@@ -1,1 +1,25 @@
-{"_doc": "T2: the agenda for the 03:00 quarter review.", "id": "doc.agenda_review", "title": "Quarter review agenda", "classification": "internal", "versions": [{"v": "1", "file": "Agenda_QuarterReview_0300", "modified": "01:50", "author": "Operations", "fields": {"footer": "AGENDA · QUARTER REVIEW · 3:00 AM", "pages": 1}}]}
+{
+ "_doc": "T2: the agenda for the 03:00 quarter review.",
+ "id": "doc.agenda_review",
+ "title": "Quarter review agenda",
+ "classification": "internal",
+ "versions": [
+  {
+   "v": "1",
+   "file": "Agenda_QuarterReview_0300",
+   "modified": "01:50",
+   "author": "Operations",
+   "fields": {
+    "footer": "AGENDA · QUARTER REVIEW · 3:00 AM",
+    "pages": 1
+   },
+   "text": [
+    {
+     "n": 1,
+     "title": "Quarter review · 3:00 AM · Conference 307",
+     "body": "1. Q4 figures (Operations)\n2. Night operations: throughput and print volume\n3. Facilities: Printer 01, the Floor 2 boardroom\n4. Desk 0447: reallocation to the incoming employee (for information; no discussion)\n5. Any other business"
+    }
+   ]
+  }
+ ]
+}

@@ -1,1 +1,26 @@
-{"_doc": "The page the printer adds to the timesheet. Nobody sent it. Not part of any assignment: delivering it is a wrong copy.", "id": "doc.attendance_0447", "title": "Attendance record", "classification": "internal", "versions": [{"v": "1", "file": "(none)", "modified": "04:47", "author": "", "fields": {"footer": "ATTENDANCE · EMPLOYEE 0447 · PRESENT · 04:47", "date": "tonight", "pages": 1}}]}
+{
+ "_doc": "The page the printer adds to the timesheet. Nobody sent it. Not part of any assignment: delivering it is a wrong copy.",
+ "id": "doc.attendance_0447",
+ "title": "Attendance record",
+ "classification": "internal",
+ "versions": [
+  {
+   "v": "1",
+   "file": "(none)",
+   "modified": "04:47",
+   "author": "",
+   "fields": {
+    "footer": "ATTENDANCE · EMPLOYEE 0447 · PRESENT · 04:47",
+    "date": "tonight",
+    "pages": 1
+   },
+   "text": [
+    {
+     "n": 1,
+     "title": "Attendance record",
+     "body": "Employee 0447 · Operations\n\nPRESENT · 04:47\n\nNo departure recorded.\n(Printed automatically with the timesheet.)"
+    }
+   ]
+  }
+ ]
+}

@@ -35,6 +35,10 @@ var _pa_tween: Tween
 var violation_label: Label
 var reader: PanelContainer
 var reader_text: Label
+var reader_sig: TextureRect          ## H3: your signature, when the paper carries it
+var reader_foot: Label               ## H3: the page hint and [E] Close, under the signature
+var _pages: Array = []               ## H3: a document's pages (reader turns them: A/D, arrows, wheel)
+var _page := 0
 var _violation_t := 0.0
 var _reader_src: Object
 var focus_view: TextureRect
@@ -60,6 +64,7 @@ const REFUSALS := {
 	"cover_closed": "Cover A is closed: open it first.", "still_jammed": "RESET refused: the paper path is still jammed.",
 	"cover_open": "RESET refused: close cover A first.", "no_fault": "There is nothing to reset.", "no_jam": "There is no jammed sheet.",
 	"cover_already_open": "Cover A is already open.", "cover_already_closed": "Cover A is already closed.", "no_call": "The phone is not ringing.",
+	"not_signable": "That does not take a signature.", "already_signed": "You have signed it already.", "no_signature": "Draw your signature first.",
 	"not_stampable": "That stamp is not for this paper.", "already_stamped": "It already has these initials.",
 	"stamp_order": "Not yet: the form needs the earlier initials first (HR, then Management).",
 	"already_seated": "You are already sitting down.", "not_seated": "You are not sitting down.", "no_such_mail": "That mail is not here.",
@@ -152,12 +157,25 @@ func _ready() -> void:
 	reader.custom_minimum_size = Vector2(620, 0)
 	reader.offset_left = -310
 	reader.offset_right = 310
+	reader.grow_vertical = Control.GROW_DIRECTION_BOTH     # H3: long pages grow from the centre, never off the bottom
 	reader.visible = false
 	add_child(reader)
+	var rcol := VBoxContainer.new()
+	reader.add_child(rcol)
 	reader_text = Label.new()
 	reader_text.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	reader_text.add_theme_font_size_override("font_size", 19)
-	reader.add_child(reader_text)
+	rcol.add_child(reader_text)
+	reader_sig = TextureRect.new()
+	reader_sig.custom_minimum_size = Vector2(240, 74)
+	reader_sig.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	reader_sig.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	reader_sig.visible = false
+	rcol.add_child(reader_sig)
+	reader_foot = Label.new()
+	reader_foot.add_theme_font_size_override("font_size", 16)
+	reader_foot.modulate = Color(1, 1, 1, 0.7)
+	rcol.add_child(reader_foot)
 	if world:
 		world.notice_read.connect(open_reader)
 	focus_view = TextureRect.new()
@@ -299,10 +317,36 @@ func _on_violation(e: Dictionary) -> void:
 ## Show a notice's words (the authoritative text from content, never distorted) until E or Esc.
 func open_reader(notice: Object) -> void:
 	_reader_src = notice
-	reader_text.text = String(notice.call("reader_text")) + "\n\n[E] Close"
+	_pages = notice.call("pages") if notice.has_method("pages") else []
+	_page = 0
+	_show_page()
 	reader.visible = true
 	if player:
 		player.set_locked(true)
+
+
+## H3: what the reader shows: the whole text, or one page of a document with the page hint; and the signature where the
+## page carries it (the last page, or the only one).
+func _show_page() -> void:
+	if _reader_src == null:
+		return
+	var sig := _reader_src.has_method("signature") and bool(_reader_src.call("signature"))
+	if _pages.size() > 1:
+		reader_text.text = String(_pages[_page])
+		reader_foot.text = "[A/D] Page %d of %d   ·   [E] Close" % [_page + 1, _pages.size()]
+		sig = sig and _page == _pages.size() - 1
+	else:
+		reader_text.text = String(_pages[0]) if _pages.size() == 1 else String(_reader_src.call("reader_text"))
+		reader_foot.text = "[E] Close"
+	reader_sig.visible = sig
+	if sig and Shift.ws:
+		reader_sig.texture = Signature.texture(Signature.current(Shift.ws), 360, 110, Color(0.62, 0.72, 1.0))      # light ink on the dark reader
+
+
+func turn_page(dir: int) -> void:
+	if _pages.size() > 1:
+		_page = clampi(_page + dir, 0, _pages.size() - 1)
+		_show_page()
 
 
 func close_reader() -> void:
@@ -320,6 +364,24 @@ func _input(event: InputEvent) -> void:
 		close_reader()
 		get_viewport().set_input_as_handled()
 		return
+	if reader and reader.visible and _pages.size() > 1:       # H3: turn the page
+		var dir := 0
+		if event is InputEventKey and (event as InputEventKey).pressed and not (event as InputEventKey).echo:
+			match (event as InputEventKey).keycode:
+				KEY_D, KEY_RIGHT:
+					dir = 1
+				KEY_A, KEY_LEFT:
+					dir = -1
+		elif event is InputEventMouseButton and (event as InputEventMouseButton).pressed:
+			match (event as InputEventMouseButton).button_index:
+				MOUSE_BUTTON_WHEEL_DOWN:
+					dir = 1
+				MOUSE_BUTTON_WHEEL_UP:
+					dir = -1
+		if dir != 0:
+			turn_page(dir)
+			get_viewport().set_input_as_handled()
+			return
 	if focus_view and focus_view.visible and event is InputEventKey:
 		var k := event as InputEventKey
 		if k.pressed and k.keycode == KEY_ESCAPE:

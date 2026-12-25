@@ -1,1 +1,37 @@
-{"_doc": "Expansion: the personnel summary that appears on the Records counter at 01:20. Confidential (SEC-014: the service lift).", "id": "doc.personnel_summary", "title": "Personnel summary", "classification": "confidential", "versions": [{"v": "1", "file": "(records)", "modified": "01:20", "author": "Employee Records", "fields": {"footer": "PERSONNEL SUMMARY · EMPLOYEE 0447 · CONFIDENTIAL", "date": "tonight", "pages": 3}}]}
+{
+ "_doc": "Expansion: the personnel summary that appears on the Records counter at 01:20. Confidential (SEC-014: the service lift).",
+ "id": "doc.personnel_summary",
+ "title": "Personnel summary",
+ "classification": "confidential",
+ "versions": [
+  {
+   "v": "1",
+   "file": "(records)",
+   "modified": "01:20",
+   "author": "Employee Records",
+   "fields": {
+    "footer": "PERSONNEL SUMMARY · EMPLOYEE 0447 · CONFIDENTIAL",
+    "date": "tonight",
+    "pages": 3
+   },
+   "text": [
+    {
+     "n": 1,
+     "title": "Personnel summary",
+     "body": "Employee 0447 · Operations · night shift\nDesk: 0447 · Manager: Desk 3B\nStart date: 14 November\nStatus: ACTIVE"
+    },
+    {
+     "n": 2,
+     "title": "Record",
+     "body": "Punctual. Thorough. Reads everything.\nNo absences. One attendance query (14 November, 04:47), unresolved."
+    },
+    {
+     "n": 3,
+     "title": "File status",
+     "body": "File CLOSED tonight, 04:47.\nReason: handover complete.\nDesk 0447 released to the incoming employee.\n\nAcknowledged by the employee:"
+    }
+   ]
+  }
+ ],
+ "presigned": true
+}

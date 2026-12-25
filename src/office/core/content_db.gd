@@ -186,6 +186,7 @@ func _validate_doc(id: String, d: Dictionary) -> PackedStringArray:
 			out.append("%s: version %s available_at is not HH:MM" % [w, vid])
 		if not (v.get("fields", {}) is Dictionary):
 			out.append("%s: version %s fields must be an object" % [w, vid])
+		out.append_array(Paperwork.check_pages(id, v))          # H3: the pages' words
 	return out
 
 

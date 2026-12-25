@@ -807,3 +807,30 @@ Records only; nothing chases, nothing is a hidden requirement, and none of it to
 **New pieces:** `SignInBook` (Security desk, reads from state), `ReplayEngine.min_age`, the paper candidate rule, routing slips on paper (shown when you read it), facts `replay.paper_ok` and `replay.replaced`.
 
 **Tests:** `tests/office_r2_test` (17 checks). Screenshots: `spike/office_r2_shots`.
+
+## 2026-12-25 — H3: The Paperwork (no gate; started during the combined playtest)
+
+Documents carry words. Read closely, the night's routine paperwork is your own offboarding; nothing in it is ever needed to finish an assignment.
+
+**Pages:** a document version may have `text` (pages `{n, title, body}`), validated (numbered in order, within the page count), frozen on the paper at print like the fields, read page by page when you hold E on paper you carry (A/D, arrows or the wheel turn pages; the cover first), and shown on screen in Files → Details.
+
+**The arc (re-authored documents):**
+
+| Document | What a reader finds |
+|---|---|
+| Timesheet (TS-2300) | IN 10:58 PM, OUT —; your signature |
+| Attendance record (the unasked page) | PRESENT · 04:47, no departure recorded |
+| Q4 report | v2 page 9: "No changes this quarter." v3 page 9: desk 0447, VACATED, effective tonight 04:47; page 15: "Do not circulate page 9 to the employee concerned." |
+| Attendance query (HR-0120) | why were you on the premises at 04:47 on 14 November, after your shift was closed? |
+| Personnel summary | start date 14 November; "Reads everything."; file CLOSED tonight 04:47, acknowledged with your signature |
+| Quarter review agenda (FAC-0200) | item 4: Desk 0447, reallocation to the incoming employee |
+| Hollis contract | v4 (the unapproved one, by Workstation 0447) adds Clause 11: desk 0447 transfers to the incoming party at 04:47 |
+| Overtime form (SGN-0335) | hours 10:58 PM – 04:47 AM, reason: handover; already signed with your signature |
+
+**Your signature:** drawn once with the mouse (a signature pad on the workstation) when you send your timesheet to print; kept in `WorldState.signature` (normalised strokes, capped), saved; the timesheet, the overtime form and your personnel summary carry it (a stand-in scrawl if you never drew one). The drawing is not copied into the action log.
+
+**The Handover Notes:** in your desk drawer (E reads them; they stay): three pages "for whoever has this desk next", genuinely useful about tonight (Printer 01's steps in the printer's own order, the signed contract, the service lift, the phone, policies, the request and the handover) and a few lines that are not ("If you see someone at your desk, do not go straight back to it.", "Don't read the second line in the sign-in book.", "Nothing happens at 4:47. That is the point."), signed "— 0447, 14 November" in your own hand.
+
+**Tests:** `tests/office_h3_test` (32 checks): pages validate and freeze, the reader turns pages, Files shows them, the arc's facts, the canon (0447 never 0445), the signature drawn once (pad, verb, save/load, stand-in), presigned papers, the notes (drawer-only, last page signed), and no task objective depends on reading. Screenshots: `spike/office_h3_shots`.
+
+**The question for a playtest (H3 has no gate):** do players who read notice the arc, and do players who skip still finish?

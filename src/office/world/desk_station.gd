@@ -348,6 +348,23 @@ func _drawer() -> void:
 			(c.player as OfficePlayer).hands.reach(take.global_position, "grab")
 			card_mesh.visible = false
 	_card_mesh = card_mesh
+	# H3: the Handover Notes, left in the drawer for whoever has desk 0447 next (E reads them; they stay)
+	var notes_mesh := OfficeProps.put(drawer, "ReportStack", Vector3(-0.07, -0.05, 0.02), 0.15)
+	var notes := DeskProp.new()
+	notes.object_id = &"obj.handover_notes"
+	notes.size = Vector3(0.2, 0.06, 0.26)
+	drawer.add_child(notes)
+	notes.position = notes_mesh.position + Vector3(0, 0.02, 0)
+	notes.prompt_fn = func(_c: Dictionary) -> Dictionary:
+		return {"primary": "Read the handover notes"} if _drawer_open else {}
+	notes.primary_fn = func(_c: Dictionary) -> void:
+		if not _drawer_open:
+			return
+		if Shift.active:
+			Shift.perform({"verb": "read", "args": {"notice": "obj.handover_notes"}})
+		var w := OfficeWorld.of(self)
+		if w:
+			w.notice_read.emit(Paperwork.NotesReader.new())
 	Shift.state_restored.connect(_restore_drawer)      # a method: auto-disconnected if the desk is freed
 
 

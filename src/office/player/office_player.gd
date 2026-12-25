@@ -172,6 +172,14 @@ class _Sheet:
 				return "%s (%s)" % [{"hr": "HR", "mgmt": "Management"}.get(String(x.office), String(x.office)), ShiftTime.format_12h(int(x.t))])))
 		lines.append("\n%d %s in your hands." % [int(st.copies), "copy" if int(st.copies) == 1 else "copies"])
 		return "\n".join(lines)
+	## H3: the cover (what reader_text says) and then the pages printed on it, if the document has words.
+	func pages() -> Array:
+		var out := [reader_text()]
+		for pg: Dictionary in (st.content as Dictionary).get("text", []):
+			out.append(Paperwork.page_text(pg))
+		return out
+	func signature() -> bool:
+		return bool((st.content as Dictionary).get("signed", false))
 	func on_close() -> void:
 		p.hands.inspecting = false
 

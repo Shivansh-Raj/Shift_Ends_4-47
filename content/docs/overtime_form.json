@@ -1,1 +1,30 @@
-{"_doc": "T3 (SGN-0335): an overtime authorisation that needs initials from HR, then Management (Floor 2).", "id": "doc.overtime_form", "title": "Overtime authorisation", "classification": "internal", "versions": [{"v": "1", "file": "(paper form)", "modified": "03:30", "author": "Operations", "fields": {"footer": "OVERTIME AUTHORISATION · NIGHT SHIFT · INITIALS: HR, THEN MANAGEMENT", "pages": 1}}], "stamps": ["hr", "mgmt"]}
+{
+ "_doc": "T3 (SGN-0335): an overtime authorisation that needs initials from HR, then Management (Floor 2).",
+ "id": "doc.overtime_form",
+ "title": "Overtime authorisation",
+ "classification": "internal",
+ "versions": [
+  {
+   "v": "1",
+   "file": "(paper form)",
+   "modified": "03:30",
+   "author": "Operations",
+   "fields": {
+    "footer": "OVERTIME AUTHORISATION · NIGHT SHIFT · INITIALS: HR, THEN MANAGEMENT",
+    "pages": 1
+   },
+   "text": [
+    {
+     "n": 1,
+     "title": "Overtime authorisation",
+     "body": "Employee: 0447 · Operations\nHours: 10:58 PM – 04:47 AM\nReason: handover to the incoming employee\n\nInitials: HR, then Management.\n\nEmployee signature (already on file):"
+    }
+   ]
+  }
+ ],
+ "stamps": [
+  "hr",
+  "mgmt"
+ ],
+ "presigned": true
+}

@@ -1,1 +1,31 @@
-{"_doc": "Expansion: the form HR-0120 asks you to print and bring upstairs.", "id": "doc.attendance_query", "title": "Attendance query form", "classification": "internal", "versions": [{"v": "1", "file": "HR_Attendance_Query_0447", "modified": "01:10", "author": "Human Resources", "fields": {"footer": "HR · ATTENDANCE QUERY · EMPLOYEE 0447", "date": "tonight", "pages": 2}}]}
+{
+ "_doc": "Expansion: the form HR-0120 asks you to print and bring upstairs.",
+ "id": "doc.attendance_query",
+ "title": "Attendance query form",
+ "classification": "internal",
+ "versions": [
+  {
+   "v": "1",
+   "file": "HR_Attendance_Query_0447",
+   "modified": "01:10",
+   "author": "Human Resources",
+   "fields": {
+    "footer": "HR · ATTENDANCE QUERY · EMPLOYEE 0447",
+    "date": "tonight",
+    "pages": 2
+   },
+   "text": [
+    {
+     "n": 1,
+     "title": "Attendance query",
+     "body": "To: employee 0447, Operations\nFrom: Human Resources\n\nOur records show you on the premises at 04:47 on 14 November, after your shift had been closed and your badge returned.\n\nPlease explain your presence. This is a routine query; it does not affect your employment."
+    },
+    {
+     "n": 2,
+     "title": "Employee statement",
+     "body": "I was present at 04:47 because:\n\n______________________________________\n\n______________________________________\n\nEmployee signature: ______________"
+    }
+   ]
+  }
+ ]
+}

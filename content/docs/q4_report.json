@@ -1,12 +1,62 @@
 {
-  "_doc": "The revised Q4 report (vertical slice, PLAN 5.2). Confidential (FAC-022 in Phase 4 sends it to Printer 02). v2 exists before the shift; v3 'FINAL_revised' appears at 00:10, so 'latest' means v3 from 00:10 on. A printed copy carries these fields FROZEN (the footer is how you tell the versions apart on paper).",
-  "id": "doc.q4_report",
-  "title": "Q4 Report",
-  "classification": "confidential",
-  "versions": [
-    {"v": "2", "file": "Q4_Report_FINAL", "modified": "22:40", "author": "Operations",
-     "fields": {"footer": "Q4 REPORT · v2 · FINAL", "date": "22:40", "distribution": "Operations · Conference 204", "pages": 14}},
-    {"v": "3", "file": "Q4_Report_FINAL_revised", "modified": "00:10", "author": "Operations", "available_at": "00:10",
-     "fields": {"footer": "Q4 REPORT · v3 · FINAL_revised", "date": "00:10", "distribution": "Operations · Conference 204 · Archive", "pages": 15}}
-  ]
+ "_doc": "The revised Q4 report (vertical slice, PLAN 5.2). Confidential (FAC-022 in Phase 4 sends it to Printer 02). v2 exists before the shift; v3 'FINAL_revised' appears at 00:10, so 'latest' means v3 from 00:10 on. A printed copy carries these fields FROZEN (the footer is how you tell the versions apart on paper).",
+ "id": "doc.q4_report",
+ "title": "Q4 Report",
+ "classification": "confidential",
+ "versions": [
+  {
+   "v": "2",
+   "file": "Q4_Report_FINAL",
+   "modified": "22:40",
+   "author": "Operations",
+   "fields": {
+    "footer": "Q4 REPORT · v2 · FINAL",
+    "date": "22:40",
+    "distribution": "Operations · Conference 204",
+    "pages": 14
+   },
+   "text": [
+    {
+     "n": 1,
+     "title": "Summary",
+     "body": "Fourth-quarter operations ran to plan. Night-shift throughput held at target; print volume rose 4%. Figures in this draft are final unless revised."
+    },
+    {
+     "n": 9,
+     "title": "Headcount adjustments",
+     "body": "No changes this quarter."
+    }
+   ]
+  },
+  {
+   "v": "3",
+   "file": "Q4_Report_FINAL_revised",
+   "modified": "00:10",
+   "author": "Operations",
+   "available_at": "00:10",
+   "fields": {
+    "footer": "Q4 REPORT · v3 · FINAL_revised",
+    "date": "00:10",
+    "distribution": "Operations · Conference 204 · Archive",
+    "pages": 15
+   },
+   "text": [
+    {
+     "n": 1,
+     "title": "Summary",
+     "body": "Fourth-quarter operations ran to plan. Night-shift throughput held at target; print volume rose 4%. This revision corrects the headcount table (page 9)."
+    },
+    {
+     "n": 9,
+     "title": "Headcount adjustments",
+     "body": "Operations · night shift\n\nPosition: desk 0447\nStatus: VACATED\nEffective: tonight, 04:47\n\nReplacement: incoming (see handover)."
+    },
+    {
+     "n": 15,
+     "title": "Distribution",
+     "body": "Operations · Conference 204 · Archive (Tray B).\nDo not circulate page 9 to the employee concerned."
+    }
+   ]
+  }
+ ]
 }

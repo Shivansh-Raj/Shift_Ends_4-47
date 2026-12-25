@@ -501,6 +501,13 @@ func _feasibility(a: Dictionary) -> String:
 		"answer_call":
 			if calls.ringing() == "":
 				return "no_call"
+		"sign":                                        # H3: your signature, drawn once (the timesheet)
+			if not bool((Content.docs.get(String(g.get("doc", "")), {}) as Dictionary).get("signature", false)):
+				return "not_signable"
+			if (ws.d.get("signed", {}) as Dictionary).has(String(g.doc)):
+				return "already_signed"
+			if (ws.d.get("signature", []) as Array).is_empty() and Signature.normalize(g.get("strokes", [])).is_empty():
+				return "no_signature"
 		"stamp":                                       # T3: initials in the procedure's order
 			var hs := items.held()
 			if hs == "":
@@ -627,6 +634,14 @@ func _apply_action(a: Dictionary) -> void:
 		"print_test":
 			printing.print_test(String(g.printer), places[String(g.printer)])
 			_work("Printing a test page on %s" % _label(String(g.printer)))
+		"sign":
+			if (ws.d.get("signature", []) as Array).is_empty():
+				ws.d["signature"] = Signature.normalize(g.get("strokes", []))
+			if not ws.d.has("signed"):
+				ws.d["signed"] = {}
+			ws.d.signed[String(g.doc)] = ws.t()
+			g.erase("strokes")                             # kept once in the state, not in every log line
+			_work("Signed %s" % docs.title(String(g.doc)))
 		"answer_call":
 			var cid := calls.ringing()
 			g["call"] = cid

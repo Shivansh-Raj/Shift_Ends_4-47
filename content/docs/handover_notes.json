@@ -1,0 +1,35 @@
+{
+ "_doc": "H3: the Handover Notes in your desk drawer. Left by the last person at desk 0447, for whoever has it next: genuinely useful about tonight's work, with a few lines that are not. Signed with your own signature. On paper only (never on the drive).",
+ "id": "doc.handover_notes",
+ "title": "Handover notes",
+ "classification": "internal",
+ "versions": [
+  {
+   "v": "1",
+   "file": "(drawer)",
+   "modified": "14 November",
+   "author": "0447",
+   "fields": {
+    "footer": "HANDOVER NOTES · DESK 0447",
+    "pages": 3
+   },
+   "text": [
+    {
+     "n": 1,
+     "title": "For whoever has this desk next",
+     "body": "Read these before your first night. They will save you time.\n\n· Confidential paper goes to Printer 02. Printer 01 jams on path A: open cover A, pull the sheet, close A, then RESET. In that order; it will not take anything else.\n· Legal only wants the signed version. The newest file is not always the current one.\n· Confidential paper rides the SERVICE lift. Your access card is in this drawer."
+    },
+    {
+     "n": 2,
+     "title": "The rest of it",
+     "body": "· When the desk phone rings, answer it. If you miss it, it goes to voicemail in Mail.\n· Read the notices. Policies change in the night.\n· The building likes a request on file before you leave. Lodge it early. They will want a handover too.\n· Forms come back if one line is wrong. Fix the line, send it again."
+    },
+    {
+     "n": 3,
+     "title": "Things nobody tells you",
+     "body": "· If you see someone at your desk, do not go straight back to it. Go round by the copy room.\n· You will want to read everything. You can finish without reading anything.\n· Don't read the second line in the sign-in book.\n· Nothing happens at 4:47. That is the point.\n\nIt gets easier.\n\n— 0447, 14 November"
+    }
+   ]
+  }
+ ]
+}

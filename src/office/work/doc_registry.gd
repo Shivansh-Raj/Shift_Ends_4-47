@@ -75,6 +75,11 @@ func content_of(doc: String, version: String, extra := {}) -> Dictionary:
 	var vd := _version_def(doc, version)
 	var c := {"title": title(doc), "classification": classification(doc), "version": version,
 		"file": String(vd.get("file", "")), "fields": (vd.get("fields", {}) as Dictionary).duplicate(true)}
+	if vd.has("text"):                                   # H3: the pages' words, frozen on the paper like the fields
+		c["text"] = (vd.text as Array).duplicate(true)
+	var dd: Dictionary = defs.get(doc, {})
+	if bool(dd.get("presigned", false)) or (bool(dd.get("signature", false)) and (ws.d.get("signed", {}) as Dictionary).has(doc)):
+		c["signed"] = true                               # H3: your signature is on it (drawn by you, or not)
 	c.merge(extra, true)
 	return c
 

@@ -1,1 +1,73 @@
-{"_doc": "T2: three versions of one contract; only v3 is approved. v4 looks newest but is unapproved, authored by workstation 0447 at 23:40.", "id": "doc.contract_hollis", "title": "Hollis supply contract", "classification": "internal", "versions": [{"v": "2", "file": "Contract_Hollis_v2", "modified": "21:10", "author": "Legal", "fields": {"status": "DRAFT · not for signature", "pages": 11, "footer": "HOLLIS CONTRACT · v2 · DRAFT"}}, {"v": "3", "file": "Contract_Hollis_FINAL", "modified": "22:30", "author": "Legal", "fields": {"status": "APPROVED · countersigned by Legal 22:30", "pages": 12, "footer": "HOLLIS CONTRACT · v3 · APPROVED"}}, {"v": "4", "file": "Contract_Hollis_FINAL_v2", "modified": "23:40", "author": "Workstation 0447", "available_at": "23:40", "fields": {"status": "NOT APPROVED · unsigned", "pages": 12, "footer": "HOLLIS CONTRACT · v4"}}]}
+{
+ "_doc": "T2: three versions of one contract; only v3 is approved. v4 looks newest but is unapproved, authored by workstation 0447 at 23:40.",
+ "id": "doc.contract_hollis",
+ "title": "Hollis supply contract",
+ "classification": "internal",
+ "versions": [
+  {
+   "v": "2",
+   "file": "Contract_Hollis_v2",
+   "modified": "21:10",
+   "author": "Legal",
+   "fields": {
+    "status": "DRAFT · not for signature",
+    "pages": 11,
+    "footer": "HOLLIS CONTRACT · v2 · DRAFT"
+   },
+   "text": [
+    {
+     "n": 1,
+     "title": "Supply agreement (draft)",
+     "body": "Between the Company and Hollis Facilities Ltd: cleaning, consumables and night maintenance for Floors 1 and 2.\n\nDRAFT · not for signature."
+    }
+   ]
+  },
+  {
+   "v": "3",
+   "file": "Contract_Hollis_FINAL",
+   "modified": "22:30",
+   "author": "Legal",
+   "fields": {
+    "status": "APPROVED · countersigned by Legal 22:30",
+    "pages": 12,
+    "footer": "HOLLIS CONTRACT · v3 · APPROVED"
+   },
+   "text": [
+    {
+     "n": 1,
+     "title": "Supply agreement",
+     "body": "Between the Company and Hollis Facilities Ltd: cleaning, consumables and night maintenance for Floors 1 and 2.\n\nAPPROVED · signed by both parties."
+    },
+    {
+     "n": 12,
+     "title": "Signatures",
+     "body": "For the Company: Legal, approved.\nFor Hollis Facilities Ltd: signed."
+    }
+   ]
+  },
+  {
+   "v": "4",
+   "file": "Contract_Hollis_FINAL_v2",
+   "modified": "23:40",
+   "author": "Workstation 0447",
+   "available_at": "23:40",
+   "fields": {
+    "status": "NOT APPROVED · unsigned",
+    "pages": 12,
+    "footer": "HOLLIS CONTRACT · v4"
+   },
+   "text": [
+    {
+     "n": 1,
+     "title": "Supply agreement",
+     "body": "Between the Company and Hollis Facilities Ltd: cleaning, consumables and night maintenance for Floors 1 and 2.\n\nNOT APPROVED · unsigned."
+    },
+    {
+     "n": 11,
+     "title": "Clause 11 (added)",
+     "body": "Desk 0447, Operations, and everything on and in it, transfers to the incoming party at 04:47.\n\nThe outgoing party will not be required to attend."
+    }
+   ]
+  }
+ ]
+}
