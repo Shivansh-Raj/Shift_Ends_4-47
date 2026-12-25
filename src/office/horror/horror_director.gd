@@ -77,6 +77,8 @@ func blocked() -> String:
 		return "too early"
 	if bool(ws.d.stalled):
 		return "stalled"
+	if str(ws.flag("end.begun")) != "false":
+		return "ending"                              # H9: nothing more happens over the ending
 	var st := state()
 	if String(st.sequence) != "" and int(ws.d.beat) < int(st.seq_until):
 		return "sequence"

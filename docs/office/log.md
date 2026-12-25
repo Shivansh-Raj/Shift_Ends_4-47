@@ -884,3 +884,19 @@ The signature sequence, once a night. **STM-0340** (HR, 03:40; or at once with a
 **Tests:** `tests/office_h7_test` (24 checks). Screenshots: `spike/office_h7_shots`.
 
 **For the gate:** memorable or cheap? Known limit: from your desk only one pod monitor faces you, so the payoff reads through the glows more than the words; the greybox layout may need a monitor turned toward you.
+
+## 2026-12-25 — H9: the ending (The Revolving Door) and the full night (GATE: a full night)
+
+**The door, for good:** from 04:30 (the clock stalls at 04:44), with every requirement you can meet met (the last, exit processing from 04:47, never can be), the revolving door no longer gives you a reason. It turns, night air comes in (`seq.ending_turn`), and you face the lobby again: a fresh card in the clock (IN · 23:00), the PA kindly ("Good evening. Your shift begins in a moment."), every room dark but Reception, Corridor A and the desk pod, your coat back on your chair. Before 04:30 the same door still turns you back with the reason. The director stops (nothing more happens over the ending).
+
+**The last choice (not a dialogue):**
+- **sit** at your desk: "Please remain seated.", a slow fade, the card: the screen wakes with TS-2300, 11:00 PM, "It is someone's first night."
+- **keep pushing the door** (three more times): the lobby's lights go out one by one toward you; the clock prints your card, PRESENT · 04:47, into your hands; black; the card.
+
+**What the reading player gets:** the reader notes every document you turn past the cover of (`WorldState.reads`; the Handover Notes too). The card names what you read (Q4 page 9: desk 0447 VACATED; the personnel file CLOSED; PRESENT · 04:47; "Nothing happens at 4:47"), and with two or more, "Timesheets on file for desk 0447: 31. All identical." One: "the rest of the file is somewhere you did not look." None: "Whether it was the job, or the night, or something you did not read, nobody tells you." The card's one button returns to the home screen.
+
+**Integration:** `exit.cleared` is now the real ending's start (the H2 placeholder is gone); sequence lines can be narration (`"plain": true`), not the PA.
+
+**Tests:** `tests/office_h9_test` (24 checks): an untouched full night runs from 23:00 to the 04:44 stall with no error, ~10 beats and no lock left; golden path A (sit) and B (door) from Reception; the card's text with and without reading; the reader's note of what you read. `office_h2` updated for the ending. Screenshots: `spike/office_h9_shots`.
+
+**The final gate (manual):** a full night, start to finish. Does the ending land? Do readers and skippers both get an ending that makes sense?

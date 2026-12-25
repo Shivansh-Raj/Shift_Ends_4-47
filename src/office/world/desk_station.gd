@@ -57,7 +57,8 @@ var coat: MeshInstance3D
 ## The coat is on the chair from the moment the return note says so (it was not there before).
 func _coat_check(_id: String) -> void:
 	if coat:
-		coat.visible = Shift.active and Shift.ws.d.mail.has("mail.return_note") and not bool(Shift.ws.flag("enc.coat_gone"))   # H5: then it is on the Kitchenette chair
+		coat.visible = (Shift.active and Shift.ws.d.mail.has("mail.return_note") and not bool(Shift.ws.flag("enc.coat_gone"))) \
+			or (Shift.active and bool(Shift.ws.flag("end.begun")))       # H5: then on the Kitchenette chair; H9: back on yours
 
 
 func _ready() -> void:
@@ -94,6 +95,7 @@ func _ready() -> void:
 	Shift.mail_received.connect(_coat_check)
 	Shift.state_restored.connect(_coat_check.bind(""))
 	Shift.shift_started.connect(_coat_check.bind(""))
+	Shift.state_changed.connect(func(path: String) -> void: if path == "flag.end.begun": _coat_check(""))
 	Shift.state_restored.connect(sync_edits.bind(true))             # H4: the desk as the state has it
 	Shift.shift_started.connect(sync_edits.bind(true))
 	Shift.state_changed.connect(func(path: String) -> void: if path == "desk.edits": sync_edits())

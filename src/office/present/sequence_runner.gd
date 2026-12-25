@@ -10,7 +10,7 @@ extends Node
 ##   {"at": 0.5, "do": "fade", "to": 1.0, "secs": 0.6}      fade the view to black (1) or back (0)
 ##   {"at": 1.0, "do": "effects", "effects": [...]}         run content effects through Shift (the one pipeline)
 ##   {"at": 1.2, "do": "teleport", "to": "marker name"}     put the body at a Marker3D of the level (by name)
-##   {"at": 1.5, "do": "line", "text": "..."}               a line on the HUD
+##   {"at": 1.5, "do": "line", "text": "..."}               a line on the HUD (the PA; "plain": true for narration)
 ##   {"at": 2.0, "do": "sound", "id": "pr_chime", "db": -8}  a one-shot (SfxSynth id)
 ##   {"at": 2.4, "do": "look", "yaw": 90}                   turn the head (degrees)
 ## Pure plan logic (due steps, validation) is static so it is tested without a scene.
@@ -113,7 +113,9 @@ func _run(s: Dictionary) -> void:
 			if m is Node3D and player:
 				player.teleport((m as Node3D).global_position, (m as Node3D).global_rotation_degrees.y, 0.0)
 		"line":
-			if hud and hud.has_method("say"):
+			if hud and bool(s.get("plain", false)) and hud.has_method("speak"):
+				hud.call("speak", String(s.text))           # H9: narration, not the PA
+			elif hud and hud.has_method("say"):
 				hud.call("say", String(s.text))
 		"sound":
 			Juice.play(String(s.id), float(s.get("db", -8.0)))

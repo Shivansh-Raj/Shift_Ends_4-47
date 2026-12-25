@@ -49,3 +49,5 @@ class NotesReader:
 		return "\n\n".join(pages())
 	func signature() -> bool:
 		return true
+	func doc_id() -> String:
+		return "doc.handover_notes"

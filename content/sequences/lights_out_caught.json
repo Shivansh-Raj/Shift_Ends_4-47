@@ -7,6 +7,6 @@
   {"at": 0.0, "do": "fade", "to": 1.0, "secs": 0.15},
   {"at": 0.9, "do": "teleport", "to": "DeskWake"},
   {"at": 1.6, "do": "fade", "to": 0.0, "secs": 1.2},
-  {"at": 2.2, "do": "line", "text": "You are at your desk. It is a quarter of an hour later."}
+  {"at": 2.2, "do": "line", "text": "You are at your desk. It is a quarter of an hour later.", "plain": true}
  ]
 }

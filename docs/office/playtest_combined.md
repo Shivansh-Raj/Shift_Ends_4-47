@@ -63,10 +63,13 @@ You asked to test everything at once. This brief replaces the separate gates for
 
 - At 3:40 (`-- --from=03:35`), HR asks for your exit statement (Assignments, at your desk). Type it; Tab accepts the grey suggestions. Keep going. Question: memorable, or cheap?
 
+## Added: H9 the ending (the final gate: a full night)
+
+- Meet everything you can (finish your work, put paper down, lodge a request at Security, file the handover and the exit statement, wait for the approval, clock out), then try the revolving door after 4:30 (`-- --from=04:15` is the quick way in). Then: walk to your desk and sit, or keep pushing the door. Read things during the night and the ending says more.
+
 ## Known limits
 
 - Greybox. Audio is synthesised; the Replay has no footsteps.
-- The ending (the Revolving Door's final outcome) is not built yet (H9). At 04:44 the clock stalls and the door turns you back, as in H2.
 - Nobody has seen the light flicker, heard the missing hum, or watched the Replay in real play yet. They are checked by tests and still screenshots only.
 
 ## Findings

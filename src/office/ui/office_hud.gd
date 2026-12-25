@@ -346,6 +346,10 @@ func _show_page() -> void:
 	else:
 		reader_text.text = String(_pages[0]) if _pages.size() == 1 else String(_reader_src.call("reader_text"))
 		reader_foot.text = "[E] Close"
+	if _page > 0 and _reader_src.has_method("doc_id") and Shift.active:       # H9: past the cover: you read it
+		Shift.note_read(String(_reader_src.call("doc_id")))
+	elif _pages.size() == 1 and _reader_src.has_method("doc_id") and Shift.active:
+		Shift.note_read(String(_reader_src.call("doc_id")))
 	if _reader_src.has_method("scan_on_page") and bool(_reader_src.call("scan_on_page", _page, maxi(_pages.size(), 1))) and not _scanned:
 		scan_sweep()
 	reader_sig.visible = sig

@@ -603,6 +603,8 @@ func _apply_action(a: Dictionary) -> void:
 			ws.d.read[String(g.get("notice", ""))] = ws.t()
 		"sit":
 			ws.d.player.seat = String(g.seat)
+			if ws.flag("end.begun") and not ws.flag("end.path") and String(g.seat) == String(Content.narrative.get("assigned_seat", "")):
+				_end("sit")                                # H9: you sat down at your desk
 			if String(g.seat) == String(Content.narrative.get("assigned_seat", "")) and int(ws.d.desk.left_t) >= 0:
 				ws.d.desk.returns = int(ws.d.desk.returns) + 1
 				ws.inc("desk_returns")
@@ -694,9 +696,17 @@ func _apply_action(a: Dictionary) -> void:
 			ws.set_flag("exit.punched")
 			ws.set_flag("exit.punched_t", ws.t())
 			_work("Clocked out at %s" % ShiftTime.format(ws.t()))
-		"leave":                                           # the door let you in: turned back (or, once H9 lands, out)
-			if bool(_exit_res.ok):
-				ws.set_flag("exit.cleared")                # H9 placeholder: the ending is built there
+		"leave":                                           # the door: turned back; or (H9) the ending
+			if ws.flag("end.begun"):
+				if not ws.flag("end.path"):
+					ws.inc("end.pushes")                   # H9: you keep pushing the door
+					if ws.counter("end.pushes") >= Ending.PUSHES:
+						_end("door")
+					else:
+						effects.apply([{"type": "sequence", "sequence": "seq.ending_turn"}, {"type": "announce", "text": "Good evening. Your shift begins in a moment."}], {"source": "ending"})
+			elif bool(_exit_res.ok) or (String(_exit_res.get("req", "")) == "req.processing" and ws.t() >= Content.time(Ending.FROM)):
+				ws.set_flag("exit.cleared")                # every requirement you can meet is met
+				_begin_end()
 			else:
 				ws.inc("exit.turned")
 				effects.apply([{"type": "sequence", "sequence": "seq.revolving_turn"}, {"type": "announce", "text": String(_exit_res.text)}], {"source": "exit"})
@@ -986,6 +996,40 @@ func _printer_strip(job: Dictionary) -> void:
 	ws.set_flag("enc.strip")
 	ws.set_flag("enc.strip_armed", false)
 	_log({"kind": "encounter", "t": ws.t(), "id": "printer_strip"})
+
+
+## H9: the door turns you back for good. Night air, the lobby again, a fresh card (IN · 23:00), the PA, the building dark but
+## the way to your desk, your coat on your chair.
+func _begin_end() -> void:
+	ws.set_flag("end.begun", ws.t())
+	_log({"kind": "ending", "t": ws.t(), "what": "begun"})
+	for rid: String in places:
+		if String((places[rid] as Dictionary).get("kind", "")) == "room" and not Ending.LIT.has(rid):
+			ws.room(rid)["lights"] = false
+			effects.notes.append({"kind": "state", "path": "%s.lights" % rid})
+	effects.notes.append({"kind": "state", "path": "flag.end.begun"})
+	effects.apply([{"type": "sequence", "sequence": "seq.ending_turn"}, {"type": "announce", "text": "Good evening. Your shift begins in a moment."}], {"source": "ending"})
+
+
+## H9: the last choice. sit (your desk) or door (you kept pushing). The game ends on a card (EndingView); what it says
+## depends on what you read (Ending.text). On the door path the clock prints your card: PRESENT · 04:47.
+func _end(path: String) -> void:
+	ws.set_flag("end.path", path)
+	if path == "door" and items.held() == "":
+		items.create("doc.attendance_0447", "1", 1, "", docs.content_of("doc.attendance_0447", "1"), {"kind": "held"})
+		effects.notes.append({"kind": "items"})
+	ws.d["ending"] = {"path": path, "t": ws.t(), "text": Ending.text(path, ws.d.get("reads", {}))}
+	_log({"kind": "ending", "t": ws.t(), "what": path})
+	effects.notes.append({"kind": "cue", "cue": "ending", "path": path})
+
+
+## H9: the reader saw a document's pages (past its cover): the ending knows what you read.
+func note_read(doc: String) -> void:
+	if ws == null or doc == "":
+		return
+	if not ws.d.has("reads"):
+		ws.d["reads"] = {}
+	ws.d.reads[doc] = ws.t()
 
 
 ## H5 (Lights Out prototype): caught. Black; you wake at your desk a quarter of an hour later; what you carried is in your

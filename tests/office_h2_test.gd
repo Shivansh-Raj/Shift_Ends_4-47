@@ -151,13 +151,15 @@ func _checklist() -> void:
 	Shift.advance_to("04:44")
 	Shift.advance_game(600)
 	var st := leave()
-	check("with the clock stalled at 04:44 the door still turns you back", st.allowed and not Shift.ws.flag("exit.cleared") and bool(Shift.ws.d.stalled))
-	var concerned := false
-	for i in 7:
-		var rr := leave()
-		if String((Shift.ws.d.announcements as Array).back().text).contains("04:44"):
-			concerned = true
-	check("and it tells you the time it is: 04:44, and that exit processing is staffed from 04:47", concerned)
+	check("H9: with the clock stalled at 04:44 and everything you can meet met, the door turns you back for good (the ending begins)",
+		st.allowed and str(Shift.ws.flag("end.begun")) != "false" and bool(Shift.ws.d.stalled))
+	check("...the PA, kindly: 'Good evening. Your shift begins in a moment.'", String((Shift.ws.d.announcements as Array).back().text).contains("Your shift begins in a moment"))
+	fresh("04:10")
+	clear_work()
+	Shift.apply_effects([{"type": "set_flag", "flag": "exit.requested"}, {"type": "set_flag", "flag": "hnd.filed"}, {"type": "set_flag", "flag": "stm.filed"}, {"type": "set_flag", "flag": "exit.approved"}, {"type": "set_flag", "flag": "exit.punched"}])
+	var early := leave()
+	check("before 04:30 the same door still turns you back with the reason (processing from 04:47)", early.allowed and str(Shift.ws.flag("end.begun")) == "false"
+		and String((Shift.ws.d.announcements as Array).back().text).contains("04:47"))
 
 
 func _save() -> void:

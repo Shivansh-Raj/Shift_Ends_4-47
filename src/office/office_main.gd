@@ -25,6 +25,7 @@ var audio: AudioDirector
 var replay_view: ReplayView
 var lights_out: LightsOut
 var statement: StatementScene
+var ending: EndingView
 var pause_card: Control
 var _caption: Label
 var _fade: ColorRect
@@ -58,6 +59,12 @@ func _ready() -> void:
 		lights_out.name = "LightsOut"
 		lights_out.world = w
 		add_child(lights_out)
+	ending = EndingView.new()                        # H9: the ending's card
+	ending.name = "EndingView"
+	ending.world = w
+	ending.hud = hud
+	ending.home = go_home
+	add_child(ending)
 	if w:
 		statement = StatementScene.new()             # H7: The Statement (the exit statement form, played)
 		statement.name = "StatementScene"
