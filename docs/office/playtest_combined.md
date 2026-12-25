@@ -46,6 +46,11 @@ You asked to test everything at once. This brief replaces the separate gates for
 6. **The lift:** did the overload read as unsettling rather than broken? Could you always get out?
 7. **Anything that broke, blocked a task, or felt unfair.**
 
+## Added since this brief was written: H3 and H4
+
+- **H3, The Paperwork (no gate):** hold E on paper you carry to read it page by page (A/D turns pages); Files → Details shows the same pages. When you send your timesheet to print you draw your signature once. Open your desk drawer for the Handover Notes. Question: if you read, do you notice the story; if you skip, can you still finish?
+- **H4, microsleeps and desk changes (gate):** sit at your desk and touch nothing for 20 seconds (after 01:00): your eyes may close for a moment, and something on the desk changes (sometimes a minute or two is gone, never when anything is due soon). Leave your desk for five minutes or more: something may be different when you come back. Question: is the uncertainty fun or irritating, and is it rare enough?
+
 ## Known limits
 
 - Greybox. Audio is synthesised; the Replay has no footsteps.
