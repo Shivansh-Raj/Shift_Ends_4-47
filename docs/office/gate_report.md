@@ -54,7 +54,7 @@ How to run each play and what to record: `playtest_gate.md`.
 6. **The 01:00 invite** asks for three MTG-0100 copies nothing can produce or check: remove the line until meetings have gameplay (Phase 8).
 7. **Part 1** has no content between the tutorial and 00:12 (from play 1).
 
-## Findings from play 4 (iteration 3; not applied)
+## Findings from play 4 (APPLIED in `254039c`, gate iteration 4: replay to verify all nine fixes)
 
 8. **Compliance notices read like assignments:** they sit in the same inbox and say nothing about whether action is needed. Mark them "Record only · no action needed", or separate them from work mail.
 9. **"An inspection has been requested"** promises a consequence that does not exist in this build (the Usher is Phase 10). Remove the line until inspections exist.
