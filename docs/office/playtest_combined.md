@@ -59,6 +59,10 @@ You asked to test everything at once. This brief replaces the separate gates for
 - **The lift:** the overload (rare, after 2:00) now has two endings: stay in the car, or step out.
 - **Lights Out (prototype, gate):** launch with `.engine/Godot.app/Contents/MacOS/Godot --path . -- --from=03:00 --lightsout`, take your access card, ride to Floor 2. Questions: can you work out its rule without being told? Does it stay office horror, not stealth or a chase?
 
+## Added: H7 The Statement (gate)
+
+- At 3:40 (`-- --from=03:35`), HR asks for your exit statement (Assignments, at your desk). Type it; Tab accepts the grey suggestions. Keep going. Question: memorable, or cheap?
+
 ## Known limits
 
 - Greybox. Audio is synthesised; the Replay has no footsteps.

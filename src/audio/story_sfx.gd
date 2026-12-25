@@ -40,6 +40,7 @@ static func make(id: String) -> AudioStreamWAV:
 		"breath": s = _breath(r)
 		"phone_loop": s = _phone()
 		"hold_loop": s = _hold()
+		"chairroll": s = _chairroll(r)
 		_: s = G._sweep(0.1, 440.0, 440.0, 0.2, 4.0)
 	var w := G._wav(s)
 	if loop:
@@ -47,6 +48,21 @@ static func make(id: String) -> AudioStreamWAV:
 		w.loop_begin = 0
 		w.loop_end = s.size()
 	return w
+
+
+## H7: an office chair rolled back on carpet: the casters' low rumble with little clicks (0.9 s)
+static func _chairroll(r: RandomNumberGenerator) -> PackedFloat32Array:
+	var n := int(RATE * 0.9)
+	var out := PackedFloat32Array()
+	out.resize(n)
+	var lp := 0.0
+	for i in n:
+		var t := float(i) / RATE
+		lp += (r.randf_range(-1.0, 1.0) - lp) * 0.05
+		var env := sin(clampf(t / 0.9, 0.0, 1.0) * PI)
+		var click := 0.35 if (i % int(RATE * 0.11)) < 40 else 0.0
+		out[i] = (lp * 0.6 + click * r.randf_range(-1.0, 1.0)) * env * 0.5
+	return out
 
 
 ## H5: hold music down a phone line: a thin, cheerful little tune, band-limited and a touch too slow (4 s, looped)

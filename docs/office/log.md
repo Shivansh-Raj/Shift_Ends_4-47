@@ -868,3 +868,19 @@ Condition 4 (rare, fair, non-disruptive) built into every rule.
 **Tests:** `tests/office_h5_test` (34 checks), and the T3 step-out check updated. Screenshots: `spike/office_h5_shots` (the Coat Pile asleep and awake).
 
 **The gate (Lights Out):** does its rule read without a tutorial, and does it stay office horror rather than stealth or a chase? It joins the night only if you say so.
+
+## 2026-12-25 — H7: The Statement (GATE: memorable, not cheap)
+
+The signature sequence, once a night. **STM-0340** (HR, 03:40; or at once with a departure request): "Describe your shift in your own words." A clock-out requirement (`req.statement`, "Statement required").
+
+**The form** (workstation, first in Assignments while open): a text field for your words; above it a grey suggestion, and Tab accepts it. The suggestions are your night, accurately, from the records (`Statement.lines`): when you came in, your first print (copies, document, job reference), places you walked, the fire panel, the phone, how often you tried to leave; then "I am writing this at my desk." and "I can hear the building."
+
+**The sequence** (`StatementScene`; after 3 accepted suggestions, 160 characters, or 75 s of typing): the building's hum drops out; keys move under your resting hands; the text goes on by itself, "He stops typing." "He looks at the desk pod." (the view turns toward the monitors that face you, 0.6 s, your look ignored) "He stands up." (the body stands, the chair rolls, 0.8 s); the pod's monitors wake one by one with your statement on them (a cold glow), and one chair rolls at the far end of the pod; "He sits down." Control is yours: sit, or not.
+
+**After:** the statement is filed in your name (`file_statement`; your words kept once in `WorldState.statement`), the assignment completes, the clock-out requirement is met, and suggestions never come back. The monitors keep your words for the rest of the night.
+
+**Rules (tested):** the body is held for at most 1.5 s in all (1.4 s in practice), every hold has a timer that releases it, it happens once (flag `stm.done`), save/load safe. `office_h2` updated for the eighth requirement.
+
+**Tests:** `tests/office_h7_test` (24 checks). Screenshots: `spike/office_h7_shots`.
+
+**For the gate:** memorable or cheap? Known limit: from your desk only one pod monitor faces you, so the payoff reads through the glows more than the words; the greybox layout may need a monitor turned toward you.

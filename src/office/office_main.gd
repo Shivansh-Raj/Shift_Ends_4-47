@@ -24,6 +24,7 @@ var sequences: SequenceRunner
 var audio: AudioDirector
 var replay_view: ReplayView
 var lights_out: LightsOut
+var statement: StatementScene
 var pause_card: Control
 var _caption: Label
 var _fade: ColorRect
@@ -57,6 +58,12 @@ func _ready() -> void:
 		lights_out.name = "LightsOut"
 		lights_out.world = w
 		add_child(lights_out)
+	if w:
+		statement = StatementScene.new()             # H7: The Statement (the exit statement form, played)
+		statement.name = "StatementScene"
+		statement.world = w
+		statement.hud = hud
+		add_child(statement)
 	if w:
 		replay_view = ReplayView.new()               # R1: the Replay (where a sighting can be seen; your route is remembered)
 		replay_view.name = "ReplayView"

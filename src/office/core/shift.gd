@@ -509,6 +509,9 @@ func _feasibility(a: Dictionary) -> String:
 		"answer_call":
 			if calls.ringing() == "":
 				return "no_call"
+		"file_statement":                              # H7: the exit statement (its scene files it, once)
+			if ws.flag("stm.filed"):
+				return "already_filed"
 		"sign":                                        # H3: your signature, drawn once (the timesheet)
 			if not bool((Content.docs.get(String(g.get("doc", "")), {}) as Dictionary).get("signature", false)):
 				return "not_signable"
@@ -652,6 +655,14 @@ func _apply_action(a: Dictionary) -> void:
 		"print_test":
 			printing.print_test(String(g.printer), places[String(g.printer)])
 			_work("Printing a test page on %s" % _label(String(g.printer)))
+		"file_statement":
+			ws.d["statement"] = String(g.get("text", ""))
+			ws.set_flag("stm.filed")
+			ws.set_flag("stm.no_predict")                  # suggestions never come back
+			ws.set_flag("stm.done")
+			g.erase("text")                                # kept once in the state, not in the log
+			effects.notes.append({"kind": "state", "path": "flag.stm.filed"})
+			_work("Exit statement filed (in your name)")
 		"sign":
 			if (ws.d.get("signature", []) as Array).is_empty():
 				ws.d["signature"] = Signature.normalize(g.get("strokes", []))

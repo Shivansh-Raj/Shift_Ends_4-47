@@ -125,7 +125,7 @@ func _signin() -> void:
 	check("reading the book is the sighting", String((Shift.replay.st().log as Array).back().stage) == "signin" and bool((Shift.replay.st().log as Array).back().seen))
 	for id: String in Shift.ws.d.tasks.keys():
 		Shift.apply_effects([{"type": "cancel_task", "task": id}])
-	Shift.apply_effects([{"type": "set_flag", "flag": "exit.requested"}, {"type": "set_flag", "flag": "hnd.filed"}, {"type": "set_flag", "flag": "exit.approved"}])
+	Shift.apply_effects([{"type": "set_flag", "flag": "exit.requested"}, {"type": "set_flag", "flag": "hnd.filed"}, {"type": "set_flag", "flag": "stm.filed"}, {"type": "set_flag", "flag": "exit.approved"}])
 	run(["do enter room=room.reception"])
 	var v := Shift.perform({"verb": "punch_out", "args": {"clock": "obj.time_clock"}})
 	check("it changes nothing: the clock still takes your badge", bool(v.allowed) and Shift.ws.flag("exit.punched"), v.get("refused_text", ""))

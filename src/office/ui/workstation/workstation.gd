@@ -326,6 +326,23 @@ func _files_view(col: VBoxContainer) -> void:
 	col.add_child(_label("Print queue: " + (", ".join(q.map(func(e: Dictionary) -> String: return "%s v%s" % [Shift.docs.title(e.doc), e.version])) if not q.is_empty() else "empty") + "   (release them at a printer)", 14, DIM))
 
 
+func _statement_view(col: VBoxContainer) -> void:
+	var scene := get_tree().get_first_node_in_group("statement_scene") as StatementScene
+	if scene == null:
+		return
+	col.add_child(_label("Your statement (in your own words):", 14, DIM))
+	var hint := _label("", 14, Color(0.62, 0.66, 0.62))          # the grey suggestion, above the words (always in sight)
+	col.add_child(hint)
+	var te := TextEdit.new()
+	te.custom_minimum_size = Vector2(620, 110)
+	te.wrap_mode = TextEdit.LINE_WRAPPING_BOUNDARY
+	te.placeholder_text = "Describe your shift."
+	te.add_theme_font_size_override("font_size", 15)
+	col.add_child(te)
+	scene.bind(te, hint)
+	te.grab_focus.call_deferred()
+
+
 ## Playtest F1: an invitation answers itself where you read it: Accept / Decline (the same actions as the Calendar), your
 ## response, and the rule nobody told you (accepting does not mark you present; being in the room does).
 func _invite_rows(col: VBoxContainer, mail_id: String) -> void:
@@ -408,6 +425,10 @@ func _tasks_view(col: VBoxContainer) -> void:
 	col.add_child(_label("Assignments", 20, INK))
 	var ids: Array = Shift.ws.d.tasks.keys()
 	ids.sort()
+	ids.sort_custom(func(a: String, b: String) -> bool:      # H7: the exit statement, while open, comes first (its form is the screen)
+		var sa := bool(Shift.tasks.def_of(a).get("statement", false)) and String(Shift.ws.d.tasks[a].status) == "active"
+		var sb := bool(Shift.tasks.def_of(b).get("statement", false)) and String(Shift.ws.d.tasks[b].status) == "active"
+		return sa and not sb if sa != sb else a < b)
 	for tid: String in ids:
 		var inst: Dictionary = Shift.ws.d.tasks[tid]
 		var d := Shift.tasks.def_of(tid)
@@ -427,6 +448,8 @@ func _tasks_view(col: VBoxContainer) -> void:
 		var pin := {"kind": "task", "id": tid}
 		if inst.status in ["active", "pending"] and not (Shift.ws.d.pins as Array).has(pin):
 			row.add_child(_button("Pin to phone", func() -> void: Shift.perform({"verb": "pin", "args": pin}); _dirty = true, 14))
+		if bool(d.get("statement", false)):            # H7: the exit statement: your words (StatementScene plays it)
+			_statement_view(col)
 		if String(d.get("settle", "world")) == "desk" and inst.status == "active":
 			var fields := {}
 			var last_claim: Dictionary = {} if (inst.get("claims", []) as Array).is_empty() else ((inst.claims as Array).back().values as Dictionary)

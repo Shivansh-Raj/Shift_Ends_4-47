@@ -119,6 +119,31 @@
    }
   },
   {
+   "id": "req.statement",
+   "applies_to": [
+    "punch_out",
+    "leave"
+   ],
+   "why": "HR closes a departure with the employee's own account of the shift: no statement, no departure.",
+   "when": {
+    "flag": "stm.filed"
+   },
+   "reason": {
+    "polite": [
+     "Statement required. It's only a few lines, at your desk.",
+     "HR just needs your exit statement. A few lines about tonight."
+    ],
+    "procedural": [
+     "Departure requires an exit statement on file (STM-0340, Assignments).",
+     "Procedure: file your exit statement first."
+    ],
+    "concerned": [
+     "There is no statement from you. Someone has to say what happened tonight.",
+     "Please write your statement. We would rather it came from you."
+    ]
+   }
+  },
+  {
    "id": "req.approval",
    "applies_to": [
     "punch_out",
