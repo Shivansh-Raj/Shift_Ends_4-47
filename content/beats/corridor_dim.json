@@ -1,0 +1,21 @@
+{
+ "_doc": "H1 beat: Corridor A's lights ease down and come back (a slow dim, never a strobe). Only while the player is somewhere else, so it is seen through a door or a glass wall, not made at them.",
+ "id": "beat.corridor_dim",
+ "weight": 2,
+ "cooldown": 3000,
+ "group": "lights",
+ "group_gap": 1800,
+ "from": "00:10",
+ "when": {
+  "fact": "player.room",
+  "ne": "room.corridor_a"
+ },
+ "effects": [
+  {
+   "type": "light_fx",
+   "room": "room.corridor_a",
+   "fx": "dim",
+   "secs": 9
+  }
+ ]
+}

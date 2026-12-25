@@ -1,0 +1,42 @@
+{
+ "_doc": "H2: the revolving door turns and gives you back to reception. The body is locked for the length of it; max_secs is the hard cap after which control returns whatever happens (SequenceRunner).",
+ "id": "seq.revolving_turn",
+ "length": 5.6,
+ "max_secs": 10,
+ "steps": [
+  {
+   "at": 0.0,
+   "do": "sound",
+   "id": "pr_lift",
+   "db": -10
+  },
+  {
+   "at": 0.9,
+   "do": "fade",
+   "to": 1.0,
+   "secs": 0.9
+  },
+  {
+   "at": 2.2,
+   "do": "teleport",
+   "to": "ReceptionInside"
+  },
+  {
+   "at": 2.6,
+   "do": "fade",
+   "to": 0.0,
+   "secs": 1.1
+  },
+  {
+   "at": 3.2,
+   "do": "sound",
+   "id": "pr_chime",
+   "db": -9
+  },
+  {
+   "at": 3.6,
+   "do": "line",
+   "text": "Exit processing is staffed from 04:47. Please wait in reception."
+  }
+ ]
+}

@@ -21,6 +21,9 @@ extends RefCounted
 ##   shown as EDITED) · invite {meeting, accepted_by=""} · pin {kind: task|mail|photo, id}
 ## Phase 6 types:
 ##   audit_mail {subject="Shift audit", from="Internal Audit (automated)"}: the generated audit from the ledgers
+## H1 types (the horror channel: atmosphere only, never a task or a rule):
+##   light_fx {room, fx: "dim"|"flicker", secs} (the room's lights ease, then come back by themselves; the switch is untouched)
+##   hum {state: "missing", secs} (the building's hum drops out, then returns) · sequence {sequence} (a scripted moment)
 ## Text fields (record, announce, compliance_notice, dispatch_usher) take {{name}} templates from ctx.vars (task outcomes pass ref, title, outcome,
 ## objective_failures). Later phases add theirs to TYPES (the validator rejects anything unknown).
 
@@ -32,7 +35,7 @@ const TYPES := {
 	"spawn_stack": ["doc", "version", "copies", "at"], "queue_print": ["doc", "version"],
 	"issue_policy": ["policy"], "revoke_policy": ["policy"], "compliance_notice": ["text"], "dispatch_usher": ["room", "reason"],
 	"revise_mail": ["mail"], "invite": ["meeting"], "pin": ["kind", "id"], "install_app": ["app"],
-	"audit_mail": [],
+	"audit_mail": [], "light_fx": ["room", "fx", "secs"], "hum": ["state", "secs"], "sequence": ["sequence"],
 }
 
 var ws: WorldState
@@ -66,6 +69,12 @@ static func check_shape(e: Variant, where: String) -> PackedStringArray:
 			out.append("%s: effect %s needs '%s'" % [where, t, f])
 	if t == "schedule" and not (e.has("at") or e.has("after")):
 		out.append("%s: schedule needs 'at' or 'after'" % where)
+	if t == "light_fx" and not (String((e as Dictionary).get("fx", "")) in ["dim", "flicker"]):
+		out.append("%s: light_fx fx must be dim or flicker" % where)
+	if t == "light_fx" and (int((e as Dictionary).get("secs", 0)) < 1 or int((e as Dictionary).get("secs", 0)) > 60):
+		out.append("%s: light_fx secs must be 1..60 (effects come back by themselves)" % where)
+	if t == "hum" and (String((e as Dictionary).get("state", "")) != "missing" or int((e as Dictionary).get("secs", 0)) < 1 or int((e as Dictionary).get("secs", 0)) > 60):
+		out.append("%s: hum needs state 'missing' and secs 1..60" % where)
 	if t == "amend_task" and not ((e as Dictionary).get("patch", null) is Dictionary):
 		out.append("%s: amend_task patch must be an object" % where)
 	return out
@@ -170,6 +179,22 @@ func _apply_one(e: Dictionary, ctx: Dictionary) -> void:
 		"compliance_notice":
 			(ws.d.compliance_notices as Array).append({"t": ws.t(), "text": _fill(String(e.text), ctx)})
 			notes.append({"kind": "compliance", "text": _fill(String(e.text), ctx)})
+		"light_fx":
+			var lr: Dictionary = ws.room(String(e.room))
+			lr["lightfx"] = String(e.fx)
+			lr["lightfx_until"] = int(ws.d.beat) + int(e.secs)
+			notes.append({"kind": "state", "path": "%s.lightfx" % e.room})
+		"hum":
+			var hs: Dictionary = ws.d.horror
+			hs["hum"] = String(e.state)
+			hs["hum_until"] = int(ws.d.beat) + int(e.secs)
+			notes.append({"kind": "state", "path": "horror.hum"})
+		"sequence":
+			var sdef: Dictionary = Content.sequences.get(String(e.sequence), {})
+			var hz: Dictionary = ws.d.horror
+			hz["sequence"] = String(e.sequence)
+			hz["seq_until"] = int(ws.d.beat) + int(sdef.get("max_secs", 20)) + HorrorDirector.SEQUENCE_GRACE
+			notes.append({"kind": "cue", "cue": "sequence", "sequence": String(e.sequence)})
 		"dispatch_usher":
 			(ws.d.usher_dispatches as Array).append({"t": ws.t(), "room": _fill(String(e.room), ctx), "reason": _fill(String(e.reason), ctx)})
 		_:

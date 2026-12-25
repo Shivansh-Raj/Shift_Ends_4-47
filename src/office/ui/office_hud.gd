@@ -55,6 +55,7 @@ const REFUSALS := {
 	"no_active_task": "There is no such assignment to report.", "not_a_place": "You cannot put that there.",
 	"not_a_lift": "That is not a lift.", "out_of_service": "The lift is out of service.", "no_such_floor": "There is no such floor.",
 	"already_there": "You are already on that floor.",
+	"already_requested": "Your request is already with Security.",
 	"already_seated": "You are already sitting down.", "not_seated": "You are not sitting down.", "no_such_mail": "That mail is not here.",
 }
 
@@ -84,8 +85,10 @@ func _ready() -> void:
 	refusal_label = _label("", 17, Color(1.0, 0.82, 0.6))
 	refusal_label.set_anchors_and_offsets_preset(Control.PRESET_CENTER_BOTTOM)
 	refusal_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	refusal_label.offset_top = -190
+	refusal_label.offset_top = -222
 	refusal_label.offset_bottom = -160
+	refusal_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART        # H2: the building's reasons are sentences
+	refusal_label.vertical_alignment = VERTICAL_ALIGNMENT_BOTTOM
 	refusal_label.offset_left = -500
 	refusal_label.offset_right = 500
 	pa_label = _label("", 18, Color(0.78, 0.86, 0.95))
@@ -252,6 +255,11 @@ func carry_text() -> String:
 
 
 ## The PA: the line fades in, stays 7 s, fades out (subtitle style; non-blocking).
+## A line of building speech from a sequence (H1): the same subtitle as the PA.
+func say(text: String) -> void:
+	_on_announced(text)
+
+
 func _on_announced(text: String) -> void:
 	pa_label.text = "PA · " + text
 	if _pa_tween:
@@ -266,6 +274,10 @@ func _on_action(a: Dictionary, v: Dictionary) -> void:
 	if not v.allowed and a.actor == "player" and v.has("refused"):
 		if v.refused == "policy":
 			refusal_label.text = "ACCESS SUSPENDED · %s" % String(v.get("refused_text", ""))
+		elif v.refused == "exit":
+			refusal_label.text = String(v.get("refused_text", ""))          # H2: the building speaks, in its own words
+			_refusal_t = 7.0
+			return
 		else:
 			refusal_label.text = String(REFUSALS.get(String(v.refused), "You can't do that."))   # never a raw code
 		_refusal_t = 3.0

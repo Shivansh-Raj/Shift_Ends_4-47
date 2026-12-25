@@ -18,6 +18,7 @@ extends Node3D
 
 var shell: RoomShell
 var volume: Area3D
+var _fx := ""
 var lights: Array[OmniLight3D] = []        ## T2: switched by the room's Switch (room.<id>.lights)
 
 
@@ -100,3 +101,27 @@ func _sync_lights() -> void:
 	var off: bool = Shift.active and Shift.fact("%s.lights" % room_id) == false
 	for l in lights:
 		l.visible = not off
+	_fx = String(Shift.fact("%s.lightfx" % room_id)) if Shift.active and Shift.fact("%s.lightfx" % room_id) != null else ""
+	set_process(_fx != "" and not off)
+	if _fx == "":
+		for l in lights:
+			l.light_energy = light_energy
+
+
+## H1: the lights' effect (content light_fx): "dim" eases to 35 %, "flicker" wavers slowly. Both are smooth and shallow
+## (never a strobe: under 2 Hz, no full-dark frames), and come back by themselves when WorldState drops the effect.
+static func fx_scale(fx: String, t: float) -> float:
+	match fx:
+		"dim":
+			return 0.35
+		"flicker":
+			return 0.62 + 0.28 * sin(t * 7.3) * sin(t * 2.9) * 0.5 + 0.1
+	return 1.0
+
+
+func _process(_dt: float) -> void:
+	if _fx == "":
+		return
+	var k := Room.fx_scale(_fx, Time.get_ticks_msec() / 1000.0)
+	for l in lights:
+		l.light_energy = lerpf(l.light_energy, light_energy * k, 0.12)

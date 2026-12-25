@@ -739,3 +739,21 @@ None of the five contains a supernatural event; LEG-2345's v4 is credited to "Wo
 **Tests:** `tests/office_t2_test` (28 checks): each assignment done right, a wrong attempt and its feedback, the correction loops (ATT, SEC), failure at audit, save/load mid-correction. `office_task` scene cross-check accepts inspect targets and departments; `office_feedback` FIX 7 starts at 00:11 (the next mail after 00:00 changed). Screenshots: `spike/office_t2_shots`.
 
 **Fixed during T2:** the projector switch defaulted to "on" like the lights, so the first press turned it off.
+
+## 2026-12-25 — H1: horror infrastructure (no gate)
+
+**Built:** `HorrorDirector` (engine, `src/office/horror/`): ambient beats from `content/beats/*.json` (hum_drop, corridor_dim, pod_flicker) chosen deterministically (seeded, saved) and only when the player is not busy (workstation, reading, phone, meeting, a sequence) with a minimum gap and an hourly cap (`content/horror.json`: first after 23:40, 900 s gap, 2/hour; ≈9 per night). Beats may not change tasks (validator rejects assign/deliver/policy/time effects). New effects `light_fx`, `hum`, `sequence`. `SequenceRunner` plays a scripted sequence (fade, teleport, line, sound) with a lock counter and a hard 30 s cap, so control is always released (abort, shift end, freed node). `AudioDirector` computes the room hum bed (dB) and silences it when the hum is "missing". Switch off with `--nohorror`.
+
+**Tests:** `tests/office_h1_test` (content, determinism, rarity, busy gating, save/restore equivalence, expiry, light-fx shape, audio bed, sequence always releases control).
+
+**Honest note:** audio and light flicker are verified by numbers only; nobody has heard or seen them yet.
+
+## 2026-12-25 — H2: Clocking Out (GATE: needs a human playtest)
+
+**Built:** `content/exit.json` is an ordered checklist, each item with a stated `why` and three escalating tones (polite 1–2 attempts, procedural 3–5, concerned 6+; variants rotate): finish open work, leave company paper, lodge a request at the Security desk, wait ~10 min for the supervisor's reply (mail + approval), clock out at the Time Clock, and finally exit processing (staffed from 04:47). The last one is deliberately unreachable (the clock stalls at 04:44): at the revolving door all earlier items pass and the door TURNS you back to Reception with a calm announcement. `exit.cleared` is only a placeholder for H9. New Reception room (15 rooms) with Revolving Door, Time Clock, Security desk. New work after clocking out brings the reason back.
+
+**Tests:** `tests/office_h2_test` (checklist, tones, save/load, scene objects, HUD reason, turn-back sequence).
+
+**The gate asks you to judge (by playing):** does it read as procedure, not padding? Do the reasons escalate believably? Are the ambient beats rare and fair? Try the door at any time.
+
+**Regression:** all suites green except `stability` once in the full run (bot soft-lock on a runner stall seed, passes alone; runner code untouched, load-dependent flake).

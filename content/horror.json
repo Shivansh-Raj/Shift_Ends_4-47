@@ -1,0 +1,7 @@
+{
+ "_doc": "H1 pacing for the HorrorDirector (docs/office/horror_direction.md). Ambient beats are RARE by design: at least min_gap_s of game time between any two (900 s = 15 game minutes = 3 real minutes), at most max_per_hour per game hour, nothing before first_after. The director never fires while the player is busy (workstation, printer panel, phone), in a meeting room, or during a sequence. Set enabled to false, or launch with --nohorror, for a night with none.",
+ "enabled": true,
+ "first_after": "23:40",
+ "min_gap_s": 900,
+ "max_per_hour": 2
+}

@@ -9,6 +9,7 @@ SCRIPTS = {
  "printer": "res://src/office/world/printer.gd", "notice": "res://src/office/world/notice.gd",
  "desk": "res://src/office/world/desk_station.gd", "occupancy": "res://src/office/world/occupancy.gd",
  "lift": "res://src/office/world/elevator.gd",
+ "tclock": "res://src/office/world/time_clock.gd", "secdesk": "res://src/office/world/security_desk.gd", "rdoor": "res://src/office/world/revolving_door.gd",
  "switch": "res://src/office/world/switch.gd", "inspect": "res://src/office/world/inspectable.gd", "lamp": "res://src/office/world/state_lamp.gd",
 }
 ids = {k: f"{i+1}_{k}" for i, k in enumerate(SCRIPTS)}
@@ -88,6 +89,7 @@ r = room("CorridorA", (16, 0, 1.5), "room.corridor_a", "Corridor A", ["corridor"
     "s:door:-10.5:1.1:2.2",      # Copy Room door (x 5.5)
     "s:glass:-6.75:3.5:2.4:0.9", # Copy Room window onto the corridor (x 7.5..11)
     "s:door:1:1.1:2.2",          # Archive door (x 17)
+    "n:open:10:3:2.6",           # H2: reception (x 24.5..27.5)
 ])
 block(r, "TrayStand204", (-3.65, 0.45, -1.2), (0.5, 0.9, 0.36), model="DeliveryStand")
 rcpt(r, "Tray204Ext", (-3.65, 0.95, -1.2), "rcpt.tray_204_ext", "DELIVERY TRAY · ROOM 204", "room.conf_204", ["external_tray"])
@@ -162,6 +164,22 @@ for k, (x, z) in enumerate([(1.0, -1.3), (1.0, 0.0), (1.0, 1.3), (0.0, -1.3), (0
     node("Seat%dPlace" % (k + 1), "Area3D", r, "rcpt", pos=(x, 0.76, z), object_id="&rcpt.307_seat_%d" % (k + 1), display_name="PLACE %d" % (k + 1),
          serves_room="&room.conf_307", tags=["agenda_place"], look="", size=(0.3, 0.04, 0.34), label_px=0.0011)
 block(r, "Screen", (3.93, 2.65, 0), (2.2, 0.1, 0.2), rot=-90, model="ProjScreen", collide=False)
+
+# ===================================================================== H2: RECEPTION (the way out; docs/office/horror_direction.md)
+# Reception: x 20..32, z -9..0, off Corridor A's north wall. The revolving door is in its north wall; the time clock by it; Security desk.
+r = room("Reception", (26, 0, -4.5), "room.reception", "Reception", ["lobby", "reception"], (12.0, 3.0, 9.0), "new")
+node("ReceptionInside", "Marker3D", r, pos=(0, 0.05, -2.9), rot=180)
+block(r, "DoorPostL", (-1.15, 1.3, -4.15), (0.3, 2.6, 0.9), kind="concrete")
+block(r, "DoorPostR", (1.15, 1.3, -4.15), (0.3, 2.6, 0.9), kind="concrete")
+block(r, "DoorLintel", (0, 2.45, -4.15), (2.6, 0.3, 0.9), kind="concrete")
+block(r, "Outside", (0, 1.3, -4.45), (2.0, 2.6, 0.1), kind="concrete")            # the night, behind the glass: nothing yet
+node("RevolvingDoor", "Area3D", r, "rdoor", pos=(0, 0.0, -3.85), object_id="&obj.revolving_door", display_name="Revolving door", tags=["exit_door"])
+node("PlateReception", "Label3D", r, pos=(0, 2.0, -4.38), text="RECEPTION", pixel_size=0.004, outline_size=8)
+node("TimeClock", "Area3D", r, "tclock", pos=(2.2, 1.4, -4.37), object_id="&obj.time_clock", display_name="Time clock", tags=["time_clock"])
+block(r, "SecurityDeskBody", (-3.0, 0.45, -1.2), (2.2, 0.9, 0.8), "SECURITY", model="ArchiveCounter", fit=True)
+node("SecurityTerminal", "Area3D", r, "secdesk", pos=(-3.0, 1.15, -1.2), object_id="&obj.security_desk", display_name="Security desk", tags=["security_desk"])
+for k, z in enumerate((-0.6, 0.6, 1.8)):
+    chair(r, "WaitingChair%d" % (k + 1), 5.2, z, -90, "MeetingChair")
 
 # ===================================================================== EXPANSION (docs/office/expansion_floors.md)
 # Floor 1 lift lobby (x 7.06..10, z -4..0): lifts A (passenger) and S (service) in its north wall

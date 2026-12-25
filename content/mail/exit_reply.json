@@ -1,0 +1,16 @@
+{
+ "_doc": "H2: the supervisor's reply to a departure request. Courteous; approves; asks for nothing; says nothing about 04:47 (the door does that).",
+ "id": "mail.exit_reply",
+ "from": {
+  "name": "R. Hale",
+  "address": "r.hale@company.internal",
+  "department": "operations"
+ },
+ "subject": "RE: Early departure request",
+ "body": "Hi,\n\nApproved. Thank you for staying as long as you have.\n\nRemember to clock out on your way.\n\nR.",
+ "priority": "normal",
+ "category": "notice",
+ "deliver": {
+  "by_event": true
+ }
+}

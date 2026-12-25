@@ -20,8 +20,11 @@ var view: PixelView
 var hud: OfficeHud
 var inspector: ShiftInspector
 var console: DevConsole
+var sequences: SequenceRunner
+var audio: AudioDirector
 var pause_card: Control
 var _caption: Label
+var _fade: ColorRect
 
 
 func _ready() -> void:
@@ -41,6 +44,16 @@ func _ready() -> void:
 		add_child(hud)
 	_build_overlay()
 	_build_dev()
+	sequences = SequenceRunner.new()               # H1: scripted moments; control always comes back
+	sequences.name = "SequenceRunner"
+	sequences.player = w.player if w else null
+	sequences.hud = hud
+	sequences.overlay = _fade
+	add_child(sequences)
+	if not Game.is_test:
+		audio = AudioDirector.new()                # H1: the building's hum (and its absence)
+		audio.name = "AudioDirector"
+		add_child(audio)
 	Shift.state_restored.connect(_on_restored)
 	var from := start_from()
 	Shift.begin(1, from)
@@ -120,6 +133,12 @@ func _build_overlay() -> void:
 	ui.name = "OfficeOverlay"
 	ui.layer = 40
 	add_child(ui)
+	_fade = ColorRect.new()                        # H1: the sequences' fade to black
+	_fade.name = "Fade"
+	_fade.color = Color(0, 0, 0, 0)
+	_fade.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_fade.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	ui.add_child(_fade)
 	_caption = Label.new()
 	_caption.text = "THE SHIFT  ·  greybox  ·  WASD walk · Shift hurry · E use · wheel copies · Esc pause"
 	_caption.position = Vector2(24, 18)
@@ -164,6 +183,11 @@ func set_paused(on: bool) -> void:
 
 
 func _process(_dt: float) -> void:
+	var bw := world()
+	if bw and bw.player:                                  # H1: what the player is busy with (the HorrorDirector never fires over it)
+		Shift.set_busy("workstation", bw.player.focused)
+		Shift.set_busy("reading", hud != null and hud.reader != null and hud.reader.visible)
+		Shift.set_busy("phone", hud != null and hud.phone_view != null and hud.phone_view.visible)
 	if Game.is_test:
 		return
 	var captured := Input.mouse_mode == Input.MOUSE_MODE_CAPTURED

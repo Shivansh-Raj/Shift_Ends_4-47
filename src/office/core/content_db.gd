@@ -11,7 +11,7 @@ extends Node
 
 const ROOT := "res://content"
 const ID_PREFIXES := ["doc.", "task.", "pol.", "note.", "room.", "obj.", "rcpt.", "seat.", "mail.", "mtg.", "enc.", "anom.",
-	"ev.", "npc.", "ch.", "end.", "thr."]
+	"ev.", "npc.", "ch.", "end.", "thr.", "beat.", "seq.", "req."]
 
 var root := ROOT
 var narrative: Dictionary = {}
@@ -23,6 +23,10 @@ var policies: Dictionary = {}       ## pol.* (and note.*: unverified instruction
 var mail: Dictionary = {}           ## mail.* id -> mail definition (Phase 5)
 var meetings: Dictionary = {}       ## mtg.* id -> meeting definition (Phase 5: the calendar block; Phase 8: beats)
 var enforcement: Dictionary = {}    ## enforce kind -> effects (content/enforcement.json)
+var beats: Dictionary = {}          ## H1: beat.* id -> ambient horror beat (content/beats)
+var sequences: Dictionary = {}      ## H1: seq.* id -> scripted moment (content/sequences)
+var horror: Dictionary = {}         ## H1: pacing (content/horror.json)
+var exit_cfg: Dictionary = {}       ## H2: the exit checklist (content/exit.json)
 var lifts: Dictionary = {}          ## expansion: lift anomalies (content/lifts.json; optional)
 var files: Dictionary = {}          ## res path -> parsed JSON (everything under content/, templates excluded)
 var errors: PackedStringArray = []  ## from the last load_all() + validate()
@@ -50,12 +54,16 @@ func load_all(from := ROOT) -> void:
 	policies.clear()
 	mail.clear()
 	meetings.clear()
+	beats.clear()
+	sequences.clear()
 	errors = PackedStringArray()
 	_scan(root)
 	narrative = files.get(root + "/narrative.json", {})
 	clock = files.get(root + "/clock.json", {})
 	enforcement = files.get(root + "/enforcement.json", {})
 	lifts = files.get(root + "/lifts.json", {})
+	horror = files.get(root + "/horror.json", {})
+	exit_cfg = files.get(root + "/exit.json", {})
 	var paths := files.keys()
 	paths.sort()
 	for path: String in paths:
@@ -63,7 +71,7 @@ func load_all(from := ROOT) -> void:
 			continue
 		var def: Dictionary = files[path]
 		var id := String(def.get("id", ""))
-		for kind: Array in [["/events/", events], ["/docs/", docs], ["/tasks/", tasks], ["/policies/", policies], ["/mail/", mail], ["/meetings/", meetings]]:
+		for kind: Array in [["/events/", events], ["/docs/", docs], ["/tasks/", tasks], ["/policies/", policies], ["/mail/", mail], ["/meetings/", meetings], ["/beats/", beats], ["/sequences/", sequences]]:
 			if path.begins_with(root + kind[0]):
 				if (kind[1] as Dictionary).has(id):
 					errors.append("%s: duplicate id %s" % [path, id])
@@ -128,6 +136,13 @@ func validate() -> PackedStringArray:
 		out.append_array(MailService.check_mail(id, mail[id], self))
 	for id: String in meetings:
 		out.append_array(Calendar.check_meeting(id, meetings[id], self))
+	for id: String in beats:
+		out.append_array(HorrorDirector.check_beat(id, beats[id], self))
+	for id: String in sequences:
+		out.append_array(SequenceRunner.check_sequence(id, sequences[id], self))
+	out.append_array(HorrorDirector.check_config(horror))
+	if not exit_cfg.is_empty():
+		out.append_array(ExitEngine.check_config(exit_cfg, self))
 	for kind: String in enforcement:
 		if kind.begins_with("_"):
 			continue
@@ -247,6 +262,9 @@ func _effect_refs(e: Variant, w: String) -> PackedStringArray:
 		"invite":
 			if not meetings.has(String(e.get("meeting", ""))):
 				out.append("%s: invite refers to unknown meeting '%s'" % [w, e.get("meeting", "")])
+		"sequence":
+			if not sequences.has(String(e.get("sequence", ""))):
+				out.append("%s: sequence refers to unknown sequence '%s'" % [w, e.get("sequence", "")])
 		"schedule", "trigger":
 			if not events.has(String(e.get("event", ""))):
 				out.append("%s: %s refers to unknown event '%s'" % [w, e.type, e.get("event", "")])

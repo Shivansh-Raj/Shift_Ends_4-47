@@ -1,0 +1,21 @@
+{
+ "_doc": "H1 beat: the desk pod's lights waver slowly for a few seconds (under 2 Hz, partial depth). Only after 01:00 and only when the player is out of the pod.",
+ "id": "beat.pod_flicker",
+ "weight": 1,
+ "cooldown": 3600,
+ "group": "lights",
+ "group_gap": 1800,
+ "from": "01:00",
+ "when": {
+  "fact": "player.room",
+  "ne": "room.desk_pod"
+ },
+ "effects": [
+  {
+   "type": "light_fx",
+   "room": "room.desk_pod",
+   "fx": "flicker",
+   "secs": 6
+  }
+ ]
+}

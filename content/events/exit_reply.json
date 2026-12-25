@@ -1,0 +1,18 @@
+{
+ "_doc": "H2: ten minutes after the departure request, the supervisor's reply arrives (and the approval it carries). Scheduled by the request_departure action.",
+ "id": "ev.exit_reply",
+ "trigger": {
+  "on_signal": "exit_reply"
+ },
+ "once": true,
+ "effects": [
+  {
+   "type": "set_flag",
+   "flag": "exit.approved"
+  },
+  {
+   "type": "deliver_mail",
+   "mail": "mail.exit_reply"
+  }
+ ]
+}

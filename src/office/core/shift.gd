@@ -49,6 +49,7 @@ const COMPLIANCE_SUBJECT := "Compliance record · no action needed"
 ## T1 Notification Center: every routine notice the player gets, saved (WorldState.notifications, newest last, capped).
 ## Categories: assignment | progress | accepted | correction | deadline | policy | record | outcome. Horror never uses it.
 signal notified(entry: Dictionary)
+signal cue(kind: String, args: Dictionary)         ## H1: presentation cues from effects ("sequence")
 const NOTE_CAP := 80
 
 const TRACE_KEEP := 400
@@ -66,6 +67,11 @@ var items: Items
 var printing: Printing
 var tasks: TaskEngine
 var policies: PolicyEngine
+var horror: HorrorDirector         ## H1
+var exit: ExitEngine               ## H2
+var busy: Dictionary = {}          ## H1: key -> true while the player is using something (workstation, printer panel, phone): not saved
+var _exit_res: Dictionary = {}     ## H2: the answer to this action's exit attempt (see _feasibility)
+var locks := 0                     ## H1: how many sequences hold the player's body right now
 var mail: MailService
 var calendar: Calendar
 var last_verdict: Dictionary = {}  ## the most recent verdict with something in its trace (inspector)
@@ -142,6 +148,14 @@ func _build(state: WorldState) -> void:
 	calendar.setup(ws, Content.meetings, effects, _log)
 	effects.mail = mail
 	effects.calendar = calendar
+	horror = HorrorDirector.new()
+	horror.setup(ws, effects, fact, _log, Content.horror, Content.beats)
+	horror.busy_fn = busy_reasons
+	horror.place_tags_fn = func(rid: String) -> Array: return (places.get(rid, {}) as Dictionary).get("tags", [])
+	horror.enabled = not (OS.get_cmdline_user_args().has("--nohorror") or OS.get_cmdline_args().has("--nohorror"))
+	exit = ExitEngine.new()
+	exit.setup(ws, Content.exit_cfg, fact, _log, places)
+	exit.status_fn = func(id: String) -> Dictionary: return task_status(id)
 	trace.clear()
 	trace_hash = 0
 	_minute = ws.t() / 60
@@ -210,9 +224,11 @@ func _after_time() -> void:
 	tasks.reevaluate()
 	policies.tick()
 	var m := ws.t() / 60
+	horror.expire()
 	if m != _minute:
 		_minute = m
 		events.check_when()
+		horror.tick()
 		clock_minute.emit(ws.t())
 	_flush_notes()
 
@@ -226,9 +242,12 @@ func perform(action: Dictionary) -> Dictionary:
 		return {"allowed": false, "violations": [], "followed_unverified": [], "trace": [{"why": "no shift is running"}]}
 	var a := {"verb": String(action.get("verb", "")), "args": action.get("args", {}).duplicate(true),
 		"actor": String(action.get("actor", "player")), "t": ws.t()}
+	_exit_res = {}
 	var refusal := _feasibility(a)
 	var verdict := _policy_verdict(a) if refusal == "" else {"allowed": false, "refused": refusal, "violations": [],
 		"followed_unverified": [], "trace": [{"why": refusal}]}
+	if refusal == "exit":
+		verdict["refused_text"] = String(_exit_res.get("text", ""))     # H2: the building's reason, in the tone this attempt earns
 	_log({"kind": "action", "t": a.t, "verb": a.verb, "args": a.args, "actor": a.actor, "allowed": verdict.allowed,
 		"refused": String(verdict.get("refused", ""))})
 	if not verdict.allowed:
@@ -440,6 +459,13 @@ func _feasibility(a: Dictionary) -> String:
 		"decline_invite":
 			if not ws.d.calendar.has(String(g.get("meeting", ""))):
 				return "no_such_meeting"
+		"punch_out", "leave":                          # H2: the exit checklist answers (an attempt is counted either way)
+			_exit_res = exit.attempt(String(a.verb))
+			if not bool(_exit_res.ok) and not (a.verb == "leave" and bool(_exit_turn_back(String(_exit_res.req)))):
+				return "exit"
+		"request_departure":
+			if ws.flag("exit.requested"):
+				return "already_requested"
 		"call_lift", "ride":
 			var info: Dictionary = places.get(String(g.get("lift", "")), {})
 			if info.get("kind", "") != "lift":
@@ -453,6 +479,13 @@ func _feasibility(a: Dictionary) -> String:
 				if to == int(lift(String(g.lift)).floor):
 					return "already_there"
 	return ""
+
+
+func _exit_turn_back(req_id: String) -> bool:
+	for r: Dictionary in exit.requirements():
+		if String(r.id) == req_id:
+			return bool(r.get("turn_back", false))
+	return false
 
 
 ## Step 4: the state change an action itself makes. Verbs without one only matter to policies, tasks and events.
@@ -533,6 +566,22 @@ func _apply_action(a: Dictionary) -> void:
 			(ws.d.player.pockets as Array).append(String(g.item))
 		"drink":
 			ws.inc("coffee")
+		"request_departure":                               # H2: lodged at Security; the supervisor's reply comes later
+			ws.set_flag("exit.requested")
+			ws.set_flag("exit.requested_t", ws.t())
+			scheduler.add(ws.t() + int(Content.exit_cfg.get("reply_minutes", 10)) * 60, "ev.exit_reply", "t")
+			_work("Lodged an early departure request with Security")
+			notify("progress", "DEPARTURE REQUEST", "Lodged with Security at %s. Your supervisor usually replies within %d minutes." % [ShiftTime.format(ws.t()), int(Content.exit_cfg.get("reply_minutes", 10))])
+		"punch_out":
+			ws.set_flag("exit.punched")
+			ws.set_flag("exit.punched_t", ws.t())
+			_work("Clocked out at %s" % ShiftTime.format(ws.t()))
+		"leave":                                           # the door let you in: turned back (or, once H9 lands, out)
+			if bool(_exit_res.ok):
+				ws.set_flag("exit.cleared")                # H9 placeholder: the ending is built there
+			else:
+				ws.inc("exit.turned")
+				effects.apply([{"type": "sequence", "sequence": "seq.revolving_turn"}, {"type": "announce", "text": String(_exit_res.text)}], {"source": "exit"})
 		"call_lift":
 			lift(String(g.lift)).called = int(g.get("floor", 1))
 		"ride":
@@ -642,6 +691,8 @@ func fact(path: String) -> Variant:
 			if seg[2] == "state":
 				return policies.state_at(pid, ws.t())
 			return policies.provenance(pid).get(seg[2], null)
+		"exit":
+			return exit.fact(seg[1]) if seg.size() > 1 else null
 		"held":
 			var h := items.held()
 			if h == "":
@@ -761,6 +812,31 @@ func restore(data: Dictionary) -> void:
 
 # ------------------------------------------------------------------------------------------------------------ trace
 
+## H1: the presentation says what the player is busy with; the HorrorDirector never fires over it.
+func set_busy(key: String, on: bool) -> void:
+	if on:
+		busy[key] = true
+	else:
+		busy.erase(key)
+
+
+func busy_reasons() -> Array:
+	var out := busy.keys()
+	out.sort()
+	return out
+
+
+func sequence_started(id: String, max_secs: float) -> void:
+	if ws:
+		ws.d.horror.sequence = id
+		ws.d.horror.seq_until = int(ws.d.beat) + int(max_secs) + HorrorDirector.SEQUENCE_GRACE
+
+
+func sequence_ended(_id: String) -> void:
+	if ws:
+		ws.d.horror.sequence = ""
+
+
 func _log(entry: Dictionary) -> void:
 	trace.append(entry)
 	if trace.size() > TRACE_KEEP:
@@ -791,6 +867,8 @@ func _flush_notes() -> void:
 				notify("record", "Compliance record · no action needed", String(n.text))
 			"app":
 				app_installed.emit(String(n.app))
+			"cue":
+				cue.emit(String(n.cue), n)
 	for n: Dictionary in mail.notes.duplicate():
 		match n.kind:
 			"mail":

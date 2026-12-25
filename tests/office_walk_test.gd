@@ -97,7 +97,7 @@ func aim(p: Vector3) -> void:
 func _registry() -> void:
 	check("spawned in the desk pod", world.current_room == &"room.desk_pod", world.current_room)
 	check("no duplicate or missing object ids", world.duplicate_ids.is_empty(), str(world.duplicate_ids))
-	check("all 14 rooms registered (7 on Floor 1 + its lift lobby, 6 on Floor 2: expansion)", world.rooms.size() == 14, str(world.rooms.keys()))
+	check("all 15 rooms registered (8 on Floor 1 incl. the lift lobby and reception, 6 on Floor 2)", world.rooms.size() == 15, str(world.rooms.keys()))
 	for id in ["rcpt.tray_204_ext", "rcpt.table_204", "rcpt.archive_tray_b", "rcpt.desk_tray", "obj.door_204", "obj.door_copy",
 			"obj.door_archive", "obj.door_307", "obj.printer_01", "obj.printer_02", "rcpt.printer_02_out", "rcpt.shredder"]:
 		check("registered: %s" % id, world.node(id) != null)

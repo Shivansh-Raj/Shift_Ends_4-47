@@ -1,0 +1,13 @@
+{
+ "_doc": "H1 beat: the building's hum drops out for a few seconds and comes back. Nothing else happens. The player notices the silence, not an event.",
+ "id": "beat.hum_drop",
+ "weight": 3,
+ "cooldown": 2400,
+ "effects": [
+  {
+   "type": "hum",
+   "state": "missing",
+   "secs": 7
+  }
+ ]
+}

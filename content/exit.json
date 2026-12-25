@@ -1,0 +1,172 @@
+{
+ "_doc": "H2: the EXIT CHECKLIST (docs/office/horror_direction.md, condition 1). Ordered requirements; the reason you are given is the first unmet one for the verb you tried (punch_out = the time clock, leave = the revolving door). Each has a `why` (the real procedure behind it: if it cannot be justified as procedure it does not belong here) and reasons in three tones that escalate with the number of attempts: polite, procedural, concerned. {{open}} {{now}} {{lodged}} {{employee}} are filled in. turn_back: the door lets you in and gives you back to reception (seq.revolving_turn).",
+ "reply_minutes": 10,
+ "tones": [
+  {
+   "from": 1,
+   "tone": "polite"
+  },
+  {
+   "from": 3,
+   "tone": "procedural"
+  },
+  {
+   "from": 6,
+   "tone": "concerned"
+  }
+ ],
+ "requirements": [
+  {
+   "id": "req.work",
+   "applies_to": [
+    "punch_out",
+    "leave"
+   ],
+   "why": "Nobody leaves with open assignments: the work belongs to the shift, not to the person.",
+   "when": {
+    "fact": "exit.open_tasks",
+    "eq": 0
+   },
+   "reason": {
+    "polite": [
+     "Thanks for stopping by! You still have open work: {{open}}. Please finish it first :)",
+     "Before you go: {{open}} is still open. Almost there!"
+    ],
+    "procedural": [
+     "Departure is not permitted with open assignments. Open: {{open}}.",
+     "Procedure: assignments are settled before departure. Open: {{open}}."
+    ],
+    "concerned": [
+     "{{open}} is still open. It will keep. Would you like to sit down and finish it?",
+     "{{open}}. Please. It is only a little more."
+    ]
+   }
+  },
+  {
+   "id": "req.paper",
+   "applies_to": [
+    "punch_out",
+    "leave"
+   ],
+   "why": "Company documents do not leave the building: security checks hands at the door.",
+   "when": {
+    "fact": "exit.holding",
+    "eq": false
+   },
+   "reason": {
+    "polite": [
+     "Just a reminder: company documents stay in the building. Please leave what you are carrying.",
+     "You have papers in your hands. A tray or the shredder will do!"
+    ],
+    "procedural": [
+     "Procedure: no documents leave the premises. Place what you are holding in a tray or the shredder.",
+     "Security check: hands must be empty at departure."
+    ],
+    "concerned": [
+     "You are holding something that belongs to us. It's all right. Please put it down.",
+     "Those are ours. You can set them down now."
+    ]
+   }
+  },
+  {
+   "id": "req.request",
+   "applies_to": [
+    "punch_out",
+    "leave"
+   ],
+   "why": "The shift runs until 07:00; leaving early needs a request on file so the desk is covered.",
+   "when": {
+    "flag": "exit.requested"
+   },
+   "reason": {
+    "polite": [
+     "Leaving early? Pop by the Security desk and put in a quick request.",
+     "Nobody has you down as leaving. Security can fix that, just by the lifts!"
+    ],
+    "procedural": [
+     "Your shift ends at 07:00. Early departure needs a request, lodged at the Security desk.",
+     "Procedure: lodge an early departure request at Security first."
+    ],
+    "concerned": [
+     "No request has been lodged. Nobody knows you wish to leave. Security can help. It is just by the lifts.",
+     "You haven't told Security. They would like to help you."
+    ]
+   }
+  },
+  {
+   "id": "req.approval",
+   "applies_to": [
+    "punch_out",
+    "leave"
+   ],
+   "why": "A request is approved by the supervisor, not by the desk that takes it.",
+   "when": {
+    "flag": "exit.approved"
+   },
+   "reason": {
+    "polite": [
+     "Your request is with your supervisor. Replies usually take about ten minutes.",
+     "Still waiting on your supervisor. Thank you for your patience!"
+    ],
+    "procedural": [
+     "Request lodged at {{lodged}}. It has not been approved yet. Departure without approval is recorded.",
+     "Your request ({{lodged}}) is pending approval."
+    ],
+    "concerned": [
+     "We have your request. We are looking after it. Please wait. You are not in trouble.",
+     "It is being looked at. It is always being looked at."
+    ]
+   }
+  },
+  {
+   "id": "req.punch",
+   "applies_to": [
+    "leave"
+   ],
+   "why": "Hours are paid from the clock: no stamp, no departure.",
+   "when": {
+    "flag": "exit.punched"
+   },
+   "reason": {
+    "polite": [
+     "Last step: please clock out at the time clock before you go!",
+     "The time clock still has you in. It only takes a second."
+    ],
+    "procedural": [
+     "Departure requires a clock-out stamp. The time clock is beside the door.",
+     "Procedure: clock out before you leave."
+    ],
+    "concerned": [
+     "The clock still has you in. We can't let you go without it. It only takes a moment.",
+     "You are still clocked in, {{employee}}."
+    ]
+   }
+  },
+  {
+   "id": "req.processing",
+   "applies_to": [
+    "leave"
+   ],
+   "why": "Final exit processing (badge, keys, the day's handover) is staffed from 04:47.",
+   "turn_back": true,
+   "when": {
+    "fact": "time",
+    "gte": "04:47"
+   },
+   "reason": {
+    "polite": [
+     "You're all set! Exit processing is staffed from 04:47. Please wait in reception.",
+     "Almost there! Exit processing opens at 04:47."
+    ],
+    "procedural": [
+     "Exit processing is staffed from 04:47. The door cannot release you before then.",
+     "It is {{now}}. Exit processing is staffed from 04:47."
+    ],
+    "concerned": [
+     "It is {{now}}. Exit processing is staffed from 04:47. It will not be long.",
+     "Please wait. It is nearly 04:47. It has been nearly 04:47 for a while."
+    ]
+   }
+  }
+ ]
+}

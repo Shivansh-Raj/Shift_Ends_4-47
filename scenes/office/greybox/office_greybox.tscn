@@ -1,4 +1,4 @@
-[gd_scene load_steps=17 format=3]
+[gd_scene load_steps=20 format=3]
 
 [ext_resource type="Script" path="res://src/office/world/office_world.gd" id="1_world"]
 [ext_resource type="Script" path="res://src/office/world/room.gd" id="2_room"]
@@ -13,9 +13,12 @@
 [ext_resource type="Script" path="res://src/office/world/desk_station.gd" id="11_desk"]
 [ext_resource type="Script" path="res://src/office/world/occupancy.gd" id="12_occupancy"]
 [ext_resource type="Script" path="res://src/office/world/elevator.gd" id="13_lift"]
-[ext_resource type="Script" path="res://src/office/world/switch.gd" id="14_switch"]
-[ext_resource type="Script" path="res://src/office/world/inspectable.gd" id="15_inspect"]
-[ext_resource type="Script" path="res://src/office/world/state_lamp.gd" id="16_lamp"]
+[ext_resource type="Script" path="res://src/office/world/time_clock.gd" id="14_tclock"]
+[ext_resource type="Script" path="res://src/office/world/security_desk.gd" id="15_secdesk"]
+[ext_resource type="Script" path="res://src/office/world/revolving_door.gd" id="16_rdoor"]
+[ext_resource type="Script" path="res://src/office/world/switch.gd" id="17_switch"]
+[ext_resource type="Script" path="res://src/office/world/inspectable.gd" id="18_inspect"]
+[ext_resource type="Script" path="res://src/office/world/state_lamp.gd" id="19_lamp"]
 
 [node name="OfficeGreybox" type="Node3D"]
 script = ExtResource("1_world")
@@ -155,7 +158,7 @@ model = "FilingCabinet"
 [node name="WsDesk2" type="Area3D" parent="Rooms/DeskPod"]
 position = Vector3(-2.5, 1.05, -2.8)
 rotation_degrees = Vector3(0.0, 180.0, 0.0)
-script = ExtResource("15_inspect")
+script = ExtResource("18_inspect")
 object_id = &"obj.ws_desk2"
 display_name = "M. Okonjo's workstation"
 what = "M. Okonjo's workstation"
@@ -166,7 +169,7 @@ screen = true
 [node name="WsDesk3B" type="Area3D" parent="Rooms/DeskPod"]
 position = Vector3(1.0, 1.05, -2.8)
 rotation_degrees = Vector3(0.0, 180.0, 0.0)
-script = ExtResource("15_inspect")
+script = ExtResource("18_inspect")
 object_id = &"obj.ws_desk3b"
 display_name = "R. Hale's workstation"
 what = "R. Hale's workstation"
@@ -177,7 +180,7 @@ screen = true
 [node name="WsDesk4" type="Area3D" parent="Rooms/DeskPod"]
 position = Vector3(-2.5, 1.05, 1.3)
 rotation_degrees = Vector3(0.0, 0.0, 0.0)
-script = ExtResource("15_inspect")
+script = ExtResource("18_inspect")
 object_id = &"obj.ws_desk4"
 display_name = "S. Pell's workstation"
 what = "S. Pell's workstation"
@@ -188,7 +191,7 @@ screen = true
 [node name="WsDesk5" type="Area3D" parent="Rooms/DeskPod"]
 position = Vector3(-2.5, 1.05, 4.3)
 rotation_degrees = Vector3(0.0, 0.0, 0.0)
-script = ExtResource("15_inspect")
+script = ExtResource("18_inspect")
 object_id = &"obj.ws_desk5"
 display_name = "T. Adeyemi's workstation"
 what = "T. Adeyemi's workstation"
@@ -199,7 +202,7 @@ screen = true
 [node name="WsDesk6" type="Area3D" parent="Rooms/DeskPod"]
 position = Vector3(2.0, 1.05, 4.3)
 rotation_degrees = Vector3(0.0, 0.0, 0.0)
-script = ExtResource("15_inspect")
+script = ExtResource("18_inspect")
 object_id = &"obj.ws_desk6"
 display_name = "L. Brandt's workstation"
 what = "L. Brandt's workstation"
@@ -230,7 +233,7 @@ tags = PackedStringArray("corridor")
 script = ExtResource("3_shell")
 size = Vector3(32.0, 3.0, 3.0)
 walls = PackedStringArray("n", "s")
-openings = PackedStringArray("n:open:-11:3:2.6", "n:open:-7.5:2.6:2.6", "n:door:-4.5:1.1:2.2", "n:glass:-1:4:2.6", "s:door:-10.5:1.1:2.2", "s:glass:-6.75:3.5:2.4:0.9", "s:door:1:1.1:2.2")
+openings = PackedStringArray("n:open:-11:3:2.6", "n:open:-7.5:2.6:2.6", "n:door:-4.5:1.1:2.2", "n:glass:-1:4:2.6", "s:door:-10.5:1.1:2.2", "s:glass:-6.75:3.5:2.4:0.9", "s:door:1:1.1:2.2", "n:open:10:3:2.6")
 
 [node name="TrayStand204" type="StaticBody3D" parent="Rooms/CorridorA"]
 position = Vector3(-3.65, 0.45, -1.2)
@@ -251,7 +254,7 @@ tags = PackedStringArray("external_tray")
 [node name="FirePanel" type="Area3D" parent="Rooms/CorridorA"]
 position = Vector3(-12.5, 1.45, 1.43)
 rotation_degrees = Vector3(0.0, 180.0, 0.0)
-script = ExtResource("15_inspect")
+script = ExtResource("18_inspect")
 object_id = &"obj.fire_panel"
 display_name = "Fire panel"
 what = "the fire panel"
@@ -389,7 +392,7 @@ model = "kit:Vending+kit:VendingGlass"
 [node name="LightSwitch" type="Area3D" parent="Rooms/Kitchenette"]
 position = Vector3(-1.92, 1.3, 0.6)
 rotation_degrees = Vector3(0.0, 90.0, 0.0)
-script = ExtResource("14_switch")
+script = ExtResource("17_switch")
 object_id = &"obj.sw_kitchenette_lights"
 room = &"room.kitchenette"
 key = "lights"
@@ -474,7 +477,7 @@ model = "MeetingChair"
 [node name="LightSwitch" type="Area3D" parent="Rooms/Conf204"]
 position = Vector3(-1.75, 1.3, 2.92)
 rotation_degrees = Vector3(0.0, 180.0, 0.0)
-script = ExtResource("14_switch")
+script = ExtResource("17_switch")
 object_id = &"obj.sw_conf_204_lights"
 room = &"room.conf_204"
 key = "lights"
@@ -538,7 +541,7 @@ model = "Shredder"
 [node name="LightSwitch" type="Area3D" parent="Rooms/CopyRoom"]
 position = Vector3(-1.75, 1.3, -2.92)
 rotation_degrees = Vector3(0.0, 0.0, 0.0)
-script = ExtResource("14_switch")
+script = ExtResource("17_switch")
 object_id = &"obj.sw_copy_lights"
 room = &"room.copy"
 key = "lights"
@@ -588,7 +591,7 @@ model = "ArchiveCounter"
 [node name="LightSwitch" type="Area3D" parent="Rooms/Archive"]
 position = Vector3(-2.25, 1.3, -3.42)
 rotation_degrees = Vector3(0.0, 0.0, 0.0)
-script = ExtResource("14_switch")
+script = ExtResource("17_switch")
 object_id = &"obj.sw_archive_lights"
 room = &"room.archive"
 key = "lights"
@@ -782,7 +785,7 @@ collide = false
 [node name="LightSwitch" type="Area3D" parent="Rooms/Conf307"]
 position = Vector3(-3.92, 1.3, 0.75)
 rotation_degrees = Vector3(0.0, 90.0, 0.0)
-script = ExtResource("14_switch")
+script = ExtResource("17_switch")
 object_id = &"obj.sw_conf_307_lights"
 room = &"room.conf_307"
 key = "lights"
@@ -792,7 +795,7 @@ default_on = true
 [node name="ProjectorSwitch" type="Area3D" parent="Rooms/Conf307"]
 position = Vector3(-3.92, 1.3, 1.05)
 rotation_degrees = Vector3(0.0, 90.0, 0.0)
-script = ExtResource("14_switch")
+script = ExtResource("17_switch")
 object_id = &"obj.sw_conf_307_projector"
 room = &"room.conf_307"
 key = "projector"
@@ -802,7 +805,7 @@ default_on = false
 [node name="ProjectorLight" type="Node3D" parent="Rooms/Conf307"]
 position = Vector3(3.86, 1.9, 0.0)
 rotation_degrees = Vector3(0.0, -90.0, 0.0)
-script = ExtResource("16_lamp")
+script = ExtResource("19_lamp")
 fact_path = "room.conf_307.projector"
 
 [node name="Seat1Place" type="Area3D" parent="Rooms/Conf307"]
@@ -891,6 +894,114 @@ kind = "concrete"
 sign_text = ""
 model = "ProjScreen"
 collide = false
+
+[node name="Reception" type="Node3D" parent="Rooms"]
+position = Vector3(26.0, 0.0, -4.5)
+script = ExtResource("2_room")
+room_id = &"room.reception"
+display_name = "Reception"
+tags = PackedStringArray("lobby", "reception")
+
+[node name="Shell" type="Node3D" parent="Rooms/Reception"]
+script = ExtResource("3_shell")
+size = Vector3(12.0, 3.0, 9.0)
+walls = PackedStringArray("n", "e", "w")
+openings = PackedStringArray()
+
+[node name="ReceptionInside" type="Marker3D" parent="Rooms/Reception"]
+position = Vector3(0.0, 0.05, -2.9)
+rotation_degrees = Vector3(0.0, 180.0, 0.0)
+
+[node name="DoorPostL" type="StaticBody3D" parent="Rooms/Reception"]
+position = Vector3(-1.15, 1.3, -4.15)
+script = ExtResource("4_block")
+size = Vector3(0.3, 2.6, 0.9)
+kind = "concrete"
+sign_text = ""
+
+[node name="DoorPostR" type="StaticBody3D" parent="Rooms/Reception"]
+position = Vector3(1.15, 1.3, -4.15)
+script = ExtResource("4_block")
+size = Vector3(0.3, 2.6, 0.9)
+kind = "concrete"
+sign_text = ""
+
+[node name="DoorLintel" type="StaticBody3D" parent="Rooms/Reception"]
+position = Vector3(0.0, 2.45, -4.15)
+script = ExtResource("4_block")
+size = Vector3(2.6, 0.3, 0.9)
+kind = "concrete"
+sign_text = ""
+
+[node name="Outside" type="StaticBody3D" parent="Rooms/Reception"]
+position = Vector3(0.0, 1.3, -4.45)
+script = ExtResource("4_block")
+size = Vector3(2.0, 2.6, 0.1)
+kind = "concrete"
+sign_text = ""
+
+[node name="RevolvingDoor" type="Area3D" parent="Rooms/Reception"]
+position = Vector3(0.0, 0.0, -3.85)
+script = ExtResource("16_rdoor")
+object_id = &"obj.revolving_door"
+display_name = "Revolving door"
+tags = PackedStringArray("exit_door")
+
+[node name="PlateReception" type="Label3D" parent="Rooms/Reception"]
+position = Vector3(0.0, 2.0, -4.38)
+text = "RECEPTION"
+pixel_size = 0.004
+outline_size = 8
+
+[node name="TimeClock" type="Area3D" parent="Rooms/Reception"]
+position = Vector3(2.2, 1.4, -4.37)
+script = ExtResource("14_tclock")
+object_id = &"obj.time_clock"
+display_name = "Time clock"
+tags = PackedStringArray("time_clock")
+
+[node name="SecurityDeskBody" type="StaticBody3D" parent="Rooms/Reception"]
+position = Vector3(-3.0, 0.45, -1.2)
+script = ExtResource("4_block")
+size = Vector3(2.2, 0.9, 0.8)
+kind = "concrete"
+sign_text = "SECURITY"
+model = "ArchiveCounter"
+model_fit = true
+
+[node name="SecurityTerminal" type="Area3D" parent="Rooms/Reception"]
+position = Vector3(-3.0, 1.15, -1.2)
+script = ExtResource("15_secdesk")
+object_id = &"obj.security_desk"
+display_name = "Security desk"
+tags = PackedStringArray("security_desk")
+
+[node name="WaitingChair1" type="StaticBody3D" parent="Rooms/Reception"]
+position = Vector3(5.2, 0.5, -0.6)
+rotation_degrees = Vector3(0.0, -90.0, 0.0)
+script = ExtResource("4_block")
+size = Vector3(0.5, 1.0, 0.5)
+kind = "concrete"
+sign_text = ""
+model = "MeetingChair"
+
+[node name="WaitingChair2" type="StaticBody3D" parent="Rooms/Reception"]
+position = Vector3(5.2, 0.5, 0.6)
+rotation_degrees = Vector3(0.0, -90.0, 0.0)
+script = ExtResource("4_block")
+size = Vector3(0.5, 1.0, 0.5)
+kind = "concrete"
+sign_text = ""
+model = "MeetingChair"
+
+[node name="WaitingChair3" type="StaticBody3D" parent="Rooms/Reception"]
+position = Vector3(5.2, 0.5, 1.8)
+rotation_degrees = Vector3(0.0, -90.0, 0.0)
+script = ExtResource("4_block")
+size = Vector3(0.5, 1.0, 0.5)
+kind = "concrete"
+sign_text = ""
+model = "MeetingChair"
 
 [node name="Lobby1" type="Node3D" parent="Rooms"]
 position = Vector3(8.53, 0.0, -2.0)
