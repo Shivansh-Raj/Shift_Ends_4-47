@@ -249,6 +249,7 @@ func _after_time() -> void:
 	for j in printing.tick():
 		_work("Printed %d × %s v%s on %s%s" % [int(j.copies), docs.title(j.doc), j.version, _label(j.printer), _ref(j.job_ref)])
 		effects.notes.append({"kind": "items"})
+		_printer_strip(j)
 	tasks.reevaluate()
 	policies.tick()
 	var m := ws.t() / 60
@@ -560,6 +561,16 @@ func _apply_action(a: Dictionary) -> void:
 	match a.verb:
 		"enter":
 			ws.d.player.room = String(g.get("room", ""))
+			if ws.flag("enc.coat_pile") and not ws.flag("enc.coat_gone") and String(g.get("room", "")) != "room.kitchenette":
+				ws.set_flag("enc.coat_gone")               # H5: you left the room after the Coat Pile: the chair is empty, your coat on it
+				effects.notes.append({"kind": "state", "path": "flag.enc.coat_gone"})
+		"make_coffee":                                     # H5: the Kitchenette machine (the brew's click)
+			ws.inc("coffee_made")
+			_work("Made a coffee")
+			if horror.enabled and ws.t() >= Content.time("01:30") and not ws.flag("enc.coat_pile") and String(ws.d.player.room) == "room.kitchenette":
+				ws.set_flag("enc.coat_pile", ws.t())         # the Coat Pile: once, the moment the brew clicks
+				_log({"kind": "encounter", "t": ws.t(), "id": "coat_pile"})
+				effects.notes.append({"kind": "cue", "cue": "encounter", "id": "coat_pile"})
 		"move":
 			ws.d.player.speed_class = String(g.get("speed_class", "walk"))
 		"take":
@@ -930,6 +941,65 @@ func restore(data: Dictionary) -> void:
 # ------------------------------------------------------------------------------------------------------------ trace
 
 ## H1: the presentation says what the player is busy with; the HorrorDirector never fires over it.
+## H5 encounter, the Printer Strip (once, armed by beat.printer_strip from 01:50): the next job of yours that finishes while
+## you are in the printer's room comes out with a long warm sheet: camera frames of your own walk to it (your breadcrumbs,
+## with their times), the last one taken from inside the output slot, of your face, now. Real paper that counts for nothing.
+func _printer_strip(job: Dictionary) -> void:
+	if not ws.flag("enc.strip_armed") or ws.flag("enc.strip") or bool(job.get("test", false)):
+		return
+	var room := String((places.get(String(job.printer), {}) as Dictionary).get("room", ""))
+	if room == "" or String(ws.d.player.room) != room:
+		return
+	var track: Array = replay.st().track
+	var mine := track.filter(func(p: Array) -> bool: return int(p[0]) >= ws.t() - 1200)
+	if mine.size() < 3:
+		mine = track.slice(maxi(0, track.size() - 8))
+	var frames := []
+	var step := maxi(1, int(ceil(float(mine.size()) / 7.0)))
+	var n := 0
+	for i in range(0, mine.size(), step):
+		var pt: Array = mine[i]
+		n += 1
+		frames.append({"n": n, "title": "Frame %d · %s" % [n, ShiftTime.format_12h(int(pt[0]))],
+			"body": "%s, from above and behind.\nSomeone walking, head down. Grey jacket. %s" % [_label(String(pt[5])), "Carrying paper." if i % 2 == 0 else "Hands empty."]})
+	n += 1
+	frames.append({"n": n, "title": "Frame %d · %s" % [n, ShiftTime.format_12h(ws.t())],
+		"body": "%s, from inside the output slot, looking out.\nA face, very close, bent over the paper. Reading this." % _label(room)})
+	var content := docs.content_of("doc.print_strip", "1", {"job_ref": ""})
+	content["text"] = frames
+	content["strip"] = true
+	content["fields"]["pages"] = frames.size()
+	items.create("doc.print_strip", "1", 1, "", content, {"kind": "place", "id": String(job.output)})
+	if ws.d.items.has(String(job.get("stack", ""))):        # your copies stay on TOP (you take yours; the strip is under them)
+		ws.d.items[String(job.stack)].seq = items._next_seq()
+	ws.set_flag("enc.strip")
+	ws.set_flag("enc.strip_armed", false)
+	_log({"kind": "encounter", "t": ws.t(), "id": "printer_strip"})
+
+
+## H5 (Lights Out prototype): caught. Black; you wake at your desk a quarter of an hour later; what you carried is in your
+## desk tray (not lost); the night records it. A sequence covers it (control always comes back).
+func lights_out_capture() -> void:
+	if ws == null:
+		return
+	var held := items.held()
+	if held != "":
+		items.move(held, int(items.get_stack(held).copies), {"kind": "place", "id": "rcpt.desk_tray"})
+		effects.notes.append({"kind": "items"})
+	ws.inc("lights_out_caught")
+	_log({"kind": "encounter", "t": ws.t(), "id": "lights_out_caught"})
+	effects.apply([{"type": "sequence", "sequence": "seq.lights_out_caught"}, {"type": "record", "ledger": "performance", "severity": 0,
+		"text": "Found asleep at your desk after the Floor 2 energy-saving period."}], {"source": "lights_out"})
+	clock.time_skip(900)
+	_flush_notes()
+
+
+## H5: an encounter was seen (the strip read to its last frame, ...): a flag, for the record (never a requirement).
+func encounter_seen(id: String) -> void:
+	if ws:
+		ws.set_flag("enc.%s_seen" % id)
+
+
 ## H4: may a microsleep take `secs` off the clock now? Not if any deadline, audit or meeting falls within the next ten
 ## minutes (or the jump), and never across the stall. A lost minute must never cost a task.
 func safe_to_lose(secs: int) -> bool:
@@ -1046,7 +1116,7 @@ func _flush_notes() -> void:
 			"app":
 				app_installed.emit(String(n.app))
 			"cue":
-				if String(n.cue) == "phone":                  # T3: routine work information (never a horror cue)
+				if String(n.cue) == "phone" and not bool((Content.calls.get(String(n.call), {}) as Dictionary).get("quiet", false)):   # T3: routine work information (never a horror cue; H5's quiet calls say nothing)
 					var cfrom := String((Content.calls.get(String(n.call), {}) as Dictionary).get("from", ""))
 					if String(n.state) == "ringing":
 						notify("progress", "DESK PHONE", "Your desk phone is ringing (%s)." % cfrom)

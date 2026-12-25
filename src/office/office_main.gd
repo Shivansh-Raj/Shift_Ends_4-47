@@ -23,6 +23,7 @@ var console: DevConsole
 var sequences: SequenceRunner
 var audio: AudioDirector
 var replay_view: ReplayView
+var lights_out: LightsOut
 var pause_card: Control
 var _caption: Label
 var _fade: ColorRect
@@ -51,6 +52,11 @@ func _ready() -> void:
 	sequences.hud = hud
 	sequences.overlay = _fade
 	add_child(sequences)
+	if w and (OS.get_cmdline_user_args().has("--lightsout") or OS.get_cmdline_args().has("--lightsout")):
+		lights_out = LightsOut.new()                 # H5: Lights Out, a throwaway prototype, only with -- --lightsout
+		lights_out.name = "LightsOut"
+		lights_out.world = w
+		add_child(lights_out)
 	if w:
 		replay_view = ReplayView.new()               # R1: the Replay (where a sighting can be seen; your route is remembered)
 		replay_view.name = "ReplayView"

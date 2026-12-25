@@ -55,6 +55,9 @@ var _echo_prev: Material
 var _was_inside := false
 var overload := 0.0                  ## T3: >0 while the car "counts" passengers that are not there (seconds since it began)
 var _over_n := 1
+var _over_full := 0.0
+var crowded := false                 ## H5: you stayed in the overloaded car: dim light and breathing until you arrive
+var _breath: AudioStreamPlayer3D
 var _anom_shown := false
 
 
@@ -316,6 +319,7 @@ func _arrive() -> void:
 		hum.stop()
 	Juice.play("pr_ding", -12.0, 1.0)
 	occupancy.text = "OCCUPANCY %d" % (1 if _player_inside() else 0)
+	_uncrowd()
 	for c in calls:
 		((c.get_meta("lamp") as MeshInstance3D).material_override as StandardMaterial3D).emission_enabled = false
 	_open()
@@ -425,6 +429,7 @@ func _overload(dt: float) -> void:
 		if String(an.get("kind", "")) == "overload":
 			overload = 0.001
 			_over_n = 1
+			_over_full = 0.0
 		elif String(an.get("kind", "")) == "double":
 			_double_begin()
 	_was_inside = inside
@@ -433,9 +438,15 @@ func _overload(dt: float) -> void:
 		return
 	if not inside:                                     # someone stepped out: it was you
 		overload = 0.0
-		occupancy.text = "OCCUPANCY 0"
+		occupancy.text = "OCCUPANCY 6"                 # H5: the car closes on the rest of them and leaves without you
 		occupancy.modulate = Color(0.6, 0.95, 0.65)
+		_left_without_you()
 		return
+	if _over_n >= 5:
+		_over_full += dt
+		if _over_full > 10.0:                          # H5: you stayed: the doors finally close, the light dims, breathing
+			_stay_crowded()
+			return
 	overload += dt
 	_open_t = 0.0                                      # the doors stay open
 	if state in ["closing", "idle"]:
@@ -450,6 +461,50 @@ func _overload(dt: float) -> void:
 			occupancy.modulate = Color(1.0, 0.35, 0.3)
 			Juice.play("pr_detune", -10.0, 1.4)
 			Shift.announced.emit("Lift: Please, someone step out.")
+
+
+## H5: you stepped out of the overloaded car. The doors close in your face; the landing indicator shows it going up, empty.
+func _left_without_you() -> void:
+	door_goal = 0.0
+	if state in ["open", "opening"]:
+		state = "closing"
+	var ind: Label3D = landing_ind[floor_i] if floor_i < landing_ind.size() else null
+	if ind:
+		ind.text = "▲"
+		get_tree().create_timer(6.0).timeout.connect(func() -> void:
+			if is_instance_valid(ind):
+				ind.text = str(floor_i + 1)
+			occupancy.text = "OCCUPANCY 0")
+
+
+## H5: you stayed. The overload clears by itself, the doors close, the light drops and someone is breathing, close. The
+## panel works again (ride anywhere); it is like this until you arrive.
+func _stay_crowded() -> void:
+	overload = 0.0
+	crowded = true
+	occupancy.text = "OCCUPANCY 7"
+	occupancy.modulate = Color(1.0, 0.75, 0.5)
+	door_goal = 0.0
+	state = "closing"
+	var t := create_tween()
+	t.tween_property(cabin_light, "light_energy", 0.3, 1.2)
+	if _breath == null:
+		_breath = AudioStreamPlayer3D.new()
+		_breath.stream = SfxSynth.get_sfx("pr_breath")
+		_breath.volume_db = -10.0
+		car.add_child(_breath)
+	_breath.play()
+
+
+func _uncrowd() -> void:
+	if not crowded:
+		return
+	crowded = false
+	if _breath:
+		_breath.stop()
+	create_tween().tween_property(cabin_light, "light_energy", 0.9, 0.6)
+	occupancy.text = "OCCUPANCY %d" % (1 if _player_inside() else 0)
+	occupancy.modulate = Color(0.6, 0.95, 0.65)
 
 
 ## R1 (the Replay, imitation): step into the car and the button for the floor you were about to choose is already lit.

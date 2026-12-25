@@ -107,6 +107,7 @@ func _signin() -> void:
 	run(["begin 1 03:34", "advance 03:36", "do enter room=room.corridor_a"])
 	var book := world.node(&"obj.signin_book") as SignInBook
 	check("the sign-in book is on the Security desk (Reception)", book != null and world.rooms[&"room.reception"].contains(book.global_position))
+	Shift.replay.st().signin = {}                       # the director may already have drawn it on the way here: start clean
 	check("before: you, once (EMPLOYEE)", book.reader_text().contains("EMPLOYEE") and not book.reader_text().contains("VISITOR"))
 	fire("beat.replay_signin")
 	await get_tree().process_frame

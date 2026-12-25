@@ -95,6 +95,7 @@ func _ready() -> void:
 	panel.position = PANEL_POS
 
 	if not Engine.is_editor_hint():
+		add_to_group("printers")
 		cover = PrinterCover.new()
 		cover.name = "CoverA"
 		cover.printer = self
@@ -162,6 +163,16 @@ func _feed_sheet(n: int) -> void:
 	t.parallel().tween_property(sheet, "rotation", Vector3(0, yaw, 0), 0.3)
 	_sheets.append(sheet)
 	Juice.play("pr_paper", -22.0, randf_range(0.9, 1.1))
+
+
+## H5: the Printer Strip's last frame: every printer's display says SCANNING for a moment.
+func scanning() -> void:
+	display.text = "SCANNING"
+	display.modulate = Color(0.85, 1.0, 0.9)
+	get_tree().create_timer(2.5).timeout.connect(func() -> void:
+		if is_instance_valid(display) and display.text == "SCANNING":
+			display.text = "READY"
+			display.modulate = Color(0.55, 0.9, 0.7))
 
 
 ## T3: an error shows on the display until it is put right (then READY).

@@ -57,7 +57,7 @@ var coat: MeshInstance3D
 ## The coat is on the chair from the moment the return note says so (it was not there before).
 func _coat_check(_id: String) -> void:
 	if coat:
-		coat.visible = Shift.active and Shift.ws.d.mail.has("mail.return_note")
+		coat.visible = Shift.active and Shift.ws.d.mail.has("mail.return_note") and not bool(Shift.ws.flag("enc.coat_gone"))   # H5: then it is on the Kitchenette chair
 
 
 func _ready() -> void:

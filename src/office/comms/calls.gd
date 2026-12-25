@@ -41,6 +41,8 @@ func tick() -> void:
 				trace_fn.call({"kind": "call", "t": ws.t(), "call": id, "state": "ringing"})
 		if not c.is_empty() and c.state == "ringing" and ws.t() - int(c.t) >= int(d.get("ring_secs", DEFAULT_RING)):
 			_to_voicemail(id)
+		elif not c.is_empty() and c.state == "on_hold" and int(ws.d.beat) >= int(c.connect_at):
+			_connect(id)
 
 
 ## The call ringing now ("" = none).
@@ -55,12 +57,28 @@ func ringing() -> String:
 
 func answer(id: String) -> void:
 	var c: Dictionary = ws.d.calls[id]
-	c.state = "answered"
-	c.answered_t = ws.t()
 	var d: Dictionary = defs[id]
+	c.answered_t = ws.t()
+	if d.has("hold_secs"):                       # H5 (Hold Music): on hold first; the line connects later (_connect)
+		c.state = "on_hold"
+		c.connect_at = int(ws.d.beat) + int(d.hold_secs)
+		notes.append({"kind": "cue", "cue": "phone", "call": id, "state": "on_hold"})
+		trace_fn.call({"kind": "call", "t": ws.t(), "call": id, "state": "on_hold"})
+		return
+	c.state = "answered"
 	mail.deliver_generated("Call note · %s · %s" % [String(d.from), ShiftTime.format_12h(int(c.t))], transcript(id), "Desk phone (your note)", "notice", "phone")
 	notes.append({"kind": "cue", "cue": "phone", "call": id, "state": "answered"})
 	trace_fn.call({"kind": "call", "t": ws.t(), "call": id, "state": "answered"})
+	effects.apply(d.get("effects", []), {"source": id})
+
+
+## H5: the held line connects: what is on the other end (`connected_lines`) and its effects (the lamp going off).
+func _connect(id: String) -> void:
+	var c: Dictionary = ws.d.calls[id]
+	c.state = "connected"
+	var d: Dictionary = defs[id]
+	notes.append({"kind": "cue", "cue": "phone", "call": id, "state": "connected"})
+	trace_fn.call({"kind": "call", "t": ws.t(), "call": id, "state": "connected"})
 	effects.apply(d.get("effects", []), {"source": id})
 
 
@@ -68,6 +86,10 @@ func _to_voicemail(id: String) -> void:
 	var c: Dictionary = ws.d.calls[id]
 	c.state = "voicemail"
 	var d: Dictionary = defs[id]
+	if d.has("voicemail"):                       # H5: what the voicemail holds instead of the words (Hold Music)
+		mail.deliver_generated("Voicemail · %s · %s" % [String(d.from), ShiftTime.format_12h(int(c.t))], String(d.voicemail), "Voicemail", "notice", "phone")
+		trace_fn.call({"kind": "call", "t": ws.t(), "call": id, "state": "voicemail"})
+		return
 	mail.deliver_generated("Voicemail · %s · %s" % [String(d.from), ShiftTime.format_12h(int(c.t))], "A missed call went to voicemail.\n\n" + transcript(id), "Voicemail", "notice", "phone")
 	notes.append({"kind": "cue", "cue": "phone", "call": id, "state": "voicemail"})
 	trace_fn.call({"kind": "call", "t": ws.t(), "call": id, "state": "voicemail"})

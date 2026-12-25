@@ -180,6 +180,9 @@ class _Sheet:
 		return out
 	func signature() -> bool:
 		return bool((st.content as Dictionary).get("signed", false))
+	## H5 (the Printer Strip): its last frame is you, now: the scan runs when you reach it.
+	func scan_on_page(i: int, n: int) -> bool:
+		return bool((st.content as Dictionary).get("strip", false)) and i == n - 1
 	func on_close() -> void:
 		p.hands.inspecting = false
 

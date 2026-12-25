@@ -39,6 +39,7 @@ static func make(id: String) -> AudioStreamWAV:
 		"steps": s = G._steps(r, 2.4, 4, 0.4)
 		"breath": s = _breath(r)
 		"phone_loop": s = _phone()
+		"hold_loop": s = _hold()
 		_: s = G._sweep(0.1, 440.0, 440.0, 0.2, 4.0)
 	var w := G._wav(s)
 	if loop:
@@ -46,6 +47,22 @@ static func make(id: String) -> AudioStreamWAV:
 		w.loop_begin = 0
 		w.loop_end = s.size()
 	return w
+
+
+## H5: hold music down a phone line: a thin, cheerful little tune, band-limited and a touch too slow (4 s, looped)
+static func _hold() -> PackedFloat32Array:
+	var n := RATE * 4
+	var out := PackedFloat32Array()
+	out.resize(n)
+	var notes := [523.25, 659.25, 783.99, 659.25, 587.33, 698.46, 880.0, 698.46]
+	for i in n:
+		var t := float(i) / RATE
+		var k := int(t * 2.0) % notes.size()
+		var f: float = notes[k] * 0.97
+		var env := 1.0 - fmod(t * 2.0, 1.0) * 0.6
+		var v := sin(TAU * f * t) * 0.5 + sin(TAU * f * 2.0 * t) * 0.18
+		out[i] = clampf(v * 0.16 * env, -0.3, 0.3) * (0.85 + 0.15 * sin(TAU * 0.5 * t))
+	return out
 
 
 ## T3: a desk phone: a two-tone electronic trill (twice), then quiet; 3 s, looped while it rings

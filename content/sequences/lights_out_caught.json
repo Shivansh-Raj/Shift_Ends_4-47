@@ -1,0 +1,12 @@
+{
+ "_doc": "H5 (Lights Out prototype): caught on Floor 2. Black, then your desk. Control always comes back (max_secs).",
+ "id": "seq.lights_out_caught",
+ "length": 3.4,
+ "max_secs": 6,
+ "steps": [
+  {"at": 0.0, "do": "fade", "to": 1.0, "secs": 0.15},
+  {"at": 0.9, "do": "teleport", "to": "DeskWake"},
+  {"at": 1.6, "do": "fade", "to": 0.0, "secs": 1.2},
+  {"at": 2.2, "do": "line", "text": "You are at your desk. It is a quarter of an hour later."}
+ ]
+}

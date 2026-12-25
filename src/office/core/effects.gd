@@ -80,8 +80,8 @@ static func check_shape(e: Variant, where: String) -> PackedStringArray:
 		out.append("%s: hum needs state 'missing' and secs 1..60" % where)
 	if t == "replay":
 		out.append_array(ReplayEngine.check_effect(e as Dictionary, where))
-	if t == "desk_edit" and not (String((e as Dictionary).get("via", "")) in ["blink", "away"]):
-		out.append("%s: desk_edit via must be blink or away" % where)
+	if t == "desk_edit" and not (String((e as Dictionary).get("via", "")) in ["blink", "away", "call"]):
+		out.append("%s: desk_edit via must be blink, away or call" % where)
 	if t == "lose_time" and (int((e as Dictionary).get("secs", 0)) < 1 or int((e as Dictionary).get("secs", 0)) > 180):
 		out.append("%s: lose_time secs must be 1..180 (a microsleep, not a jump)" % where)
 	if t == "printer_fault" and not Printing.FAULTS.has(String((e as Dictionary).get("code", ""))):
@@ -192,7 +192,7 @@ func _apply_one(e: Dictionary, ctx: Dictionary) -> void:
 			notes.append({"kind": "compliance", "text": _fill(String(e.text), ctx)})
 		"desk_edit":                                       # H4: one small change on your desk (DeskChanges.POOL)
 			if desk_changes:
-				desk_changes.apply(String(e.via))
+				desk_changes.apply(String(e.via), String(e.get("edit", "")))
 		"lose_time":                                       # H4: a microsleep's lost minute (only if nothing is due soon)
 			if desk_changes:
 				desk_changes.lose(int(e.secs))

@@ -854,3 +854,17 @@ Condition 4 (rare, fair, non-disruptive) built into every rule.
 **Tests:** `tests/office_h4_test` (25 checks). Screenshots: `spike/office_h4_shots` (the desk before and after).
 
 **The gate asks (manual playtest):** is the uncertainty fun or irritating? Tune the rate (cooldowns, the 20 s idle) from the answer.
+
+## 2026-12-25 — H5: encounters, chosen for quality (GATE: Lights Out prototype)
+
+| Encounter | When | What happens | Leaves behind |
+|---|---|---|---|
+| Hold Music (`call.hold_0117`) | 01:17, once (after the Phase 6 hour, so the golden audits stay as they are) | the desk phone rings, quietly (no notification, no call note: a horror beat never uses the work channel). "Facilities. Please hold." Hold music (synthesised) for ~9 s, "Connecting you now.", then the line opens onto your room: a lamp humming, breathing close to the mouthpiece, "Turn the lamp off." | your desk lamp clicks off (desk change `lamp_off`, via `call`). Missed: a voicemail of hold music and breathing |
+| The Coat Pile (`CoatPile`, Kitchenette corner chair) | from 01:30, once, the moment a coffee you make clicks (`CoffeeMachine`, `make_coffee`) | a heap of coats you have passed all night sits up: a colleague asleep under them, eyes open: "Is it five already?" (a person's line, not the PA). They lie back down | leave the room and come back: the chair is empty, your coat is on it (and no longer on your chair) |
+| The Printer Strip (`beat.printer_strip` arms it from 01:50) | once: your next print job that finishes while you are in that room | a warm continuous sheet comes out with your copies: frames of your own walk (your breadcrumbs, with times), the last "from inside the output slot, looking out. A face, very close, bent over the paper. Reading this." Reaching that page: a scan light sweeps down your view and the printers say SCANNING | a sheet that counts for nothing (no job reference; conserved) |
+| The Lift That Won't Leave | the T3 overload, upgraded | stay 10 s after OVERLOAD: the doors finally close, the cabin light drops, breathing, OCCUPANCY 7; the panel works (ride anywhere); over when you arrive. Step out: the doors close in your face, OCCUPANCY 6, the landing shows it going up | nothing (no state) |
+| **Lights Out (prototype only)** | only with `-- --lightsout`: at 03:00 or later, on Floor 2 | "Energy-saving mode is now in effect." Every Floor 2 room dark; your room lights while you move and clicks off 4 s after you stop; something else is on the floor, seen only as a lit room with nobody in it. Its rule: it goes to the most recent light (not to you), at 1 m/s. Caught moving in its light: lights snap off, a jolt, black | you wake at your desk 15 minutes later; what you carried is in your desk tray (not lost); a performance note. Ends when you leave Floor 2 or after 12 game minutes |
+
+**Tests:** `tests/office_h5_test` (34 checks), and the T3 step-out check updated. Screenshots: `spike/office_h5_shots` (the Coat Pile asleep and awake).
+
+**The gate (Lights Out):** does its rule read without a tutorial, and does it stay office horror rather than stealth or a chase? It joins the night only if you say so.

@@ -38,11 +38,11 @@ func has(edit: String) -> bool:
 
 
 ## The `desk_edit {via}` effect: the next change from the pool (none left = nothing happens).
-func apply(via: String) -> String:
+func apply(via: String, forced := "") -> String:
 	var left := POOL.filter(func(x: String) -> bool: return not has(x))
-	if left.is_empty():
+	if forced == "" and left.is_empty():
 		return ""
-	var pick: String = left[ws.randi_range(0, left.size() - 1)]
+	var pick: String = forced if forced != "" else left[ws.randi_range(0, left.size() - 1)]   # H5: an encounter names its change
 	edits().append({"edit": pick, "t": ws.t(), "via": via})
 	notes.append({"kind": "state", "path": "desk.edits"})
 	trace_fn.call({"kind": "desk_edit", "t": ws.t(), "edit": pick, "via": via})

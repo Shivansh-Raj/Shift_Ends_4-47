@@ -97,8 +97,21 @@ func _build_lights() -> void:
 
 
 ## The room's lights follow its switch (a world fact; unset = on).
+## H5 (Lights Out prototype): on motion sensors, the lights follow the sensor, not the switch.
+var sensor_mode := false
+var sensor_lit := false
+
+
+func set_sensor(mode: bool, lit := false) -> void:
+	sensor_mode = mode
+	sensor_lit = lit
+	_sync_lights()
+
+
 func _sync_lights() -> void:
 	var off: bool = Shift.active and Shift.fact("%s.lights" % room_id) == false
+	if sensor_mode:
+		off = not sensor_lit
 	for l in lights:
 		l.visible = not off
 	_fx = String(Shift.fact("%s.lightfx" % room_id)) if Shift.active and Shift.fact("%s.lightfx" % room_id) != null else ""

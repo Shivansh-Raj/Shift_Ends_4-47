@@ -10,7 +10,7 @@ SCRIPTS = {
  "desk": "res://src/office/world/desk_station.gd", "occupancy": "res://src/office/world/occupancy.gd",
  "lift": "res://src/office/world/elevator.gd",
  "tclock": "res://src/office/world/time_clock.gd", "secdesk": "res://src/office/world/security_desk.gd", "rdoor": "res://src/office/world/revolving_door.gd",
- "switch": "res://src/office/world/switch.gd", "inspect": "res://src/office/world/inspectable.gd", "lamp": "res://src/office/world/state_lamp.gd", "stamp": "res://src/office/world/stamp_pad.gd", "signin": "res://src/office/world/sign_in_book.gd",
+ "switch": "res://src/office/world/switch.gd", "inspect": "res://src/office/world/inspectable.gd", "lamp": "res://src/office/world/state_lamp.gd", "stamp": "res://src/office/world/stamp_pad.gd", "signin": "res://src/office/world/sign_in_book.gd", "coffee": "res://src/office/world/coffee_machine.gd", "coatpile": "res://src/office/world/coat_pile.gd",
 }
 ids = {k: f"{i+1}_{k}" for i, k in enumerate(SCRIPTS)}
 out = []
@@ -62,6 +62,7 @@ def rcpt(parent, name, pos, oid, disp, serves, tags, rot=None, size=None):
 r = room("DeskPod", (-6, 0, 0), "room.desk_pod", "Desk pod", ["open_plan"], (12.0, 3.0, 12.0), "nsew", ["e:open:1.5:3:3"])
 # Phase 5: the employee's desk (DeskStation: the comic's desk pieces, live monitor, chair = seat.desk_0447, desk tray)
 node("YourDesk", "Node3D", r, "desk", pos=(2, 0, 1.5), desk_id="&desk_0447")
+node("DeskWake", "Marker3D", r, pos=(2.0, 0.05, 2.75))        # H5: where Lights Out's capture leaves you (facing your desk)
 # colleagues' desks (modelled; the collision is the same 1.6 x 0.8 block). Desks 2 and 3B face the north wall, so Desk 3B's tray
 # is reached from the room side; each has its chair tucked in on the sitter's side.
 for i, (x, z, rot, model) in enumerate([(-2.5, -3, 180, "ColleagueDesk"), (0.5, -3, 180, "ManagerDesk"), (-2.5, 1.5, 0, "ColleagueDesk"),
@@ -118,6 +119,10 @@ plate(r, "Plate307Back", (15.934, 2.45, 0), 1.05, -90)
 r = room("Kitchenette", (5, 0, -1.5), "room.kitchenette", "Kitchenette", ["break"], (4.0, 3.0, 3.0), "new")
 block(r, "Vending", (0, 1.0, -1.05), (1.0, 2.0, 0.7), "COFFEE · WATER", model="kit:Vending+kit:VendingGlass")
 switch(r, "LightSwitch", (-1.92, 1.3, 0.6), 90, "room.kitchenette")
+# H5: the coffee machine (the front of the vending unit) and the Coat Pile on the corner chair, behind you while you pour
+node("CoffeeMachine", "Area3D", r, "coffee", pos=(0, 1.05, -0.68), object_id="&obj.coffee_machine", display_name="Coffee machine")
+chair(r, "CornerChair", 1.45, 0.55, -90, "MeetingChair")
+node("CoatPile", "Node3D", r, "coatpile", pos=(1.45, 0, 0.55), rot=-90)
 
 r = room("Conf204", (14, 0, -3), "room.conf_204", "Conference Room 204", ["meeting_room", "glass_walls"], (8.0, 3.0, 6.0), "new")
 block(r, "Table", (0, 0.37, -0.2), (3.2, 0.74, 1.4), model="ConfTable32")

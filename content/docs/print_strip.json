@@ -1,0 +1,18 @@
+{
+ "_doc": "H5 encounter, the Printer Strip: a continuous sheet the printer adds once (its pages are written when it prints: frames of your own walk, the last from inside the output slot). On paper only; counts for nothing.",
+ "id": "doc.print_strip",
+ "title": "Continuous sheet",
+ "classification": "internal",
+ "versions": [
+  {
+   "v": "1",
+   "file": "(printer)",
+   "modified": "tonight",
+   "author": "Printer",
+   "fields": {
+    "footer": "CONTINUOUS \u00b7 WARM \u00b7 NO JOB REFERENCE",
+    "pages": 9
+   }
+  }
+ ]
+}

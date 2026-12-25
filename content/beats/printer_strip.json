@@ -1,0 +1,11 @@
+{
+ "_doc": "H5 encounter, the Printer Strip: arms it (once, from 01:50). The next print job of yours that finishes while you are in the printer's room brings the strip (Shift._printer_strip). Needs some of your route to show.",
+ "id": "beat.printer_strip",
+ "weight": 4,
+ "once": true,
+ "group": "printer",
+ "from": "01:50",
+ "until": "04:00",
+ "when": {"fact": "replay.echo_points", "gte": 0},
+ "effects": [{"type": "set_flag", "flag": "enc.strip_armed"}]
+}

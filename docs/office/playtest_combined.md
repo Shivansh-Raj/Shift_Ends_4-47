@@ -51,6 +51,14 @@ You asked to test everything at once. This brief replaces the separate gates for
 - **H3, The Paperwork (no gate):** hold E on paper you carry to read it page by page (A/D turns pages); Files → Details shows the same pages. When you send your timesheet to print you draw your signature once. Open your desk drawer for the Handover Notes. Question: if you read, do you notice the story; if you skip, can you still finish?
 - **H4, microsleeps and desk changes (gate):** sit at your desk and touch nothing for 20 seconds (after 01:00): your eyes may close for a moment, and something on the desk changes (sometimes a minute or two is gone, never when anything is due soon). Leave your desk for five minutes or more: something may be different when you come back. Question: is the uncertainty fun or irritating, and is it rare enough?
 
+## Added: H5 encounters
+
+- **Hold Music:** at 1:17 the desk phone rings; answer it and wait on hold (`-- --from=01:15`).
+- **The Coat Pile:** after 1:30, make a coffee in the Kitchenette (the machine on the vending unit) with your back to the corner chair.
+- **The Printer Strip:** after 1:50, print anything and stay in the Copy Room until it finishes; read the extra sheet to its last page.
+- **The lift:** the overload (rare, after 2:00) now has two endings: stay in the car, or step out.
+- **Lights Out (prototype, gate):** launch with `.engine/Godot.app/Contents/MacOS/Godot --path . -- --from=03:00 --lightsout`, take your access card, ride to Floor 2. Questions: can you work out its rule without being told? Does it stay office horror, not stealth or a chase?
+
 ## Known limits
 
 - Greybox. Audio is synthesised; the Replay has no footsteps.

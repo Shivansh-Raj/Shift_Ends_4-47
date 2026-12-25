@@ -1,4 +1,4 @@
-[gd_scene load_steps=22 format=3]
+[gd_scene load_steps=24 format=3]
 
 [ext_resource type="Script" path="res://src/office/world/office_world.gd" id="1_world"]
 [ext_resource type="Script" path="res://src/office/world/room.gd" id="2_room"]
@@ -21,6 +21,8 @@
 [ext_resource type="Script" path="res://src/office/world/state_lamp.gd" id="19_lamp"]
 [ext_resource type="Script" path="res://src/office/world/stamp_pad.gd" id="20_stamp"]
 [ext_resource type="Script" path="res://src/office/world/sign_in_book.gd" id="21_signin"]
+[ext_resource type="Script" path="res://src/office/world/coffee_machine.gd" id="22_coffee"]
+[ext_resource type="Script" path="res://src/office/world/coat_pile.gd" id="23_coatpile"]
 
 [node name="OfficeGreybox" type="Node3D"]
 script = ExtResource("1_world")
@@ -48,6 +50,9 @@ openings = PackedStringArray("e:open:1.5:3:3")
 position = Vector3(2.0, 0.0, 1.5)
 script = ExtResource("11_desk")
 desk_id = &"desk_0447"
+
+[node name="DeskWake" type="Marker3D" parent="Rooms/DeskPod"]
+position = Vector3(2.0, 0.05, 2.75)
 
 [node name="Desk2" type="StaticBody3D" parent="Rooms/DeskPod"]
 position = Vector3(-2.5, 0.37, -3.0)
@@ -400,6 +405,26 @@ room = &"room.kitchenette"
 key = "lights"
 what = "lights"
 default_on = true
+
+[node name="CoffeeMachine" type="Area3D" parent="Rooms/Kitchenette"]
+position = Vector3(0.0, 1.05, -0.68)
+script = ExtResource("22_coffee")
+object_id = &"obj.coffee_machine"
+display_name = "Coffee machine"
+
+[node name="CornerChair" type="StaticBody3D" parent="Rooms/Kitchenette"]
+position = Vector3(1.45, 0.5, 0.55)
+rotation_degrees = Vector3(0.0, -90.0, 0.0)
+script = ExtResource("4_block")
+size = Vector3(0.5, 1.0, 0.5)
+kind = "concrete"
+sign_text = ""
+model = "MeetingChair"
+
+[node name="CoatPile" type="Node3D" parent="Rooms/Kitchenette"]
+position = Vector3(1.45, 0.0, 0.55)
+rotation_degrees = Vector3(0.0, -90.0, 0.0)
+script = ExtResource("23_coatpile")
 
 [node name="Conf204" type="Node3D" parent="Rooms"]
 position = Vector3(14.0, 0.0, -3.0)

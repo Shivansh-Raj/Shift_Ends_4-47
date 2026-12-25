@@ -250,5 +250,5 @@ func _overload() -> void:
 	p.teleport(lift.car.global_position + Vector3(0, 0.1, 2.5), 0.0)
 	for i in 4:
 		await get_tree().physics_frame
-	check("you step out: it was you. OCCUPANCY 0, an ordinary lift again", lift.overload <= 0.0 and lift.occupancy.text == "OCCUPANCY 0")
+	check("you step out: it was you. The car closes on the rest of them and leaves without you (OCCUPANCY 6)", lift.overload <= 0.0 and lift.occupancy.text == "OCCUPANCY 6")
 	Shift.announced.disconnect(conn)

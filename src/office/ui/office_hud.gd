@@ -284,6 +284,12 @@ func say(text: String) -> void:
 	_on_announced(text)
 
 
+## H5: a person speaking near you (not the PA): the same subtitle, without the "PA ·".
+func speak(text: String) -> void:
+	_on_announced(text)
+	pa_label.text = text
+
+
 func _on_announced(text: String) -> void:
 	pa_label.text = "PA · " + text
 	if _pa_tween:
@@ -317,6 +323,8 @@ func _on_violation(e: Dictionary) -> void:
 ## Show a notice's words (the authoritative text from content, never distorted) until E or Esc.
 func open_reader(notice: Object) -> void:
 	_reader_src = notice
+	if notice.has_signal("reader_changed") and not notice.is_connected("reader_changed", _on_reader_changed):
+		notice.connect("reader_changed", _on_reader_changed)       # H5: a held line connects while you read
 	_pages = notice.call("pages") if notice.has_method("pages") else []
 	_page = 0
 	_show_page()
@@ -338,9 +346,37 @@ func _show_page() -> void:
 	else:
 		reader_text.text = String(_pages[0]) if _pages.size() == 1 else String(_reader_src.call("reader_text"))
 		reader_foot.text = "[E] Close"
+	if _reader_src.has_method("scan_on_page") and bool(_reader_src.call("scan_on_page", _page, maxi(_pages.size(), 1))) and not _scanned:
+		scan_sweep()
 	reader_sig.visible = sig
 	if sig and Shift.ws:
 		reader_sig.texture = Signature.texture(Signature.current(Shift.ws), 360, 110, Color(0.62, 0.72, 1.0))      # light ink on the dark reader
+
+
+func _on_reader_changed() -> void:
+	if reader.visible:
+		_show_page()
+
+
+## H5: the printer's scan light passes across your view, top to bottom (you were the document). Printers say SCANNING.
+var _scanned := false
+
+
+func scan_sweep() -> void:
+	_scanned = true
+	var bar := ColorRect.new()
+	bar.color = Color(0.85, 1.0, 0.9, 0.55)
+	bar.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	bar.size = Vector2(get_viewport().get_visible_rect().size.x, 26)
+	bar.position = Vector2(0, -30)
+	add_child(bar)
+	get_tree().call_group("printers", "scanning")
+	Juice.play("pr_compressor", -8.0, 2.4)
+	var t := create_tween()
+	t.tween_property(bar, "position:y", get_viewport().get_visible_rect().size.y + 30, 1.6).set_trans(Tween.TRANS_SINE)
+	t.tween_callback(bar.queue_free)
+	if Shift.active:
+		Shift.encounter_seen("strip")
 
 
 func turn_page(dir: int) -> void:
