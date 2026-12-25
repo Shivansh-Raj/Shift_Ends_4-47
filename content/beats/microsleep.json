@@ -1,0 +1,13 @@
+{
+ "_doc": "H4: a microsleep. Only at your own desk, after 20 seconds without touching anything (never during input, a procedure, a sequence or a meeting: the director's rules, with idle time at the workstation explicitly allowed). Rare: from 01:00, at most once every 50 game minutes.",
+ "id": "beat.microsleep",
+ "weight": 6,
+ "cooldown": 3000,
+ "group": "sleep",
+ "group_gap": 2400,
+ "from": "01:00",
+ "until": "04:40",
+ "allow_busy": ["workstation"],
+ "when": {"all": [{"fact": "player.seat", "eq": "seat.desk_0447"}, {"fact": "player.idle_s", "gte": 20}]},
+ "effects": [{"type": "sequence", "sequence": "seq.microsleep"}]
+}

@@ -1,0 +1,12 @@
+{
+ "_doc": "H4: the desk diff. Away from your desk pod for five minutes or more, one thing on your desk changes (drawn only while the desk is out of your sight). Rare: from 00:30, at most once every 45 game minutes.",
+ "id": "beat.desk_diff",
+ "weight": 4,
+ "cooldown": 2700,
+ "group": "desk",
+ "group_gap": 1800,
+ "from": "00:30",
+ "until": "04:40",
+ "when": {"fact": "replay.away_s", "gte": 300},
+ "effects": [{"type": "desk_edit", "via": "away"}]
+}

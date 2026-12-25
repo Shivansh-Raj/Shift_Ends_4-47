@@ -32,6 +32,13 @@ var keyboard: Node3D
 var mouse: Node3D
 var seat: Seat
 var phone: DeskPhone
+var _cup: DeskProp                    ## H4: the things a desk change moves (restored from the state on load)
+var _cardm: Node3D
+var _badge: Node3D
+var _badge_label: Label3D
+var _rest := {}
+var _edits_drawn := 0
+var _edit_acc := 0.0
 var drawer: Node3D
 var lamp: SpotLight3D
 var mug: MeshInstance3D
@@ -87,6 +94,9 @@ func _ready() -> void:
 	Shift.mail_received.connect(_coat_check)
 	Shift.state_restored.connect(_coat_check.bind(""))
 	Shift.shift_started.connect(_coat_check.bind(""))
+	Shift.state_restored.connect(sync_edits.bind(true))             # H4: the desk as the state has it
+	Shift.shift_started.connect(sync_edits.bind(true))
+	Shift.state_changed.connect(func(path: String) -> void: if path == "desk.edits": sync_edits())
 	chair.transform = seat._rolled(1.0)
 	var tray := Receptacle.new()
 	tray.name = "DeskTray"
@@ -166,6 +176,10 @@ func _on_mail(_id: String) -> void:
 
 
 func _process(dt: float) -> void:
+	_edit_acc += dt
+	if _edit_acc > 0.5:                                  # H4: a change made while you were away, once the desk is out of sight
+		_edit_acc = 0.0
+		sync_edits()
 	var p := _player()
 	var using := p != null and p.focused and p.seat == seat
 	if using:
@@ -257,9 +271,11 @@ func _props() -> void:
 	note.prompt_fn = func(_c: Dictionary) -> Dictionary: return {"primary": "Read the notepad"}
 	note.primary_fn = func(c: Dictionary) -> void:
 		(c.player as OfficePlayer).hands.reach(note.global_position, "grab")
-		_read(c, "TO DO\n\n- Q4 numbers (again)\n- timesheet\n- call home\n\nA circle, drawn over and over in fountain pen. It never quite closes.")
+		_read(c, "TO DO\n\n- Q4 numbers (again)\n- timesheet\n- call home%s\n\nA circle, drawn over and over in fountain pen. It never quite closes." % (
+			"\n- don't fall asleep here" if _edited("notepad_line") else ""))
 	mug = OfficeProps.put(self, "Mug2", Vector3(0.36, 0.74, -0.02))
 	var cup := _prop("obj.mug_0447", Vector3(0.36, 0.8, -0.02), Vector3(0.12, 0.14, 0.12))
+	_cup = cup
 	cup.prompt_fn = func(c: Dictionary) -> Dictionary:
 		return {"primary": "Drink the coffee"} if (c.player as OfficePlayer).seat == seat else {"info": "Your coffee. Cold by now."}
 	cup.primary_fn = func(c: Dictionary) -> void:
@@ -269,11 +285,12 @@ func _props() -> void:
 		Shift.perform({"verb": "drink", "args": {}})
 		p.hands.drink(mug)
 	var cardm := OfficeProps.put(self, "TentCard", Vector3(0.24, 0.74, -0.31), deg_to_rad(-18))   # a folded card
+	_cardm = cardm
 	var card := _prop("obj.card_0447", cardm.position + Vector3(0, 0.07, 0), Vector3(0.14, 0.18, 0.08))
 	card.prompt_fn = func(_c: Dictionary) -> Dictionary: return {"primary": "Look at the card"}
 	card.primary_fn = func(c: Dictionary) -> void:
 		(c.player as OfficePlayer).hands.reach(card.global_position, "grab")
-		_read(c, "A card propped against the monitor.\n\n\"Don't work too hard, love.\"")
+		_read(c, ("The card lies face down. You turn it over.\n\n" if _edited("card_down") else "A card propped against the monitor.\n\n") + "\"Don't work too hard, love.\"")
 	var badge := OfficeProps.put(self, "IDBadge", Vector3(-0.2, 0.74, 0.24), 0.35)
 	var bl := Label3D.new()
 	bl.text = "EMPLOYEE\n%s" % Content.employee_id()
@@ -283,11 +300,83 @@ func _props() -> void:
 	bl.rotation_degrees = Vector3(-90, 0, 0)
 	bl.position = Vector3(0, 0.0036, 0.005)
 	badge.add_child(bl)
+	_badge = badge
+	_badge_label = bl
 	var bp := _prop("obj.badge_0447", badge.position + Vector3(0, 0.02, 0), Vector3(0.1, 0.05, 0.12))
 	bp.prompt_fn = func(_c: Dictionary) -> Dictionary: return {"primary": "Look at your badge"}
 	bp.primary_fn = func(c: Dictionary) -> void:
 		(c.player as OfficePlayer).hands.reach(bp.global_position, "grab")
-		_read(c, "EMPLOYEE %s\nOperations\n\nThe name is smudged. It has been smudged for a long time." % Content.employee_id())
+		_read(c, ("Your badge is face down. You turn it over.\n\n" if _edited("badge_down") else "") + "EMPLOYEE %s\nOperations\n\nThe name is smudged. It has been smudged for a long time." % Content.employee_id())
+
+
+# ------------------------------------------------------------------ H4: desk changes (DeskChanges; WorldState.desk_edits)
+
+func _edited(edit: String) -> bool:
+	return Shift.active and Shift.desk_changes != null and Shift.desk_changes.has(edit)
+
+
+func _remember_rest() -> void:
+	for n: Node3D in [mug, _cup, _cardm, _badge]:
+		if n:
+			_rest[n] = n.transform
+
+
+## Draw the changes the state has and the desk does not show yet. A change made while you were away waits until the desk is
+## out of your sight; one made in a microsleep is drawn at once (it is dark). `restore` redraws everything from the state.
+func sync_edits(restore := false) -> void:
+	if not Shift.active or Shift.desk_changes == null:
+		return
+	if _rest.is_empty():
+		_remember_rest()
+	if restore:
+		for n: Node3D in _rest:
+			n.transform = _rest[n]
+		if _badge_label:
+			_badge_label.visible = true
+		_edits_drawn = 0
+	var list: Array = Shift.desk_changes.edits()
+	while _edits_drawn < list.size():
+		var e: Dictionary = list[_edits_drawn]
+		if not restore and String(e.via) == "away" and _desk_seen():
+			return
+		_draw_edit(String(e.edit), restore)
+		_edits_drawn += 1
+
+
+func _draw_edit(edit: String, quiet: bool) -> void:
+	match edit:
+		"mug_moved":
+			for n: Node3D in [mug, _cup]:
+				if n:
+					n.position = Vector3(0.06, n.position.y, 0.22)
+			if mug:
+				mug.rotation.y += 1.3
+		"lamp_off":
+			_lamp_on = false
+			if lamp:
+				lamp.light_energy = 0.0
+		"card_down":
+			if _cardm:
+				_cardm.rotation = Vector3(-PI * 0.5, _cardm.rotation.y, 0)
+				_cardm.position.y = 0.745
+		"badge_down":
+			if _badge:
+				_badge.rotation.z = PI
+				_badge.position.y = 0.745
+			if _badge_label:
+				_badge_label.visible = false
+		"screen_app":
+			if ui and not quiet:
+				ui.open_app("notices")
+
+
+## Is the desk in the player's sight right now (near enough, in front)?
+func _desk_seen() -> bool:
+	var cam := get_viewport().get_camera_3d()
+	if cam == null:
+		return false
+	var to := global_position + Vector3(0, 0.9, 0) - cam.global_position
+	return to.length() < 22.0 and rad_to_deg((-cam.global_basis.z).angle_to(to.normalized())) < 60.0
 
 
 func _prop(id: String, pos: Vector3, size: Vector3) -> DeskProp:

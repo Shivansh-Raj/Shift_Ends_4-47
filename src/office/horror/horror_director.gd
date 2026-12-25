@@ -55,9 +55,12 @@ func tick() -> String:
 	expire()
 	var why := blocked()
 	last_blocked = why
-	if why != "":
+	var only: Array = []
+	if why.begins_with("busy: ") and _only_busy():
+		only = busy_fn.call()                        # H4: busy with something a beat explicitly allows (idle at the workstation)
+	elif why != "":
 		return ""
-	var picked := _pick()
+	var picked := _pick(only)
 	if picked == "":
 		last_blocked = "nothing eligible"
 		return ""
@@ -118,8 +121,21 @@ func eligible() -> Array:
 	return out
 
 
-func _pick() -> String:
+## H4: was "busy" the only thing in the way? (then beats that allow those busy reasons may still be considered)
+func _only_busy() -> bool:
+	var saved := busy_fn
+	busy_fn = Callable()
+	var other := blocked()
+	busy_fn = saved
+	return other == ""
+
+
+func _pick(allowed_busy: Array = []) -> String:
 	var list := eligible()
+	if not allowed_busy.is_empty():
+		list = list.filter(func(id: String) -> bool:
+			var allow: Array = (defs[id] as Dictionary).get("allow_busy", [])
+			return allowed_busy.all(func(r: String) -> bool: return allow.has(r)))
 	if list.is_empty():
 		return ""
 	var total := 0
@@ -224,7 +240,7 @@ static func check_beat(id: String, b: Dictionary, db: Node) -> PackedStringArray
 		for e: Variant in effs:
 			out.append_array(Effects.check_shape(e, w))
 			out.append_array(db._effect_refs(e, w))
-			if e is Dictionary and String(e.get("type", "")) in ["assign_task", "deliver_mail", "issue_policy", "time_skip", "serve_next"]:
+			if e is Dictionary and String(e.get("type", "")) in ["assign_task", "deliver_mail", "issue_policy", "time_skip", "serve_next", "lose_time"]:
 				out.append("%s: an ambient beat may not change the work (%s)" % [w, e.type])     # beats are atmosphere, never obligations
 	return out
 

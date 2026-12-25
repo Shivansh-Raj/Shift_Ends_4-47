@@ -1,0 +1,11 @@
+{
+ "_doc": "H4: a microsleep at your desk. The eyes close slowly, a moment of black, they open. In the dark (and only then) one thing on your desk changes and sometimes a minute or two is gone (lose_time: only if nothing is due within ten minutes). The body is held for the length of it; control always comes back (max_secs).",
+ "id": "seq.microsleep",
+ "length": 2.6,
+ "max_secs": 5,
+ "steps": [
+  {"at": 0.0, "do": "fade", "to": 1.0, "secs": 0.9},
+  {"at": 1.0, "do": "effects", "effects": [{"type": "desk_edit", "via": "blink"}, {"type": "lose_time", "secs": 90}]},
+  {"at": 1.9, "do": "fade", "to": 0.0, "secs": 0.5}
+ ]
+}

@@ -70,6 +70,8 @@ var policies: PolicyEngine
 var horror: HorrorDirector         ## H1
 var exit: ExitEngine               ## H2
 var replay: ReplayEngine           ## R1: what the Replay remembers of your night
+var desk_changes: DeskChanges      ## H4: microsleeps and desk changes
+var idle_s := 0.0                  ## H4: real seconds since the player's last input (the presentation sets it; not saved)
 var busy: Dictionary = {}          ## H1: key -> true while the player is using something (workstation, printer panel, phone): not saved
 var _exit_res: Dictionary = {}     ## H2: the answer to this action's exit attempt (see _feasibility)
 var locks := 0                     ## H1: how many sequences hold the player's body right now
@@ -173,6 +175,11 @@ func _build(state: WorldState) -> void:
 						out.append(String(o.doc))
 		return out
 	effects.replay = replay
+	desk_changes = DeskChanges.new()
+	desk_changes.setup(ws, effects.notes, _log)
+	desk_changes.safe_fn = safe_to_lose
+	desk_changes.skip_fn = func(secs: int) -> void: clock.time_skip(secs)
+	effects.desk_changes = desk_changes
 	exit = ExitEngine.new()
 	exit.setup(ws, Content.exit_cfg, fact, _log, places)
 	exit.status_fn = func(id: String) -> Dictionary: return task_status(id)
@@ -753,6 +760,8 @@ func fact(path: String) -> Variant:
 		"player":
 			if seg.size() > 1 and seg[1] == "employee_id":
 				return Content.employee_id()
+			if seg.size() > 1 and seg[1] == "idle_s":                # H4: how long since you last touched anything (presentation)
+				return idle_s
 			if seg.size() > 1 and seg[1] == "floor":                 # derived: the floor of the room you are in
 				return int((places.get(String(ws.d.player.room), {}) as Dictionary).get("floor", 1))
 			return ws.d.player.get(seg[1], null) if seg.size() > 1 else null
@@ -789,6 +798,12 @@ func fact(path: String) -> Variant:
 			if seg.size() < 3:
 				return null
 			return printing.pstate(seg[1] + "." + seg[2] if seg.size() > 3 else seg[1]).get(seg[seg.size() - 1], null)
+		"desk":                                            # H4: desk.edits (count) · desk.edit.<name> (has it happened)
+			if seg.size() == 2 and seg[1] == "edits":
+				return desk_changes.edits().size()
+			if seg.size() == 3 and seg[1] == "edit":
+				return desk_changes.has(seg[2])
+			return null
 		"shift":                                           # T3 (the handover): the night as the records stand
 			if seg.size() < 2:
 				return null
@@ -915,6 +930,26 @@ func restore(data: Dictionary) -> void:
 # ------------------------------------------------------------------------------------------------------------ trace
 
 ## H1: the presentation says what the player is busy with; the HorrorDirector never fires over it.
+## H4: may a microsleep take `secs` off the clock now? Not if any deadline, audit or meeting falls within the next ten
+## minutes (or the jump), and never across the stall. A lost minute must never cost a task.
+func safe_to_lose(secs: int) -> bool:
+	var horizon := ws.t() + secs + DeskChanges.SAFE_WINDOW
+	for id: String in ws.d.tasks:
+		var inst: Dictionary = ws.d.tasks[id]
+		if not (String(inst.status) in ["active", "pending"]):
+			continue
+		var d := tasks.def_of(id)
+		for k in ["deadline", "audit_at"]:
+			if d.has(k) and Content.time(String(d[k])) <= horizon:
+				return false
+	for mid: String in ws.d.calendar:
+		if String(ws.d.calendar[mid].state) == "scheduled" and Content.time(String(calendar.block(mid).get("start", "23:59"))) <= horizon:
+			return false
+	if Content.time(String(Content.clock.get("stall_at", "04:44"))) <= horizon:
+		return false
+	return true
+
+
 ## T3: what the handover form is checked against. completed = assignments settled as completed (on time or late);
 ## open = active assignments other than the handover itself; records = compliance records issued tonight.
 func _shift_fact(key: String) -> Variant:

@@ -840,3 +840,17 @@ Documents carry words. Read closely, the night's routine paperwork is your own o
 Fixed: F9 (never trapped in a lift: refused rides open the doors and say why; door-open button; a shut car with you inside opens), F8 (HR intake counter clear of the door; every door walked through by a test), F7 (service lift 0.17 m west, no shaft inside 204 or HR), F3 (no dead E prompt on the phone), F4 (shredded copies leave the print count: an overprint is corrected by shredding the extras; the card says so), F1 (the invite mail offers Accept / Decline and states the attendance rule), F2 (the phone calendar shows your response). Addressed: F6 (not reproduced; the printer panel always shows the queue count), F5 (Conference 307 has six attendees for the 1:00 AM sync and the 3:00 AM review, placed only while you cannot see the seats; the 1:00 sync overlaps the 204 meeting, so the same faces are in both rooms: flagged for a decision), F10 (the double in the lift: a rare boarding anomaly, edge of view only).
 
 **Tests:** `tests/office_fixes_test` (28 checks). `office_floors` positions follow the moved service lift. `office_meeting`'s blink check now waits real time (it counted frames, so it failed when the machine was idle).
+
+## 2026-12-25 — H4: microsleeps and desk changes (GATE: fair, not irritating)
+
+Condition 4 (rare, fair, non-disruptive) built into every rule.
+
+**Microsleep** (`beat.microsleep` → `seq.microsleep`): only at your own desk, after 20 s with no input (the presentation measures it; `player.idle_s`); from 01:00, at most once every 50 game minutes. The director's busy rule still applies, with one explicit exception: idle at the workstation (a beat's `allow_busy`), so never while reading, on the phone, in a sequence or a meeting. It is a sequence (the body held, control always back): the eyes close over 0.9 s, black, open. In the dark (the sequence's effects step, so only then) one desk change happens, and 90 s are lost if nothing (deadline, audit, meeting, the stall) is due within ten minutes; otherwise no time is lost. An ambient beat may never take time (validator).
+
+**Desk diff** (`beat.desk_diff`): away from the pod for five minutes or more (from 00:30, at most once every 45 game minutes), one change is made; the desk draws it only once it is out of your sight.
+
+**The changes** (`DeskChanges.POOL`, each once a night, chosen with the shift RNG, saved in `WorldState.desk_edits`, redrawn on load): the mug moved, the lamp off, a line on your notepad ("don't fall asleep here"), the card face down, your badge face down, the screen on another app. None touches the work (no item, task, policy or mail).
+
+**Tests:** `tests/office_h4_test` (25 checks). Screenshots: `spike/office_h4_shots` (the desk before and after).
+
+**The gate asks (manual playtest):** is the uncertainty fun or irritating? Tune the rate (cooldowns, the 20 s idle) from the answer.

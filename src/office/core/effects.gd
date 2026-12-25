@@ -36,11 +36,12 @@ const TYPES := {
 	"spawn_stack": ["doc", "version", "copies", "at"], "queue_print": ["doc", "version"],
 	"issue_policy": ["policy"], "revoke_policy": ["policy"], "compliance_notice": ["text"], "dispatch_usher": ["room", "reason"],
 	"revise_mail": ["mail"], "invite": ["meeting"], "pin": ["kind", "id"], "install_app": ["app"],
-	"audit_mail": [], "replay": ["stage"], "printer_fault": ["printer", "code"], "light_fx": ["room", "fx", "secs"], "hum": ["state", "secs"], "sequence": ["sequence"],
+	"audit_mail": [], "replay": ["stage"], "printer_fault": ["printer", "code"], "desk_edit": ["via"], "lose_time": ["secs"], "light_fx": ["room", "fx", "secs"], "hum": ["state", "secs"], "sequence": ["sequence"],
 }
 
 var ws: WorldState
 var replay: ReplayEngine           ## R1 (set by Shift)
+var desk_changes: DeskChanges      ## H4 (set by Shift)
 var clock: Clock
 var scheduler: Scheduler
 var fire_event: Callable           ## (event_id, ctx) -> void: set by Shift (EventEngine.fire)
@@ -79,6 +80,10 @@ static func check_shape(e: Variant, where: String) -> PackedStringArray:
 		out.append("%s: hum needs state 'missing' and secs 1..60" % where)
 	if t == "replay":
 		out.append_array(ReplayEngine.check_effect(e as Dictionary, where))
+	if t == "desk_edit" and not (String((e as Dictionary).get("via", "")) in ["blink", "away"]):
+		out.append("%s: desk_edit via must be blink or away" % where)
+	if t == "lose_time" and (int((e as Dictionary).get("secs", 0)) < 1 or int((e as Dictionary).get("secs", 0)) > 180):
+		out.append("%s: lose_time secs must be 1..180 (a microsleep, not a jump)" % where)
 	if t == "printer_fault" and not Printing.FAULTS.has(String((e as Dictionary).get("code", ""))):
 		out.append("%s: printer_fault code must be one of %s" % [where, ", ".join(Printing.FAULTS.keys())])
 	if t == "amend_task" and not ((e as Dictionary).get("patch", null) is Dictionary):
@@ -185,6 +190,12 @@ func _apply_one(e: Dictionary, ctx: Dictionary) -> void:
 		"compliance_notice":
 			(ws.d.compliance_notices as Array).append({"t": ws.t(), "text": _fill(String(e.text), ctx)})
 			notes.append({"kind": "compliance", "text": _fill(String(e.text), ctx)})
+		"desk_edit":                                       # H4: one small change on your desk (DeskChanges.POOL)
+			if desk_changes:
+				desk_changes.apply(String(e.via))
+		"lose_time":                                       # H4: a microsleep's lost minute (only if nothing is due soon)
+			if desk_changes:
+				desk_changes.lose(int(e.secs))
 		"printer_fault":                                   # T3: a printer stops with an error code (Printing.FAULTS)
 			if printing:
 				printing.fault(String(e.printer), String(e.code))

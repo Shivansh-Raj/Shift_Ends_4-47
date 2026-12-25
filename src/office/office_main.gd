@@ -194,6 +194,8 @@ func _process(_dt: float) -> void:
 		Shift.set_busy("workstation", bw.player.focused)
 		Shift.set_busy("reading", hud != null and hud.reader != null and hud.reader.visible)
 		Shift.set_busy("phone", hud != null and hud.phone_view != null and hud.phone_view.visible)
+	if not Game.is_test:                                  # H4: how long since the player touched anything (tests set it)
+		Shift.idle_s = float(Time.get_ticks_msec() - _last_input_ms) / 1000.0
 	if Game.is_test:
 		return
 	var captured := Input.mouse_mode == Input.MOUSE_MODE_CAPTURED
@@ -217,7 +219,12 @@ func go_home() -> void:
 	get_tree().reload_current_scene()
 
 
+var _last_input_ms := 0
+
+
 func _input(event: InputEvent) -> void:
+	if event is InputEventKey or event is InputEventMouseButton or (event is InputEventMouseMotion and (event as InputEventMouseMotion).relative.length() > 2.0):
+		_last_input_ms = Time.get_ticks_msec()            # H4: any real input resets the idle time (no microsleep over input)
 	if not Game.dev or inspector == null:
 		return
 	if event.is_action_pressed("debug_toggle"):
