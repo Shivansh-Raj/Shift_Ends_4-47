@@ -1,0 +1,1 @@
+{"_doc": "T1 fixture: a state objective (a world fact holds).", "id": "task.t1_state", "ref": "T1-S", "title": "Lights out", "source": "device", "settle": "world", "settle_early": true, "deadline": "00:30", "audit_at": "00:40", "objectives": [{"id": "lights", "type": "state", "when": {"fact": "room.copy.lights", "eq": false}, "label": "Copy Room lights off"}], "outcomes": {}}

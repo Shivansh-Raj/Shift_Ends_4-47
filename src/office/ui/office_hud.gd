@@ -25,7 +25,11 @@ var work_box: VBoxContainer       ## work feedback (Shift.task_feedback): short 
 const WORK_TONES := {"received": [Color(0.78, 0.92, 0.78), "pr_fold", -15.0, 1.15], "met": [Color(0.85, 0.95, 0.8), "pr_ding", -16.0, 1.0],
 	"submitted": [Color(0.85, 0.9, 0.95), "pr_ding", -18.0, 0.9], "settled_ok": [Color(0.9, 0.97, 0.85), "pr_chime", -14.0, 0.85],
 	"wrong": [Color(1.0, 0.78, 0.55), "pr_detune", -19.0, 0.95], "not_counted": [Color(1.0, 0.78, 0.55), "pr_detune", -19.0, 0.95],
-	"unmet": [Color(1.0, 0.82, 0.6), "pr_detune", -22.0, 1.2], "settled_bad": [Color(1.0, 0.66, 0.55), "pr_detune", -15.0, 0.7]}
+	"unmet": [Color(1.0, 0.82, 0.6), "pr_detune", -22.0, 1.2], "settled_bad": [Color(1.0, 0.66, 0.55), "pr_detune", -15.0, 0.7],
+	"deadline": [Color(1.0, 0.84, 0.5), "pr_coin", -20.0, 0.6], "correction": [Color(1.0, 0.72, 0.4), "pr_detune", -16.0, 0.85]}
+## T1: the notice card (top right) for the notifications that are not work lines: a new assignment, a policy update
+const CARD_COLORS := {"assignment": Color(0.62, 0.8, 1.0), "policy": Color(0.95, 0.93, 0.85)}
+var notice_card: Label
 var pa_label: Label                ## the PA line (announce effects): a subtitle until Phase 7's AudioDirector gives it a voice
 var _pa_tween: Tween
 var violation_label: Label
@@ -108,6 +112,15 @@ func _ready() -> void:
 	work_box.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(work_box)
 	Shift.task_feedback.connect(_on_task_feedback)
+	notice_card = _label("", 16, CARD_COLORS.assignment)
+	notice_card.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT)
+	notice_card.offset_left = -560
+	notice_card.offset_right = -24
+	notice_card.offset_top = 64
+	notice_card.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	notice_card.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	notice_card.modulate.a = 0.0
+	Shift.notified.connect(_on_notified)
 	carry_hint = _label("", 15, Color(0.86, 0.9, 0.95))
 	carry_hint.anchor_top = 1.0
 	carry_hint.anchor_bottom = 1.0
@@ -196,6 +209,21 @@ func _on_task_feedback(text: String, tone: String, _task: String) -> void:
 
 
 var last_work_line := ""
+var last_card := ""
+
+
+func _on_notified(e: Dictionary) -> void:
+	if not CARD_COLORS.has(String(e.cat)):
+		return                                       # work lines already show the rest
+	notice_card.text = "%s\n%s" % [String(e.title), String(e.body)]
+	notice_card.add_theme_color_override("font_color", CARD_COLORS[String(e.cat)])
+	last_card = notice_card.text
+	var t := notice_card.create_tween()
+	t.tween_property(notice_card, "modulate:a", 1.0, 0.25)
+	t.tween_interval(6.0)
+	t.tween_property(notice_card, "modulate:a", 0.0, 0.8)
+	if not Game.is_test:
+		Juice.play("pr_chime" if e.cat == "assignment" else "pr_ding", -18.0, 1.1 if e.cat == "assignment" else 0.9)
 var carry_hint: Label             ## gate fix: what the paper in your hands is for, while you hold it
 var _hint_acc := 0.0
 

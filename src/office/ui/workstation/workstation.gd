@@ -16,8 +16,12 @@ const INK := Color(0.9, 0.9, 0.86)
 const DIM := Color(0.62, 0.64, 0.66)
 const ACCENT := Color(0.55, 0.72, 0.86)
 const WARN := Color(0.95, 0.72, 0.45)
-const APP_NAMES := {"mail": "Mail", "files": "Files", "assignments": "Assignments", "policies": "Policy Viewer", "calendar": "Calendar", "worklog": "Work log"}
-const APP_ORDER := ["mail", "files", "assignments", "policies", "calendar", "worklog"]
+const APP_NAMES := {"mail": "Mail", "files": "Files", "assignments": "Assignments", "policies": "Policy Viewer", "calendar": "Calendar", "worklog": "Work log",
+	"notices": "Notifications"}
+const APP_ORDER := ["mail", "files", "assignments", "policies", "calendar", "worklog", "notices"]
+const NOTE_COLORS := {"assignment": "#9fcbff", "progress": "#b9dcb5", "accepted": "#c8f0b8", "correction": "#f2b773", "deadline": "#f2d27a",
+	"policy": "#e8e4d6", "record": "#9aa0a6", "warning": "#f2b773", "outcome": "#f29a85"}
+var expanded := {}                ## Files: "doc|v" -> showing its details
 
 var desk: DeskStation
 var app := "mail"
@@ -195,7 +199,7 @@ func _rebuild() -> void:
 		c.queue_free()
 	var apps: Array = Shift.ws.d.apps
 	for a: String in APP_ORDER:
-		if apps.has(a) or (a == "worklog" and apps.has("assignments")):
+		if apps.has(a) or (a == "worklog" and apps.has("assignments")) or a == "notices":
 			var b := _button(APP_NAMES[a], open_app.bind(a), 16)
 			b.custom_minimum_size = Vector2(150, 36)
 			if a == app:
@@ -220,6 +224,7 @@ func _rebuild() -> void:
 		"policies": _policies_view(col)
 		"calendar": _calendar_view(col)
 		"worklog": _log_view(col)
+		"notices": _notices_view(col)
 
 
 func _rich(text: String, px := 15) -> RichTextLabel:
@@ -300,13 +305,45 @@ func _files_view(col: VBoxContainer) -> void:
 			for x: Dictionary in Content.docs[doc].versions:
 				if String(x.v) == v:
 					vd = x
+			if String(vd.get("file", "")).begins_with("("):
+				continue                             # exists only on paper (Records), not on the drive
 			var row := HBoxContainer.new()
 			row.add_theme_constant_override("separation", 12)
 			row.add_child(_label("%s  (v%s)   modified %s · %s" % [vd.get("file", doc), v, vd.get("modified", "?"), vd.get("author", "")], 15, INK))
+			var key := "%s|%s" % [doc, v]
+			row.add_child(_button("Hide" if expanded.get(key, false) else "Details", func() -> void: expanded[key] = not expanded.get(key, false); _dirty = true, 14))
 			row.add_child(_button("Send to print queue", func() -> void: Shift.perform({"verb": "queue_print", "args": {"doc": doc, "version": v}}); _dirty = true, 14))
+			for to: String in _send_targets(doc):           # T1: an active assignment wants this document sent somewhere
+				row.add_child(_button("Send to %s" % Shift._label(to), func() -> void: Shift.perform({"verb": "send_file", "args": {"doc": doc, "version": v, "to": to}}); _dirty = true, 14))
 			col.add_child(row)
+			if expanded.get(key, false):
+				var f: Dictionary = vd.get("fields", {})
+				col.add_child(_rich("[color=#9aa0a6]" + "\n".join(f.keys().map(func(k: String) -> String: return "   %s: %s" % [k.capitalize(), str(f[k])])) + "[/color]", 14))
 	var q: Array = Shift.ws.d.print_queue
 	col.add_child(_label("Print queue: " + (", ".join(q.map(func(e: Dictionary) -> String: return "%s v%s" % [Shift.docs.title(e.doc), e.version])) if not q.is_empty() else "empty") + "   (release them at a printer)", 14, DIM))
+
+
+## Where active assignments want this document sent (their send objectives).
+func _send_targets(doc: String) -> Array[String]:
+	var out: Array[String] = []
+	for tid: String in Shift.ws.d.tasks:
+		if String(Shift.ws.d.tasks[tid].status) != "active":
+			continue
+		for o: Dictionary in Shift.tasks.def_of(tid).get("objectives", []):
+			if String(o.type) == "send" and String(o.doc) == doc and not out.has(String(o.to)):
+				out.append(String(o.to))
+	return out
+
+
+func _notices_view(col: VBoxContainer) -> void:
+	col.add_child(_label("Notifications", 20, INK))
+	var nl: Array = (Shift.ws.d.get("notifications", []) as Array).duplicate()
+	nl.reverse()
+	if nl.is_empty():
+		col.add_child(_label("Nothing yet.", 15, DIM))
+	for e: Dictionary in nl.slice(0, 40):
+		col.add_child(_rich("[color=%s]%s  %s[/color]  %s" % [NOTE_COLORS.get(String(e.cat), "#cccccc"), ShiftTime.format_12h(int(e.t)),
+			(String(e.title) + " ·") if String(e.title) != "" else "", String(e.body)], 14))
 
 
 func _tasks_view(col: VBoxContainer) -> void:
@@ -336,15 +373,29 @@ func _tasks_view(col: VBoxContainer) -> void:
 			var fields := {}
 			for o: Dictionary in d.get("objectives", []):
 				if o.type == "reply":
-					row.add_child(_label(String(o.field).capitalize() + ":", 14, DIM))
-					var le := LineEdit.new()
-					le.custom_minimum_size = Vector2(120, 0)
-					row.add_child(le)
-					fields[String(o.field)] = le
-			row.add_child(_button("Report as done", func() -> void:
+					var fr := HBoxContainer.new()             # one row per answer (a form, not a crowded line)
+					fr.add_theme_constant_override("separation", 10)
+					col.add_child(fr)
+					fr.add_child(_label(String(o.get("label", String(o.field).capitalize())) + ":", 14, DIM))
+					if o.has("options"):                      # T1: a choice (Present / Absent ...)
+						var ob := OptionButton.new()
+						for opt: Variant in o.options:
+							ob.add_item(str(opt))
+						ob.selected = -1
+						fr.add_child(ob)
+						fields[String(o.field)] = ob
+					else:
+						var le := LineEdit.new()
+						le.custom_minimum_size = Vector2(120, 0)
+						fr.add_child(le)
+						fields[String(o.field)] = le
+			col.move_child(row, col.get_child_count() - 1)      # the Submit button after the form
+			row.add_child(_button("Submit report", func() -> void:
 				var args := {"task": tid}
 				for k: String in fields:
-					args[k] = (fields[k] as LineEdit).text
+					var ctl: Control = fields[k]
+					args[k] = (ctl as OptionButton).get_item_text((ctl as OptionButton).selected) if ctl is OptionButton and (ctl as OptionButton).selected >= 0 \
+						else ((ctl as LineEdit).text if ctl is LineEdit else "")
 				Shift.perform({"verb": "submit", "args": args})
 				_dirty = true, 14))
 

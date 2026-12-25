@@ -658,3 +658,66 @@ After the Phase 6 GO (`3cf0e21`, tagged `gate6-pass`), `office-floors` (E1: two 
 - SEC-014 compliance mail is now a record ("no action needed");
 - HR-0120 gets the carry hint, deadline warnings and the unreferenced-print line like any assignment;
 - the POL-0098 notice and the coat coexist with the new lobby.
+
+---
+
+## T1: task model and Notification Center (2026-12-25)
+
+**Objective types** (`task_engine.gd`):
+- `state` {when, label}: a world fact holds;
+- `inspect` {target, label}: you checked that object, through the new `inspect` action;
+- `send` {doc, version, to}: sent through Files. **The last version sent counts**: a wrong send can be put right, since nobody can unsend an email.
+
+**New actions** (`shift.gd`):
+- `inspect`;
+- `send_file`;
+- `switch` (room lights, a projector: `room.<id>.<key>`);
+- `decline_invite`.
+
+**New facts:**
+- `place.<id>.copies` (paper at a receptacle);
+- `mtg.<id>.response`.
+
+**Departments** (`narrative.json` "departments") are named destinations: Legal, HR, Facilities.
+
+**States** (`task_status.gd`):
+- **NEW:** an assignment's mail is unread and nothing has been done; opening the mail opens it.
+- **REQUIRES CORRECTION:** see the correction loop below.
+
+**The correction loop:** desk reports are validated against the world when submitted.
+- A failing report is **rejected with the exact failing lines** and stays open: fix it and submit again before the audit.
+- Never corrected means INCORRECT at the audit.
+- `"correctable": false` opts out.
+
+**Calendar:**
+- decline: a declined meeting is never "missed";
+- `track: false` meetings are scheduling-only, with no attendance check.
+
+**Notification Center:** `Shift.notify` keeps every routine notice in `WorldState.notifications` (saved, last 80).
+- **Categories:** assignment, progress, accepted, correction, deadline, policy, record, warning, outcome.
+- **Where they appear:**
+  - every work line;
+  - a new assignment;
+  - a rejection;
+  - a policy coming into force, superseded, revoked or expired;
+  - a compliance record.
+- **Presentation:**
+  - the HUD shows work lines as before, plus a top-right **card** for new assignments and policy updates;
+  - the desk has a **Notifications** app, with history colour-coded by category;
+  - the phone's **LOG** tab is now the Notification Center.
+- **Horror never uses this channel.**
+
+**Desk report form:** one row per answer; choices use option pickers; the button reads "Submit report". Files gets **Details** (a version's fields) and **Send to …** (where an assignment needs it); paper-only documents are hidden.
+
+**Tests:** `tests/office_t1_test` (22 checks):
+- the three new objective types;
+- the correction loop (reject, correct, accept; INCORRECT if never corrected);
+- notifications by category, the HUD card, the phone LOG, the desk app;
+- save/load of rejections, inspections, sends and notifications;
+- policy and record notices;
+- decline;
+- deadline warnings as their own category.
+
+**Behaviour changes, updated in existing tests:**
+- a wrong desk report now enters correction instead of being settled INCORRECT at once (`office_task`);
+- a just-assigned mail task starts as NEW (`office_feedback`).

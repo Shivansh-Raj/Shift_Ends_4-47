@@ -141,6 +141,9 @@ func _apply_one(e: Dictionary, ctx: Dictionary) -> void:
 				(ws.d.pins as Array).append(pin)
 		"assign_task":
 			tasks.assign(String(e.task))
+			var src := String(ctx.get("source", ""))
+			if src.begins_with("mail.") and ws.d.tasks.has(String(e.task)):
+				ws.d.tasks[String(e.task)]["source_mail"] = src     # T1: NEW until this mail is opened
 		"amend_task":
 			if not (e.patch is Dictionary):
 				_error("amend_task %s: patch must be an object, got %s" % [e.task, str(e.patch)])

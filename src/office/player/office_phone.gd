@@ -215,9 +215,11 @@ func compose() -> String:
 				var c := Shift.mail.current(id)
 				lines.append("%s %s\n%s" % ["●" if not Shift.ws.d.mail[id].read else " ", String((c.from as Dictionary).get("name", "")), c.subject])
 			lines.append("\nFull messages: at your desk.")
-		"LOG":
-			var wl: Array = (Shift.ws.d.ledgers.work_log as Array).slice(-12)
-			wl.reverse()
-			for e: Dictionary in wl:
-				lines.append("%s %s" % [ShiftTime.format(int(e.t)), e.text])
+		"LOG":                                         # T1: the Notification Center (newest first)
+			var nl: Array = (Shift.ws.d.get("notifications", []) as Array).slice(-10)
+			nl.reverse()
+			for e: Dictionary in nl:
+				lines.append("%s %s%s" % [ShiftTime.format(int(e.t)), (String(e.title) + " · ") if String(e.title) != "" else "", String(e.body)])
+			if nl.is_empty():
+				lines.append("No notifications yet.")
 	return head + "\n" + "\n".join(lines.slice(scroll))

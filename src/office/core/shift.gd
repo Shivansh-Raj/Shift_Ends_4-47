@@ -46,6 +46,10 @@ signal app_installed(app: String)
 signal task_feedback(text: String, tone: String, task_id: String)
 
 const COMPLIANCE_SUBJECT := "Compliance record · no action needed"
+## T1 Notification Center: every routine notice the player gets, saved (WorldState.notifications, newest last, capped).
+## Categories: assignment | progress | accepted | correction | deadline | policy | record | outcome. Horror never uses it.
+signal notified(entry: Dictionary)
+const NOTE_CAP := 80
 
 const TRACE_KEEP := 400
 const SAVE_PATH := "user://shift.json"
@@ -102,6 +106,8 @@ func end() -> void:
 
 func _build(state: WorldState) -> void:
 	ws = state
+	for dk: String in (Content.narrative.get("departments", {}) as Dictionary):   # T1: send destinations (no scene node)
+		places[dk] = {"kind": "dept", "label": String(Content.narrative.departments[dk])}
 	_fb = {}
 	_fb_ready = false                                  # a start or a load: the first look is silent
 	_warned = {}
@@ -335,7 +341,7 @@ func _not_counted(placed: Dictionary) -> void:
 				counts = true
 			wanted.append(_label(String(o.dest)) if o.has("dest") else TaskStatus.place_name(String(o.target), _label))
 		if mine and not counts:
-			task_feedback.emit("%s — NOT PART OF %s. IT COUNTS: %s" % [TaskStatus.place_name(to, _label).to_upper(), String(d.get("ref", id)),
+			_feedback("%s — NOT PART OF %s. IT COUNTS: %s" % [TaskStatus.place_name(to, _label).to_upper(), String(d.get("ref", id)),
 				", ".join(wanted).to_upper()], "not_counted", id)
 
 
@@ -351,7 +357,7 @@ func _print_unreferenced(a: Dictionary) -> void:
 		for o: Dictionary in tasks.def_of(id).get("objectives", []):
 			if String(o.type) == "print" and String(o.doc) == String(g.get("doc", "")) and String(o.get("job_ref", "")) != String(g.get("job_ref", "")):
 				var got := String(g.get("job_ref", ""))
-				task_feedback.emit("%d COP%s RELEASED %s — NOT COUNTED FOR %s (IT NEEDS JOB REF %s)" % [int(g.get("copies", 0)),
+				_feedback("%d COP%s RELEASED %s — NOT COUNTED FOR %s (IT NEEDS JOB REF %s)" % [int(g.get("copies", 0)),
 					"Y" if int(g.get("copies", 0)) == 1 else "IES", "WITHOUT A JOB REFERENCE" if got == "" else "UNDER " + got,
 					String(tasks.def_of(id).get("ref", id)), String(o.job_ref)], "not_counted", id)
 
@@ -420,6 +426,20 @@ func _feasibility(a: Dictionary) -> String:
 		"take_item":
 			if not (ws.d.drawer as Array).has(String(g.get("item", ""))):
 				return "nothing_there"
+		"inspect":
+			if String(g.get("target", "")) == "":
+				return "nothing_there"
+		"switch":
+			if String(g.get("room", "")) == "" or String(g.get("key", "")) == "":
+				return "nothing_there"
+		"send_file":
+			if not Content.docs.has(String(g.get("doc", ""))):
+				return "no_such_document"
+			if docs.resolve(String(g.doc), str(g.get("version", "latest")), ws.t()) == "" or String(g.get("to", "")) == "":
+				return "version_not_available"
+		"decline_invite":
+			if not ws.d.calendar.has(String(g.get("meeting", ""))):
+				return "no_such_meeting"
 		"call_lift", "ride":
 			var info: Dictionary = places.get(String(g.get("lift", "")), {})
 			if info.get("kind", "") != "lift":
@@ -478,12 +498,29 @@ func _apply_action(a: Dictionary) -> void:
 			ws.d.player.seat = ""
 		"read_mail":
 			mail.mark_read(String(g.mail))
+			for tid: String in ws.d.tasks:                  # T1: an assignment is NEW until the mail it came in is opened
+				if String(ws.d.tasks[tid].get("source_mail", "")) == String(g.mail):
+					ws.d.tasks[tid]["opened"] = true
 		"pin":
 			effects.apply([{"type": "pin", "kind": String(g.kind), "id": String(g.id)}], {"source": "player"})
 		"unpin":
 			(ws.d.pins as Array).erase({"kind": String(g.kind), "id": String(g.id)})
 		"accept_invite":
 			calendar.accept(String(g.meeting))
+		"decline_invite":
+			calendar.decline(String(g.meeting))
+			_work("Declined %s" % String(calendar.block(String(g.meeting)).get("title", g.meeting)))
+		"switch":                                          # T1: a switch in the world (room lights, a projector)
+			ws.room(String(g.room))[String(g.key)] = bool(g.get("on", true))
+			effects.notes.append({"kind": "state", "path": "%s.%s" % [g.room, g.key]})
+			_work("Switched %s %s in %s" % [String(g.key), "on" if bool(g.get("on", true)) else "off", _label(String(g.room))])
+		"inspect":
+			ws.d.inspected[String(g.target)] = ws.t()
+			_work("Checked %s" % _label(String(g.target)))
+		"send_file":
+			var ver := docs.resolve(String(g.doc), str(g.get("version", "latest")), ws.t())
+			(ws.d.sent as Array).append({"t": ws.t(), "doc": String(g.doc), "version": ver, "to": String(g.to)})
+			_work("Sent %s v%s to %s" % [docs.title(String(g.doc)), ver, _label(String(g.to))])
 		"photograph":
 			var ph := {"id": "photo.%d" % (ws.d.photos.size() + 1), "t": ws.t(), "notice": String(g.get("notice", "")),
 				"policy": String(g.get("policy", "")), "text": String(g.get("text", ""))}
@@ -588,6 +625,10 @@ func fact(path: String) -> Variant:
 			return _entity(ws.d.rooms, seg)
 		"lift":
 			return _entity(ws.d.get("lifts", {}), seg)
+		"place":                                           # T1: paper at a receptacle (place.<id>.copies, any document)
+			if seg.size() > 2 and seg[seg.size() - 1] == "copies":
+				return items.copies_at(".".join(seg.slice(1, seg.size() - 1)))
+			return null
 		"mail":
 			return _entity(ws.d.mail, seg)
 		"task":
@@ -747,6 +788,7 @@ func _flush_notes() -> void:
 				# gate fix (play 4): a record, plainly not an assignment
 				mail.deliver_generated(COMPLIANCE_SUBJECT, String(n.text) + "\n\nThis is a record for your file. No action is needed; it will appear in your audit.", "Compliance")
 				notice_issued.emit(String(n.text))
+				notify("record", "Compliance record · no action needed", String(n.text))
 			"app":
 				app_installed.emit(String(n.app))
 	for n: Dictionary in mail.notes.duplicate():
@@ -765,9 +807,19 @@ func _flush_notes() -> void:
 	calendar.notes.clear()
 	for n: Dictionary in policies.notes.duplicate():
 		policy_changed.emit(String(n.policy), String(n.state))
+		var pd: Dictionary = Content.policies.get(String(n.policy), {})
+		if bool(pd.get("verified", true)) and String(n.state) in ["active", "superseded", "revoked", "expired"]:
+			var word: String = {"active": "IN FORCE", "superseded": "SUPERSEDED", "revoked": "REVOKED", "expired": "EXPIRED"}[String(n.state)]
+			notify("policy", "POLICY UPDATE", "%s · %s: %s" % [String(pd.get("ref", n.policy)), String(pd.get("title", "")), word])
 	policies.notes.clear()
 	for n: Dictionary in tasks.notes.duplicate():
 		task_updated.emit(String(n.task), String(n.what))
+		var tdef := tasks.def_of(String(n.task))
+		if String(n.what) == "assigned":
+			notify("assignment", "NEW ASSIGNMENT", "%s · %s" % [String(tdef.get("ref", n.task)), String(tdef.get("title", ""))], String(n.task))
+		elif String(n.what) == "rejected":
+			var rej: Dictionary = ws.d.tasks[String(n.task)].get("rejection", {})
+			_feedback("%s — CORRECTION REQUIRED: %s" % [String(tdef.get("ref", n.task)), "; ".join(rej.get("lines", []))], "correction", String(n.task))
 		if String(n.what) == "settled" and bool(tasks.def_of(String(n.task)).get("review", false)):
 			mail.deliver_review(String(n.task))
 			_flush_mail_notes()
@@ -780,6 +832,32 @@ func _flush_mail_notes() -> void:
 		if n.kind == "mail":
 			mail_received.emit(String(n.mail))
 	mail.notes.clear()
+
+
+# ------------------------------------------------------------------------------------------------------------ notifications
+
+const TONE_CATEGORY := {"received": "progress", "met": "progress", "submitted": "progress", "settled_ok": "accepted",
+	"settled_bad": "outcome", "wrong": "warning", "not_counted": "warning", "unmet": "warning", "deadline": "deadline",
+	"correction": "correction"}
+
+
+## Record one notice and tell the HUD/desk/phone. Routine work only (never a horror cue).
+func notify(category: String, title: String, body: String, task_id := "") -> void:
+	if ws == null:
+		return
+	var e := {"t": ws.t(), "cat": category, "title": title, "body": body, "task": task_id}
+	var n: Array = ws.d.get("notifications", [])
+	n.append(e)
+	while n.size() > NOTE_CAP:
+		n.pop_front()
+	ws.d["notifications"] = n
+	notified.emit(e)
+
+
+## A work line: shown at once (task_feedback) and kept in the Notification Center.
+func _feedback(text: String, tone: String, task_id: String) -> void:
+	task_feedback.emit(text, tone, task_id)
+	notify(String(TONE_CATEGORY.get(tone, "progress")), String(tasks.def_of(task_id).get("ref", "")) if task_id != "" and ws.d.tasks.has(task_id) else "", text, task_id)
 
 
 # ------------------------------------------------------------------------------------------------------------ work feedback
@@ -809,22 +887,22 @@ func _task_feedback() -> void:
 		var prev: Dictionary = _fb[id]
 		for l: Dictionary in s.lines:
 			var was: Array = (prev.lines as Dictionary).get(l.key, [0, 0])
-			if not (l.type in ["print", "deliver", "file"]):
+			if not (l.type in ["print", "deliver", "file", "send"]):
 				continue
 			var nm := String(l.name).to_upper()
 			if int(l.have) > int(was[0]):
-				var what := "PRINTED" if l.type == "print" else ("DELIVERY RECEIVED" if l.type == "deliver" else ("DOCUMENT RECEIVED" if int(l.want) == 1 else "DOCUMENTS RECEIVED"))
+				var what := "PRINTED" if l.type == "print" else ("DELIVERY RECEIVED" if l.type == "deliver" else ("RECEIVED BY EMAIL" if l.type == "send" else ("DOCUMENT RECEIVED" if int(l.want) == 1 else "DOCUMENTS RECEIVED")))
 				var extra := (" — %d TOO MANY" % (int(l.have) - int(l.want))) if int(l.have) > int(l.want) else ""
-				task_feedback.emit(("%s: %d/%d%s" % [nm, int(l.have), int(l.want), extra]) if l.type == "print" else ("%s — %s: %d/%d%s" % [nm, what, int(l.have), int(l.want), extra]),
+				_feedback(("%s: %d/%d%s" % [nm, int(l.have), int(l.want), extra]) if l.type == "print" else ("%s — %s: %d/%d%s" % [nm, what, int(l.have), int(l.want), extra]),
 					"wrong" if extra != "" else "received", id)
 			elif int(l.have) < int(was[0]):
-				task_feedback.emit("%s — NOW %d/%d" % [nm, int(l.have), int(l.want)], "unmet", id)
+				_feedback("%s — NOW %d/%d" % [nm, int(l.have), int(l.want)], "unmet", id)
 			if int(l.wrong) > int(was[1]):
-				task_feedback.emit("%s — %d COP%s NOT COUNTED: WRONG VERSION OR JOB REFERENCE" % [nm, int(l.wrong) - int(was[1]), "Y" if int(l.wrong) - int(was[1]) == 1 else "IES"], "wrong", id)
+				_feedback("%s — %d COP%s NOT COUNTED: WRONG VERSION OR JOB REFERENCE" % [nm, int(l.wrong) - int(was[1]), "Y" if int(l.wrong) - int(was[1]) == 1 else "IES"], "wrong", id)
 		if String(prev.code) != String(s.code):
 			var msg := _status_message(id, s, String(prev.code))
 			if msg[0] != "":
-				task_feedback.emit(msg[0], msg[1], id)
+				_feedback(msg[0], msg[1], id)
 		_deadline_warning(id, s)
 	_fb = now
 	_fb_ready = true
@@ -835,7 +913,7 @@ var _warned := {}                  ## task -> minutes already warned (10, 2): no
 
 ## 10 and 2 minutes before an active assignment's deadline, if it is not yet met: say so, and what is still missing.
 func _deadline_warning(id: String, s: Dictionary) -> void:
-	if not (String(s.code) in ["not_started", "in_progress"]):
+	if not (String(s.code) in ["new", "not_started", "in_progress", "requires_correction"]):
 		return
 	var left := (Content.time(String(tasks.def_of(id).get("deadline", "00:00"))) - ws.t()) / 60
 	for m in [10, 2]:
@@ -844,7 +922,7 @@ func _deadline_warning(id: String, s: Dictionary) -> void:
 				_warned[id] = []
 			(_warned[id] as Array).append(m)
 			var missing := (s.lines as Array).filter(func(l: Dictionary) -> bool: return not l.ok).map(func(l: Dictionary) -> String: return String(l.text))
-			task_feedback.emit("%s — %d MINUTES TO THE DEADLINE. STILL NEEDED: %s" % [String(s.ref), left, "; ".join(missing)], "unmet", id)
+			_feedback("%s — %d MINUTES TO THE DEADLINE. STILL NEEDED: %s" % [String(s.ref), left, "; ".join(missing)], "deadline", id)
 			return
 
 

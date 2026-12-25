@@ -1,0 +1,1 @@
+{"_doc": "T1 fixture: send a document version through Files.", "id": "task.t1_send", "ref": "T1-F", "title": "Send the memo", "source": "device", "settle": "world", "settle_early": true, "deadline": "00:30", "audit_at": "00:40", "objectives": [{"id": "send", "type": "send", "doc": "doc.memo", "version": "1", "to": "dept.legal", "copies": 1, "exact": true}], "outcomes": {}}

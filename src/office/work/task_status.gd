@@ -15,7 +15,7 @@ extends RefCounted
 ## A desk task's "physical" objectives are all but submit/reply: those are what can be met before reporting.
 ## UI-facing: reads Shift.places (labels) and the clock; changes nothing.
 
-const LABELS := {"waiting": "WAITING", "not_started": "NOT STARTED", "in_progress": "IN PROGRESS", "requirements_met": "REQUIREMENTS MET",
+const LABELS := {"new": "NEW", "requires_correction": "REQUIRES CORRECTION", "waiting": "WAITING", "not_started": "NOT STARTED", "in_progress": "IN PROGRESS", "requirements_met": "REQUIREMENTS MET",
 	"submitted": "SUBMITTED", "completed": "COMPLETED", "completed_late": "COMPLETED LATE", "incorrect": "INCORRECT", "failed": "FAILED",
 	"cancelled": "CANCELLED"}
 const DESK_ONLY := ["submit", "reply"]
@@ -53,7 +53,15 @@ static func of(id: String, ws: WorldState, eng: TaskEngine, label_fn: Callable) 
 			code = {"complete": "completed", "late": "completed_late", "incorrect": "incorrect", "failed": "failed"}.get(String(inst.outcome), "failed")
 			next = "Settled at %s. Final." % ShiftTime.format_12h(int(inst.settled_t))
 		_:
-			if desk and phys_ok:
+			var rej: Dictionary = inst.get("rejection", {})
+			if not rej.is_empty():
+				code = "requires_correction"
+				next = "Rejected at %s: %s. Fix it and submit again before %s." % [ShiftTime.format_12h(int(rej.t)), "; ".join(rej.get("lines", [])),
+					ShiftTime.format_12h(audit_t)]
+			elif String(inst.get("source_mail", "")) != "" and not bool(inst.get("opened", false)) and not any:
+				code = "new"
+				next = "Open the assignment's mail to read what is needed."
+			elif desk and phys_ok:
 				code = "requirements_met"
 				next = "Report it at your desk (Assignments) before %s." % ShiftTime.format_12h(audit_t)
 			elif not desk and all_ok:
@@ -77,13 +85,15 @@ static func _line(o: Dictionary, r: Dictionary, label_fn: Callable) -> Dictionar
 		"deliver": text = String(label_fn.call(String(o.dest)))
 		"file": text = place_name(String(o.target), label_fn)
 		"submit": text = "Reported at the desk"
+		"state", "inspect": text = String(o.get("label", o.get("id", t)))
+		"send": text = "Sent to %s" % String(label_fn.call(String(o.to)))
 		"reply": text = "Answer: %s" % String(o.field).capitalize()
 		"attend": text = "Meeting"
 		_: text = String(o.get("id", t))
 	var have := int(r.get("have", 0))
 	var want := int(r.get("want", 0))
 	var wrong := int(r.get("wrong", 0))
-	if t in ["print", "deliver", "file"]:
+	if t in ["print", "deliver", "file", "send"]:
 		text += ": %d/%d" % [have, want]
 		if wrong > 0:
 			text += " (+%d wrong copy%s: another version or job)" % [wrong, "" if wrong == 1 else "ies"]
@@ -93,6 +103,10 @@ static func _line(o: Dictionary, r: Dictionary, label_fn: Callable) -> Dictionar
 		text += ": " + ("yes" if r.get("ok", false) else "not yet")
 	elif t == "attend":
 		text += ": " + String(r.get("detail", "")).get_slice(": ", 1)
+	elif t == "state":
+		text += ": " + ("done" if r.get("ok", false) else "not yet")
+	elif t == "inspect":
+		text += ": " + ("checked" if r.get("ok", false) else "not checked")
 	else:
 		text += ": " + ("given" if r.get("progress", false) else "not yet")
 	return {"text": text, "ok": bool(r.get("ok", false)), "have": have, "want": want, "wrong": wrong, "key": String(o.get("id", "")),

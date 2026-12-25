@@ -82,7 +82,9 @@ func print5(copies := 5, printer := "obj.printer_02") -> Array:
 func _complete() -> void:
 	heard.clear()
 	run(START)
-	check("1 COMPLETE: at assignment the status is NOT STARTED", status() == "not_started")
+	check("1 COMPLETE (T1): at assignment the status is NEW (its mail unread)", status() == "new")
+	Shift.perform({"verb": "read_mail", "args": {"mail": "mail.ops_1215"}})
+	check("...opening the mail: NOT STARTED", status() == "not_started")
 	run(print5())
 	check("...the printed job is acknowledged: PRINTED UNDER OPS-1215: 5/5", said("PRINTED UNDER OPS-1215: 5/5"), texts())
 	check("...one thing done: IN PROGRESS", status() == "in_progress")

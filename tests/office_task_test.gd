@@ -349,7 +349,13 @@ func _semantics() -> void:
 	check("DESK: reported with the right value -> settles at once, COMPLETE", _outcome("task.desk") == "complete" and ShiftTime.format(int(Shift.fact("task.desk.settled_t"))) == "00:20")
 	check("a settled task cannot be submitted again", not Shift.perform({"verb": "submit", "args": {"task": "task.desk"}}).allowed)
 	run(sp % ["effect assign_task task=task.desk", "2", 1] + "\ndo place to=rcpt.archive_tray_d n=1\ndo submit task=task.desk tray=C")
-	check("DESK: reported with the wrong value -> INCORRECT", _outcome("task.desk") == "incorrect" and String(_obj("task.desk", "reply").detail) == "tray: answered C")
+	check("DESK (T1 correction loop): the wrong value is REJECTED, naming it, and stays open", _outcome("task.desk") == ""
+		and Shift.task_status("task.desk").code == "requires_correction" and (Shift.ws.d.tasks["task.desk"].rejection.lines as Array).has("tray: answered C"),
+		Shift.task_status("task.desk"))
+	run("do submit task=task.desk tray=D")
+	check("...corrected and submitted again: ACCEPTED (complete)", _outcome("task.desk") == "complete")
+	run(sp % ["effect assign_task task=task.desk", "2", 1] + "\ndo place to=rcpt.archive_tray_d n=1\ndo submit task=task.desk tray=C\nadvance 00:41")
+	check("...never corrected: INCORRECT at the audit", _outcome("task.desk") == "incorrect" and String(_obj("task.desk", "reply").detail) == "tray: answered C")
 	run(sp % ["effect assign_task task=task.desk", "2", 1] + "\nadvance 00:33\ndo place to=rcpt.archive_tray_d n=1\ndo submit task=task.desk tray=D")
 	check("DESK: reported after the deadline -> LATE", _outcome("task.desk") == "late")
 	# fail_when

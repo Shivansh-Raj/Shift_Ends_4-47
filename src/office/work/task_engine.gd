@@ -26,6 +26,13 @@ extends RefCounted
 ##   reply   {field, equals: value | {"fact": path}}            the submitted value equals the expectation (desk)
 ##   attend  {meeting}                                          the meeting's state is attended (calendar: Phase 5)
 ##   custom  {check, args}                                      named checks in CUSTOM (escape hatch; keep rare)
+## T1 (2026-12-25):
+##   state   {when: Condition, label}                           a world fact holds (lights off, projector on, seats laid)
+##   inspect {target, label}                                    the employee checked that object (the inspect action)
+##   send    {doc, version, to}                                 sent through the Files app (send_file); the LAST version sent counts
+## CORRECTION LOOP (desk tasks; "correctable": false to opt out): a submission that does not pass is REJECTED with the
+## failing lines (inst.rejection) and stays active; fix and submit again until audit_at. Still rejected at audit_at =
+## INCORRECT. Accepted the moment a submission passes.
 ## Engine rule: no Node here.
 
 const SOURCES := ["mail", "meeting", "colleague", "device", "environment"]
@@ -34,7 +41,7 @@ const OUTCOMES := ["complete", "late", "incorrect", "failed"]
 const TYPES := {
 	"print": ["doc", "version", "copies", "job_ref"], "deliver": ["doc", "version", "copies", "dest"],
 	"file": ["doc", "version", "copies", "target"], "submit": [], "reply": ["field", "equals"], "attend": ["meeting"],
-	"custom": ["check"],
+	"custom": ["check"], "state": ["when", "label"], "inspect": ["target", "label"], "send": ["doc", "version", "to"],
 }
 const CUSTOM := ["completed_before"]
 
@@ -68,6 +75,8 @@ static func check_objective(o: Variant, w: String, content: Node) -> PackedStrin
 		out.append("%s: objective %s needs copies > 0" % [w, o.id])
 	if t == "custom" and not (String(o.get("check", "")) in CUSTOM):
 		out.append("%s: objective %s: unknown custom check '%s'" % [w, o.id, o.get("check", "")])
+	if t == "state" and o.has("when"):
+		out.append_array(Conditions.check_shape(o.when, "%s objective %s" % [w, o.id]))
 	return out
 
 
@@ -133,8 +142,19 @@ func submit(id: String, values: Dictionary) -> void:
 	(inst.claims as Array).append({"t": ws.t(), "values": values.duplicate(true)})
 	if String(def_of(id).get("settle", "world")) == "desk":
 		inst.submitted_t = ws.t()
-		_evaluate(id)
-		settle(id)
+		var all_ok := _evaluate(id)
+		if all_ok or not bool(def_of(id).get("correctable", true)):
+			inst.erase("rejection")
+			settle(id)
+		else:
+			var d := def_of(id)
+			var lines: Array = []
+			for o: Dictionary in d.get("objectives", []):
+				var r: Dictionary = inst.objectives[o.id]
+				if not r.ok and String(o.type) != "submit":
+					lines.append(String(r.detail))
+			inst.rejection = {"t": ws.t(), "lines": lines}
+			_note(id, "rejected")
 	else:
 		_note(id, "claimed")
 
@@ -234,10 +254,33 @@ func eval_objective(o: Dictionary, task_id: String) -> Dictionary:
 			var got: Variant = null if claims.is_empty() else (claims.back().values as Dictionary).get(String(o.field), null)
 			var want_v: Variant = facts.call(String(o.equals.fact)) if o.equals is Dictionary else o.equals
 			var ok2 := got != null and str(got) == str(want_v)
-			return {"ok": ok2, "progress": got != null, "detail": "%s: answered %s" % [o.field, "nothing" if got == null else str(got)]}
+			return {"ok": ok2, "progress": got != null, "detail": "%s: answered %s" % [String(o.get("label", o.field)), "nothing" if got == null else str(got)]}
 		"attend":
 			var st2: Variant = facts.call("%s.state" % o.meeting)
 			return {"ok": st2 == "attended", "progress": st2 != null, "detail": "meeting %s: %s" % [o.meeting, str(st2)]}
+		"state":
+			var ok4 := Conditions.eval(o.when, facts, {"task": task_id})
+			return {"ok": ok4, "progress": ok4, "detail": "%s: %s" % [String(o.label), "done" if ok4 else "not yet"]}
+		"inspect":
+			var seen := (ws.d.get("inspected", {}) as Dictionary).has(String(o.target))
+			return {"ok": seen, "progress": seen, "detail": "%s: %s" % [String(o.label), "checked" if seen else "not checked"]}
+		"send":
+			# what the recipient holds is the LAST version sent to them (a wrong one can be put right by sending the right one;
+			# earlier wrong sends are shown, not counted against you)
+			var docv := String(o.doc)
+			var ver2 := docs.resolve(docv, String(o.version), ws.t())
+			var last := ""
+			var wrong2 := 0
+			for e: Dictionary in ws.d.get("sent", []):
+				if String(e.doc) == docv and String(e.to) == String(o.to):
+					last = String(e.version)
+					if String(e.version) != ver2:
+						wrong2 += 1
+			var ok5 := last == ver2
+			var det := "%s v%s at %s" % [docs.title(docv), last if last != "" else "-", _place_label(String(o.to))]
+			if last != "" and not ok5:
+				det += " (needs v%s)" % ver2
+			return {"ok": ok5, "have": 1 if ok5 else 0, "want": 1, "wrong": 0 if ok5 else (1 if last != "" else 0), "progress": last != "", "detail": det}
 		"custom":
 			if o.check == "completed_before":
 				var since := int(inst.get("all_ok_since", -1))

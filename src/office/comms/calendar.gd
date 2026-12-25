@@ -74,6 +74,17 @@ func accept(id: String) -> void:
 	var e: Dictionary = ws.d.calendar.get(id, {})
 	if not e.is_empty() and String(e.accepted_by) == "":
 		e.accepted_by = "you"
+	if not e.is_empty():
+		e.response = "accepted"                     # T1: the fact mtg.<id>.response (accepted | declined)
+
+
+## T1: decline an invitation. A declined meeting is never recorded as missed.
+func decline(id: String) -> void:
+	var e: Dictionary = ws.d.calendar.get(id, {})
+	if e.is_empty() or String(e.state) != "scheduled":
+		return
+	e.response = "declined"
+	e.accepted_by = ""
 
 
 func remind(id: String, minutes: int) -> void:
@@ -90,6 +101,12 @@ func check_attendance(id: String) -> void:
 	if e.is_empty() or e.state != "scheduled":
 		return
 	var c := block(id)
+	if String(e.get("response", "")) == "declined":
+		e.state = "declined"
+		trace_fn.call({"kind": "calendar", "t": ws.t(), "meeting": id, "what": "declined"})
+		return
+	if not bool(c.get("track", true)):
+		return                                      # T1: a scheduling-only entry (no attendance)
 	if String(ws.d.player.room) == String(c.room):
 		e.state = "attended"
 	else:

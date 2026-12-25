@@ -17,5 +17,10 @@
   },
   "drawer": [
     "item.access_card"
-  ]
+  ],
+  "departments": {
+    "dept.legal": "Legal",
+    "dept.hr": "Human Resources",
+    "dept.facilities": "Facilities"
+  }
 }
