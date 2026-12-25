@@ -75,15 +75,31 @@ func prompt(_ctx: Dictionary) -> Dictionary:
 	if not job.is_empty():
 		return {"info": "Printing %d × %s v%s%s… %ds" % [int(job.copies), Shift.docs.title(job.doc), job.version,
 			" (%s)" % job.job_ref if job.job_ref != "" else "", maxi(0, int(job.t_done) - Shift.ws.t())]}
+	var echo := _replay_line()
 	var s := selected()
 	if s.is_empty():
-		return {"info": "No documents waiting. Send them from your desk."}
+		return {"info": "No documents waiting. Send them from your desk." + echo}
 	var ref := current_ref()
 	var p := {"primary": "Release %d × %s v%s · job ref %s" % [copies, Shift.docs.title(s.doc), s.version, ref if ref != "" else "NONE"],
 		"secondary": "Change job reference", "info": "Wheel: copies" + ("" if ref != "" else " · with no reference, copies count for no assignment")}
 	if queue().size() > 1:
 		p["hold"] = "Next document (%d waiting)" % queue().size()
 	return p
+
+
+## R1: the printer's log shows a job released by 0447 (your own job, again). Reading it is the sighting.
+func _replay_line() -> String:
+	var r: Dictionary = Shift.ws.d.get("replay", {})
+	var e: Dictionary = r.get("printer_echo", {})
+	if e.is_empty() or String(e.printer) != String(printer.object_id):
+		return ""
+	for j: Dictionary in Shift.ws.d.print_jobs:
+		if String(j.id) == String(e.job):
+			if String((r.get("active", {}) as Dictionary).get("stage", "")) == "printer":
+				Shift.replay_report("printer", true)
+			return "\nLast job: %d × %s v%s%s · released %s · user 0447" % [int(j.copies), Shift.docs.title(j.doc), j.version,
+				" (%s)" % j.job_ref if String(j.job_ref) != "" else "", ShiftTime.format_12h(int(j.t_sent))]
+	return ""
 
 
 func primary(_ctx: Dictionary) -> void:

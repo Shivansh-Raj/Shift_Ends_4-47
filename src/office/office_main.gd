@@ -22,6 +22,7 @@ var inspector: ShiftInspector
 var console: DevConsole
 var sequences: SequenceRunner
 var audio: AudioDirector
+var replay_view: ReplayView
 var pause_card: Control
 var _caption: Label
 var _fade: ColorRect
@@ -50,6 +51,11 @@ func _ready() -> void:
 	sequences.hud = hud
 	sequences.overlay = _fade
 	add_child(sequences)
+	if w:
+		replay_view = ReplayView.new()               # R1: the Replay (where a sighting can be seen; your route is remembered)
+		replay_view.name = "ReplayView"
+		replay_view.world = w
+		w.add_child(replay_view)
 	if not Game.is_test:
 		audio = AudioDirector.new()                # H1: the building's hum (and its absence)
 		audio.name = "AudioDirector"

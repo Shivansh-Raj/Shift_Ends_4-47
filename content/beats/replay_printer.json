@@ -1,0 +1,12 @@
+{
+ "_doc": "R1 stage 3 (imitation): your own last print job appears again in the printer's log, released by 0447 at a time you were somewhere else. Logged, never printed: it counts for no assignment. Only while you are not in that printer's room.",
+ "id": "beat.replay_printer",
+ "weight": 4,
+ "once": true,
+ "group": "replay",
+ "group_gap": 1200,
+ "from": "01:45",
+ "until": "03:30",
+ "when": {"all": [{"fact": "replay.prints", "gte": 1}, {"fact": "player.room", "ne": "room.copy"}, {"fact": "replay.active", "eq": ""}]},
+ "effects": [{"type": "replay", "stage": "printer"}]
+}

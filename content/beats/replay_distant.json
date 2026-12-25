@@ -1,0 +1,12 @@
+{
+ "_doc": "R1 stage 1 (distant): a figure stands on a point of YOUR route from 15-120 minutes ago, facing the way you went. Seen at range, never close, never chasing. Needs enough of your route to echo. Group 'replay': at most one sighting every 20 minutes.",
+ "id": "beat.replay_distant",
+ "weight": 4,
+ "cooldown": 1500,
+ "group": "replay",
+ "group_gap": 1200,
+ "from": "00:30",
+ "until": "01:45",
+ "when": {"all": [{"fact": "replay.echo_points", "gte": 6}, {"fact": "replay.active", "eq": ""}]},
+ "effects": [{"type": "replay", "stage": "distant"}]
+}

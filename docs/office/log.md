@@ -757,3 +757,22 @@ None of the five contains a supernatural event; LEG-2345's v4 is credited to "Wo
 **The gate asks you to judge (by playing):** does it read as procedure, not padding? Do the reasons escalate believably? Are the ambient beats rare and fair? Try the door at any time.
 
 **Regression:** all suites green except `stability` once in the full run (bot soft-lock on a runner stall seed, passes alone; runner code untouched, load-dependent flake).
+
+## 2026-12-25 — R1: the Replay, lightweight (stages 1–3)
+
+Never stated: your own night, repeated by something, a little later. Built on the H1 director (no chase, never while busy, never in a meeting, one sighting per 20 minutes via the `replay` group gap).
+
+**Memory (engine, `src/office/horror/replay_engine.gd`, saved in `WorldState.replay`):** sparse breadcrumbs of where you walked (one per 1.5 m: time, position, heading, room; capped), your print jobs, your lift rides, and a log of every sighting (stage, seen or not, what of yours it replayed). Facts for beats: `replay.echo_points`, `replay.prints` (old enough), `replay.rides`, `replay.away_s`, `replay.active`, `replay.seen_<stage>`.
+
+**The figure:** a seventh character on the attendee rig, `self`: your grey jacket and lanyard (badge 0447), an unremarkable tired face kept down, never watching you. A standing mode (legs straightened, arms hanging) for the distant stage; seated for the desk.
+
+| Stage | Beat (window) | What you see | Exit |
+|---|---|---|---|
+| distant | `beat.replay_distant` (00:30–01:45) | standing on a point of YOUR route from 15–120 min ago (about 12 m away), facing the way you walked; placed only where you were not looking | seen for 1.8 s or approached within 6 m: steps on along your route (never toward you), gone when out of sight; unseen, lapses |
+| desk | `beat.replay_desk` (01:00–02:30, after 3 min away) | seated at your desk, head down, typing, seen from across the floor | seen: the pod lights flicker and the chair is empty |
+| printer | `beat.replay_printer` (01:45–03:30, once) | your own last job again: display `JOB COMPLETE 5/5 · OPS-1215 · USER 0447`, panel log "released 1:50 AM · user 0447"; the printer runs empty for a few seconds | LOGGED, never printed: counts for no assignment |
+| lift | `beat.replay_lift` (01:45–03:30, once) | step into the lift: the button for the other floor is already lit (and chosen) | goes out when you step out or ride |
+
+**Tests:** `tests/office_r1_test` (30 checks): breadcrumbs and echo age, distant placement on your route and out of view, seen → leaves without approaching, unseen → lapses, desk sighting and flicker exit, printer imitation counts for nothing, lift button, the 20-minute rule, busy gating, save/load. Screenshots: `spike/office_r1_shots`.
+
+**The gate question (for the combined playtest):** do you recognise your own route?

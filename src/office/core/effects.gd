@@ -24,6 +24,7 @@ extends RefCounted
 ## H1 types (the horror channel: atmosphere only, never a task or a rule):
 ##   light_fx {room, fx: "dim"|"flicker", secs} (the room's lights ease, then come back by themselves; the switch is untouched)
 ##   hum {state: "missing", secs} (the building's hum drops out, then returns) · sequence {sequence} (a scripted moment)
+## R1: replay {stage: distant|desk|printer|lift} (a Replay sighting; see ReplayEngine)
 ## Text fields (record, announce, compliance_notice, dispatch_usher) take {{name}} templates from ctx.vars (task outcomes pass ref, title, outcome,
 ## objective_failures). Later phases add theirs to TYPES (the validator rejects anything unknown).
 
@@ -35,10 +36,11 @@ const TYPES := {
 	"spawn_stack": ["doc", "version", "copies", "at"], "queue_print": ["doc", "version"],
 	"issue_policy": ["policy"], "revoke_policy": ["policy"], "compliance_notice": ["text"], "dispatch_usher": ["room", "reason"],
 	"revise_mail": ["mail"], "invite": ["meeting"], "pin": ["kind", "id"], "install_app": ["app"],
-	"audit_mail": [], "light_fx": ["room", "fx", "secs"], "hum": ["state", "secs"], "sequence": ["sequence"],
+	"audit_mail": [], "replay": ["stage"], "light_fx": ["room", "fx", "secs"], "hum": ["state", "secs"], "sequence": ["sequence"],
 }
 
 var ws: WorldState
+var replay: ReplayEngine           ## R1 (set by Shift)
 var clock: Clock
 var scheduler: Scheduler
 var fire_event: Callable           ## (event_id, ctx) -> void: set by Shift (EventEngine.fire)
@@ -75,6 +77,8 @@ static func check_shape(e: Variant, where: String) -> PackedStringArray:
 		out.append("%s: light_fx secs must be 1..60 (effects come back by themselves)" % where)
 	if t == "hum" and (String((e as Dictionary).get("state", "")) != "missing" or int((e as Dictionary).get("secs", 0)) < 1 or int((e as Dictionary).get("secs", 0)) > 60):
 		out.append("%s: hum needs state 'missing' and secs 1..60" % where)
+	if t == "replay":
+		out.append_array(ReplayEngine.check_effect(e as Dictionary, where))
 	if t == "amend_task" and not ((e as Dictionary).get("patch", null) is Dictionary):
 		out.append("%s: amend_task patch must be an object" % where)
 	return out
@@ -179,6 +183,9 @@ func _apply_one(e: Dictionary, ctx: Dictionary) -> void:
 		"compliance_notice":
 			(ws.d.compliance_notices as Array).append({"t": ws.t(), "text": _fill(String(e.text), ctx)})
 			notes.append({"kind": "compliance", "text": _fill(String(e.text), ctx)})
+		"replay":                                          # R1: a Replay sighting (ReplayEngine decides what of yours it echoes)
+			if replay:
+				replay.start(String(e.stage), String(ctx.get("source", "")))
 		"light_fx":
 			var lr: Dictionary = ws.room(String(e.room))
 			lr["lightfx"] = String(e.fx)

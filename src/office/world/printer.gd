@@ -113,6 +113,7 @@ func _process(_dt: float) -> void:
 	if job.is_empty():
 		if _job_id != "":
 			_finish_job()
+		_replay_echo()
 		return
 	if String(job.id) != _job_id:
 		_job_id = String(job.id)
@@ -148,6 +149,25 @@ func _feed_sheet(n: int) -> void:
 	t.parallel().tween_property(sheet, "rotation", Vector3(0, yaw, 0), 0.3)
 	_sheets.append(sheet)
 	Juice.play("pr_paper", -22.0, randf_range(0.9, 1.1))
+
+
+## R1 (the Replay, imitation): a job of yours in this printer's log again, released by 0447. The display says so and the
+## printer runs for a few seconds, empty (heard from the corridor); nothing comes out.
+var _echo_id := ""
+
+
+func _replay_echo() -> void:
+	var e: Dictionary = (Shift.ws.d.get("replay", {}) as Dictionary).get("printer_echo", {})
+	if e.is_empty() or String(e.printer) != String(object_id) or String(e.job) == _echo_id:
+		return
+	_echo_id = String(e.job)
+	for j: Dictionary in Shift.ws.d.print_jobs:
+		if String(j.id) == _echo_id:
+			display.text = "JOB COMPLETE %d/%d%s · USER 0447" % [int(j.copies), int(j.copies), (" · " + String(j.job_ref)) if String(j.job_ref) != "" else ""]
+			display.modulate = Color(0.55, 0.9, 0.7)
+	if hum and Shift.ws.t() - int(e.t) < 60:
+		hum.play()
+		get_tree().create_timer(6.0).timeout.connect(func() -> void: if hum and _job_id == "": hum.stop())
 
 
 func _finish_job() -> void:

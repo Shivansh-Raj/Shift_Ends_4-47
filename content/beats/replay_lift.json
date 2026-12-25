@@ -1,0 +1,12 @@
+{
+ "_doc": "R1 stage 3 (imitation): the next time you step into the lift, the button for the floor you were about to choose is already lit. It rode there before you. Needs one ride of your own.",
+ "id": "beat.replay_lift",
+ "weight": 3,
+ "once": true,
+ "group": "replay",
+ "group_gap": 1200,
+ "from": "01:45",
+ "until": "03:30",
+ "when": {"all": [{"fact": "replay.rides", "gte": 1}, {"fact": "replay.active", "eq": ""}]},
+ "effects": [{"type": "replay", "stage": "lift"}]
+}

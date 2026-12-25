@@ -19,16 +19,19 @@ const PROFILES := {
 	"silent": {"blink": [6.0, 9.0], "blink_t": 0.2, "lid": 0.18, "speed": 1.0, "slump": 0.02, "lower": 0.48, "writes": false, "watch": 0.0, "eyes_lag": 0.15, "breath": 0.2},
 	"familiar": {"blink": [4.0, 6.5], "blink_t": 0.17, "lid": 0.1, "speed": 1.4, "slump": 0.0, "lower": 0.1, "writes": true, "watch": 0.65, "eyes_lag": 0.1, "breath": 0.25},
 	"unidentified": {"blink": [0.0, 0.0], "blink_t": 0.0, "lid": 0.0, "speed": 0.35, "slump": -0.02, "lower": 0.0, "writes": false, "watch": 1.0, "eyes_lag": 0.0, "breath": 0.2},
+	# R1: the Replay. Your posture at your desk: head down over the work, typing; it never looks at you.
+	"self": {"blink": [3.5, 6.0], "blink_t": 0.2, "lid": 0.2, "speed": 1.0, "slump": 0.05, "lower": 0.38, "writes": true, "watch": 0.0, "eyes_lag": 0.1, "breath": 0.2},
 }
 ## Who they are, as far as a badge and a glance can tell (identities are original; no lore implied).
 const BADGES := {"manager": "VARGA · 0118", "tired": "OKONJO · 0392", "smiling": "PELL · 0251", "silent": "",
-	"familiar": "0446", "unidentified": ""}
+	"familiar": "0446", "unidentified": "", "self": "0447"}
 const NOTES := {"manager": "Operations. He has not looked away from you.", "tired": "Accounts. Eyes half-closed; a pen that never moves.",
 	"smiling": "HR. The smile has not changed since you arrived.", "silent": "No badge. Head down. Hands folded.",
 	"familiar": "The name on the badge is worn away. Only the number is left: 0446. You know this face.",
-	"unidentified": "The badge is turned face-down."}
+	"unidentified": "The badge is turned face-down.", "self": ""}
 
 @export var who := "manager"
+@export var standing := false      ## R1: the seated rig stood up (legs straight, arms hanging); used by the Replay
 var skel: Skeleton3D
 var focus := Vector3.ZERO          ## where the meeting's attention is (world): the speaker's chair, the documents
 var player: Node3D                 ## set by the meeting; null = nobody to watch
@@ -77,9 +80,13 @@ func _ready() -> void:
 		if gpu:
 			mi.material_override = ArtLib.mat("attendee_body" if mi.name.begins_with("body_") else "face_" + who)
 			mi.set_instance_shader_parameter("rim", 0.0)
-	for n in ["hips", "spine", "chest", "neck", "head", "eye.L", "eye.R", "lid.L", "lid.R", "clav.R", "uarm.R", "farm.R", "clav.L", "uarm.L"]:
+	for n in ["hips", "spine", "chest", "neck", "head", "eye.L", "eye.R", "lid.L", "lid.R", "clav.R", "uarm.R", "farm.R", "clav.L", "uarm.L",
+			"farm.L", "hand.L", "hand.R", "thigh.L", "thigh.R", "shin.L", "shin.R", "foot.L", "foot.R"]:
 		_b[n] = skel.find_bone(n)
 		_rest[n] = skel.get_bone_global_rest(_b[n])
+	if standing:
+		# the rig is built seated (hips on a 0.50 m seat, thighs forward): straighten the legs and lift it by a thigh's length
+		node.position.y = ((_rest["shin.L"] as Transform3D).origin - (_rest["thigh.L"] as Transform3D).origin).length()
 	_blink_at = _rng.randf_range(0.5, 4.0)
 	_glance_at = _rng.randf_range(10.0, 25.0)
 	_badge()
@@ -157,12 +164,34 @@ func _process(dt: float) -> void:
 	for s in ["L", "R"]:
 		var r_lid := r_head * Quaternion(Vector3.RIGHT, deg_to_rad(68.0) * lid)        # the lid bone sits at the eye centre
 		_pose("lid." + s, "head", r_lid, r_head)
+	if standing:
+		_stand_pose(r_chest)
+		return
 	# ---- arms stay on the table (they do not follow the chest), the right forearm writes
 	_pose("clav.R", "chest", Quaternion.IDENTITY, r_chest)
 	_pose("clav.L", "chest", Quaternion.IDENTITY, r_chest)
 	if bool(p.writes):
 		var w := Quaternion(Vector3.UP, sin(_t * 7.3) * 0.035 + sin(_t * 1.1) * 0.05) * Quaternion(Vector3.RIGHT, sin(_t * 11.0) * 0.012)
 		_pose("farm.R", "uarm.R", w, Quaternion.IDENTITY)
+
+
+## R1: standing. Thighs swing down to vertical, shins and feet keep their rest (world) orientation, the arms hang at the
+## sides with a slight bend. A still pose: the Replay does not walk in front of you (horror_direction.md: lightweight).
+func _stand_pose(r_chest: Quaternion) -> void:
+	var r_thigh := Quaternion(Vector3.RIGHT, PI * 0.5)
+	for s in ["L", "R"]:
+		_pose("thigh." + s, "hips", r_thigh, Quaternion.IDENTITY)
+		_pose("shin." + s, "thigh." + s, Quaternion.IDENTITY, r_thigh)
+		_pose("foot." + s, "shin." + s, Quaternion.IDENTITY, Quaternion.IDENTITY)
+		_pose("clav." + s, "chest", Quaternion.IDENTITY, r_chest)
+		var u_dir := ((_rest["farm." + s] as Transform3D).origin - (_rest["uarm." + s] as Transform3D).origin).normalized()
+		var f_dir := ((_rest["hand." + s] as Transform3D).origin - (_rest["farm." + s] as Transform3D).origin).normalized()
+		var side := -1.0 if s == "R" else 1.0
+		var r_u := Quaternion(u_dir, Vector3(side * 0.08, -1.0, 0.02).normalized())
+		var r_f := Quaternion(f_dir, Vector3(side * 0.04, -1.0, 0.12).normalized())
+		_pose("uarm." + s, "clav." + s, r_u, r_chest)
+		_pose("farm." + s, "uarm." + s, r_f, r_u)
+		_pose("hand." + s, "farm." + s, r_f, r_f)
 
 
 ## A bone's pose from the extra GLOBAL rotation it has (r_self) and its parent has (r_parent), on top of the rest pose.

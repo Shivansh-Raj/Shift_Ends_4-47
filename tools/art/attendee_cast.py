@@ -36,6 +36,13 @@ CAST = {
         eyes=(0.43, 0.11, 0.0205), skin=(0.80, 0.73, 0.66), lips=(0.62, 0.46, 0.44), brows=None, brow_w=0.0,
         iris=(0.20, 0.20, 0.21), under=0.05, stubble=0.0, lines=0.0, hair="slick", hair_col=(0.15, 0.13, 0.11),
         shirt="shirt_white", outer="jacket_brown", tie="tie_dark", legs="trousers_charcoal", skin_cell="skin_light", hands="flat", lanyard=True),
+    # R1: not an attendee. The Replay: the protagonist's own clothes (the grey jacket of the first-person sleeves, the
+    # lanyard), an unremarkable tired face that is never shown clearly (always at range, from behind, or through glass).
+    "self": dict(
+        face=dict(w=0.38, el=-0.43, smile=0.0, nose=1.0, socket=1.15, brow=0.9, cheek=0.45, rx=0.082, ry=0.097, rz=0.120, jaw=0.15),
+        eyes=(0.37, 0.11, 0.0205), skin=(0.70, 0.58, 0.49), lips=(0.50, 0.33, 0.31), brows=(0.22, 0.17, 0.13), brow_w=1.0,
+        iris=(0.25, 0.25, 0.25), under=0.7, stubble=0.35, lines=0.3, hair="short", hair_col=(0.18, 0.14, 0.11),
+        shirt="shirt_white", outer="blazer_grey", tie=None, legs="trousers_charcoal", skin_cell="skin_light", hands="flat", lanyard=True),
 }
 
 HAIRLINE = 0.60          # elevation of the front hairline (mesh and paint agree)

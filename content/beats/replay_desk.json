@@ -1,0 +1,12 @@
+{
+ "_doc": "R1 stage 2 (recognition): seated at YOUR desk, in your posture, typing; seen from across the floor or through the pod gap while you are away. Only after you have been away from the desk pod for at least 3 minutes.",
+ "id": "beat.replay_desk",
+ "weight": 5,
+ "cooldown": 2400,
+ "group": "replay",
+ "group_gap": 1200,
+ "from": "01:00",
+ "until": "02:30",
+ "when": {"all": [{"fact": "replay.away_s", "gte": 180}, {"fact": "replay.active", "eq": ""}]},
+ "effects": [{"type": "replay", "stage": "desk"}]
+}

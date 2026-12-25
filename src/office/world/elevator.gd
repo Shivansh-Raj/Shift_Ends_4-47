@@ -46,6 +46,10 @@ var _move_from := 0.0
 var _move_t := 0.0
 var _move_len := 1.0
 var _anomaly := {}
+var buttons: Array[MeshInstance3D] = []   ## the car panel's floor buttons (R1: one may already be lit)
+var _echo_lit := -1
+var _echo_in := 0.0
+var _echo_prev: Material
 var _anom_shown := false
 
 
@@ -151,7 +155,7 @@ func _build_car() -> void:
 	panel.position = Vector3(W * 0.5 - 0.06, 1.2, D * 0.5 - 0.3)
 	_box(car, Vector3(0.02, 0.5, 0.22), Vector3(W * 0.5 - 0.035, 1.25, D * 0.5 - 0.3), steel, false)
 	for i in floor_heights.size():
-		_box(car, Vector3(0.012, 0.045, 0.045), Vector3(W * 0.5 - 0.05, 1.12 + i * 0.1, D * 0.5 - 0.3), _mat(Color(0.95, 0.85, 0.5), 0.0, 0.4, 0.6), false)
+		buttons.append(_box(car, Vector3(0.012, 0.045, 0.045), Vector3(W * 0.5 - 0.05, 1.12 + i * 0.1, D * 0.5 - 0.3), _mat(Color(0.95, 0.85, 0.5), 0.0, 0.4, 0.6), false))
 		_label(car, str(i + 1), Vector3(W * 0.5 - 0.058, 1.12 + i * 0.1, D * 0.5 - 0.36), 0.0012, Color(0.1, 0.1, 0.1), -PI * 0.5)
 	panel.prompt_fn = _panel_prompt
 	panel.primary_fn = _panel_press
@@ -303,6 +307,7 @@ func _arrive() -> void:
 # ------------------------------------------------------------------------------------------------ running
 
 func _physics_process(dt: float) -> void:
+	_replay_echo(dt)
 	match state:
 		"opening":
 			doors = move_toward(doors, 1.0, dt / DOOR_T)
@@ -382,6 +387,30 @@ func _play_anomaly() -> void:
 			occupancy.text = String(_anomaly.get("text", "OCCUPANCY 2"))
 		"announce":
 			Shift.announced.emit(String(_anomaly.get("text", "")))
+
+
+## R1 (the Replay, imitation): step into the car and the button for the floor you were about to choose is already lit.
+## It rode there before you. The light goes out when the car leaves or you step out; it changes nothing.
+func _replay_echo(dt: float) -> void:
+	if not Shift.active or Shift.ws == null:
+		return
+	var e: Dictionary = (Shift.ws.d.get("replay", {}) as Dictionary).get("lift_echo", {})
+	var armed := not e.is_empty() and bool(e.get("armed", false)) and String(e.get("lift", "")) == String(object_id)
+	var inside := armed and _player_inside() and state != "moving"
+	if inside and _echo_lit < 0:
+		_echo_lit = (floor_i + 1) % floor_heights.size()
+		selected = _echo_lit
+		_echo_prev = buttons[_echo_lit].material_override
+		buttons[_echo_lit].material_override = _mat(Color(1.0, 0.75, 0.35), 0.0, 0.4, 3.0)
+		_echo_in = 0.0
+	elif _echo_lit >= 0 and (not armed or not _player_inside() or state == "moving"):
+		buttons[_echo_lit].material_override = _echo_prev
+		var seen := _echo_in >= 0.8 or state == "moving"
+		_echo_lit = -1
+		if armed:
+			Shift.replay_report("lift", seen)
+	if _echo_lit >= 0:
+		_echo_in += dt
 
 
 func _player() -> OfficePlayer:

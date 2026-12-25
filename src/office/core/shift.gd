@@ -69,6 +69,7 @@ var tasks: TaskEngine
 var policies: PolicyEngine
 var horror: HorrorDirector         ## H1
 var exit: ExitEngine               ## H2
+var replay: ReplayEngine           ## R1: what the Replay remembers of your night
 var busy: Dictionary = {}          ## H1: key -> true while the player is using something (workstation, printer panel, phone): not saved
 var _exit_res: Dictionary = {}     ## H2: the answer to this action's exit attempt (see _feasibility)
 var locks := 0                     ## H1: how many sequences hold the player's body right now
@@ -153,6 +154,9 @@ func _build(state: WorldState) -> void:
 	horror.busy_fn = busy_reasons
 	horror.place_tags_fn = func(rid: String) -> Array: return (places.get(rid, {}) as Dictionary).get("tags", [])
 	horror.enabled = not (OS.get_cmdline_user_args().has("--nohorror") or OS.get_cmdline_args().has("--nohorror"))
+	replay = ReplayEngine.new()
+	replay.setup(ws, effects.notes, _log)
+	effects.replay = replay
 	exit = ExitEngine.new()
 	exit.setup(ws, Content.exit_cfg, fact, _log, places)
 	exit.status_fn = func(id: String) -> Dictionary: return task_status(id)
@@ -225,6 +229,7 @@ func _after_time() -> void:
 	policies.tick()
 	var m := ws.t() / 60
 	horror.expire()
+	replay.expire()
 	if m != _minute:
 		_minute = m
 		events.check_when()
@@ -517,6 +522,7 @@ func _apply_action(a: Dictionary) -> void:
 		"print":
 			var j := printing.release(String(g.printer), places[String(g.printer)], String(g.doc), str(g.version), int(g.copies), String(g.get("job_ref", "")))
 			_work("Released %d × %s v%s on %s%s" % [int(j.copies), docs.title(j.doc), j.version, _label(j.printer), _ref(j.job_ref)])
+			replay.note_print(j)
 			effects.notes.append({"kind": "items"})
 		"read":
 			ws.d.read[String(g.get("notice", ""))] = ws.t()
@@ -588,6 +594,7 @@ func _apply_action(a: Dictionary) -> void:
 			var lr := lift(String(g.lift))
 			lr.floor = int(g.to)                       # registered at the press; the car's travel animates it
 			lr.rides = int(lr.rides) + 1
+			replay.note_ride(String(g.lift), int(g.to))
 			_work("Took %s to Floor %d" % [_label(String(g.lift)), int(g.to)])
 		"submit":
 			var vals: Dictionary = g.duplicate()
@@ -693,6 +700,8 @@ func fact(path: String) -> Variant:
 			return policies.provenance(pid).get(seg[2], null)
 		"exit":
 			return exit.fact(seg[1]) if seg.size() > 1 else null
+		"replay":
+			return replay.fact(seg[1], desk_room()) if seg.size() > 1 else null
 		"held":
 			var h := items.held()
 			if h == "":
@@ -813,6 +822,25 @@ func restore(data: Dictionary) -> void:
 # ------------------------------------------------------------------------------------------------------------ trace
 
 ## H1: the presentation says what the player is busy with; the HorrorDirector never fires over it.
+## R1: the room of the player's own desk (narrative.desk_room; the desk pod by default).
+func desk_room() -> String:
+	return String(Content.narrative.get("desk_room", "room.desk_pod"))
+
+
+## R1: a room's lights flicker for a moment (the dark covers the Replay leaving). Atmosphere only.
+func horror_cover(room: String) -> void:
+	if ws == null:
+		return
+	effects.apply([{"type": "light_fx", "room": room, "fx": "flicker", "secs": 3}], {"source": "replay"})
+	_flush_notes()
+
+
+## R1: the presentation reports how a Replay sighting ended (seen = the player looked at it).
+func replay_report(stage: String, seen: bool, ref := "") -> void:
+	if ws:
+		replay.report(stage, seen, ref)
+
+
 func set_busy(key: String, on: bool) -> void:
 	if on:
 		busy[key] = true
