@@ -900,3 +900,19 @@ The signature sequence, once a night. **STM-0340** (HR, 03:40; or at once with a
 **Tests:** `tests/office_h9_test` (24 checks): an untouched full night runs from 23:00 to the 04:44 stall with no error, ~10 beats and no lock left; golden path A (sit) and B (door) from Reception; the card's text with and without reading; the reader's note of what you read. `office_h2` updated for the ending. Screenshots: `spike/office_h9_shots`.
 
 **The final gate (manual):** a full night, start to finish. Does the ending land? Do readers and skippers both get an ending that makes sense?
+
+## 2026-12-25 — H8: meetings, played (the 1:00 AM quick sync)
+
+(Asked for as "H10": the plan has no H10, so this is the one phase left, H8.)
+
+**EncounterRunner** (`src/office/meeting/encounter_runner.gd`; PLAN 3.6): a meeting's `play` block, beats run on game time: `say`, `wait` (secs or until the start), `ask` (checked against your night: `right_fact`), `choose`, `moment` (a group moment in the room), `outcome`. State saved in `WorldState.meetings_play`; saving is refused while one runs (D13). The `answer` action replies.
+
+**The 1:00 AM sync** (`content/meetings/sync_0100.json`): it plays only if you SIT in the free chair (`seat.307_you`, the seventh) from 00:50 to 01:12. Never sit and it is attendance only, as before, so the golden hour's audits are untouched (tested). Seated: it waits for 1:00; Varga opens ("Good. Everyone's here."), a word on Printer 01; the question, "The revised Q4 for Room 204: how many copies have you delivered?" (Four / Five / None yet / I'm not sure, checked against the copies at Room 204: right, wrong or unanswered, each a line in the audit); "Thank you, 0447." from 0446, and every head turns to you; "Any other business?": Nothing from me (closed) · Who is that, at the end of the table? (flagged: "Noted.", minuted: no such attendee) · I need to get back to my desk (excused); walk out once seated (left_early, severity 1). Four outcomes plus three answers to the question, all in the audit.
+
+**Dialogue box** (HUD): the speaker and the line; while a question is open, numbered answers, keys 1–4.
+
+**Fixed on the way:** `get_meta(key, null)` still logs an error in Godot 4 when the key is missing (a meeting chair has no desk); guarded with `has_meta`.
+
+**Tests:** `tests/office_h8_test` (19 checks). Screenshot: `spike/office_h8_shots`.
+
+**For a playtest:** is it gameplay rather than a cutscene? Note: the attendees appear only while you are not looking at their seats (F5), so at first you may be speaking into an empty room until you glance away.

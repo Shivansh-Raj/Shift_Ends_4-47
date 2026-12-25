@@ -6,7 +6,7 @@ WHICH="${1:-all}"
 rc=0
 # new class_names only resolve after an import; a scene that fails to parse would otherwise hang forever (hence the alarm)
 "$GODOT" --headless --path . --import 2>&1 | grep -E "SCRIPT ERROR|Parse Error|Compile Error" && echo "IMPORT ERRORS (above)"
-for t in movement combat enemy power echo rules run m2 m3 m4 m5 m6 m7 runbot stability gore events dread story variety menu office_smoke office_walk office_core office_task office_policy office_desk office_paper_slice office_feedback office_meeting office_floors office_t1 office_t2 office_h1 office_h2 office_r1 office_t3 office_r2 office_h3 office_fixes office_h4 office_h5 office_h7 office_h9; do
+for t in movement combat enemy power echo rules run m2 m3 m4 m5 m6 m7 runbot stability gore events dread story variety menu office_smoke office_walk office_core office_task office_policy office_desk office_paper_slice office_feedback office_meeting office_floors office_t1 office_t2 office_h1 office_h2 office_r1 office_t3 office_r2 office_h3 office_fixes office_h4 office_h5 office_h7 office_h9 office_h8; do
   if [ "$WHICH" = "all" ] || [ "$WHICH" = "$t" ]; then
     echo "##### $t tests"
     log="${TMPDIR:-/tmp}/bad_omen_test_$t.log"

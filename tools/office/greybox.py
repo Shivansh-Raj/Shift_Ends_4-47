@@ -10,7 +10,7 @@ SCRIPTS = {
  "desk": "res://src/office/world/desk_station.gd", "occupancy": "res://src/office/world/occupancy.gd",
  "lift": "res://src/office/world/elevator.gd",
  "tclock": "res://src/office/world/time_clock.gd", "secdesk": "res://src/office/world/security_desk.gd", "rdoor": "res://src/office/world/revolving_door.gd",
- "switch": "res://src/office/world/switch.gd", "inspect": "res://src/office/world/inspectable.gd", "lamp": "res://src/office/world/state_lamp.gd", "stamp": "res://src/office/world/stamp_pad.gd", "signin": "res://src/office/world/sign_in_book.gd", "coffee": "res://src/office/world/coffee_machine.gd", "coatpile": "res://src/office/world/coat_pile.gd",
+ "switch": "res://src/office/world/switch.gd", "inspect": "res://src/office/world/inspectable.gd", "lamp": "res://src/office/world/state_lamp.gd", "stamp": "res://src/office/world/stamp_pad.gd", "signin": "res://src/office/world/sign_in_book.gd", "coffee": "res://src/office/world/coffee_machine.gd", "coatpile": "res://src/office/world/coat_pile.gd", "seat": "res://src/office/world/seat.gd",
 }
 ids = {k: f"{i+1}_{k}" for i, k in enumerate(SCRIPTS)}
 out = []
@@ -178,6 +178,8 @@ block(r, "Screen", (3.93, 2.65, 0), (2.2, 0.1, 0.2), rot=-90, model="ProjScreen"
 node("Occupants307", "Node3D", r, "occupancy", room_id="&room.conf_307", appear_unseen=True, id_suffix="_307", table_center="=Vector3(0.5, 0, 0)",
      seats="=PackedVector3Array(1.55, 0, -1.3, 1.55, 0, 0, 1.55, 0, 1.3, -0.55, 0, -1.3, -0.55, 0, 1.3, 0.5, 0, -2.35)",
      facings="=PackedFloat32Array(-90, -90, -90, 90, 90, 0)")
+# H8: the free chair is yours: sit in it during the 1:00 AM sync and you take part (content/meetings/sync_0100.json play)
+node("YouSeat307", "Area3D", r, "seat", pos=(0.5, 0, 2.35), object_id="&seat.307_you", display_name="Chair", tags=["seat", "meeting"])
 
 # ===================================================================== H2: RECEPTION (the way out; docs/office/horror_direction.md)
 # Reception: x 20..32, z -9..0, off Corridor A's north wall. The revolving door is in its north wall; the time clock by it; Security desk.

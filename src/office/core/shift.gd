@@ -77,6 +77,7 @@ var _exit_res: Dictionary = {}     ## H2: the answer to this action's exit attem
 var locks := 0                     ## H1: how many sequences hold the player's body right now
 var mail: MailService
 var calls: CallService             ## T3: the desk phone
+var encounters: EncounterRunner    ## H8: meetings, played
 var calendar: Calendar
 var last_verdict: Dictionary = {}  ## the most recent verdict with something in its trace (inspector)
 var places: Dictionary = {}        ## id -> {kind: receptacle|printer|room|surface, ...}: scene facts, not saved
@@ -154,6 +155,8 @@ func _build(state: WorldState) -> void:
 	effects.calendar = calendar
 	calls = CallService.new()
 	calls.setup(ws, Content.calls, effects, mail, _log)
+	encounters = EncounterRunner.new()
+	encounters.setup(ws, effects, fact, _log, Content.meetings)
 	horror = HorrorDirector.new()
 	horror.setup(ws, effects, fact, _log, Content.horror, Content.beats)
 	horror.busy_fn = busy_reasons
@@ -246,6 +249,7 @@ func _after_time() -> void:
 			events.fire(sid, {"source": "scheduler"})
 	mail.check_when()
 	calls.tick()
+	encounters.tick()
 	for j in printing.tick():
 		_work("Printed %d × %s v%s on %s%s" % [int(j.copies), docs.title(j.doc), j.version, _label(j.printer), _ref(j.job_ref)])
 		effects.notes.append({"kind": "items"})
@@ -509,6 +513,9 @@ func _feasibility(a: Dictionary) -> String:
 		"answer_call":
 			if calls.ringing() == "":
 				return "no_call"
+		"answer":                                      # H8: a reply in a meeting you are playing
+			if encounters.running() == "":
+				return "no_meeting"
 		"file_statement":                              # H7: the exit statement (its scene files it, once)
 			if ws.flag("stm.filed"):
 				return "already_filed"
@@ -564,6 +571,7 @@ func _apply_action(a: Dictionary) -> void:
 	match a.verb:
 		"enter":
 			ws.d.player.room = String(g.get("room", ""))
+			encounters.on_enter(String(g.get("room", "")))  # H8: leaving a meeting you are playing
 			if ws.flag("enc.coat_pile") and not ws.flag("enc.coat_gone") and String(g.get("room", "")) != "room.kitchenette":
 				ws.set_flag("enc.coat_gone")               # H5: you left the room after the Coat Pile: the chair is empty, your coat on it
 				effects.notes.append({"kind": "state", "path": "flag.enc.coat_gone"})
@@ -605,6 +613,7 @@ func _apply_action(a: Dictionary) -> void:
 			ws.d.player.seat = String(g.seat)
 			if ws.flag("end.begun") and not ws.flag("end.path") and String(g.seat) == String(Content.narrative.get("assigned_seat", "")):
 				_end("sit")                                # H9: you sat down at your desk
+			encounters.on_sit(String(g.seat))              # H8: a meeting's seat starts its play
 			if String(g.seat) == String(Content.narrative.get("assigned_seat", "")) and int(ws.d.desk.left_t) >= 0:
 				ws.d.desk.returns = int(ws.d.desk.returns) + 1
 				ws.inc("desk_returns")
@@ -673,6 +682,8 @@ func _apply_action(a: Dictionary) -> void:
 			ws.d.signed[String(g.doc)] = ws.t()
 			g.erase("strokes")                             # kept once in the state, not in every log line
 			_work("Signed %s" % docs.title(String(g.doc)))
+		"answer":
+			encounters.answer(encounters.running(), String(g.get("option", "")))
 		"answer_call":
 			var cid := calls.ringing()
 			g["call"] = cid
@@ -924,7 +935,7 @@ func lift_anomaly(id: String, phase := "ride") -> Dictionary:
 
 ## Checkpoint saves only (design decision D13). Phase 8 adds: never during a meeting or an inspection.
 func safe_to_save() -> bool:
-	return active and ws != null
+	return active and ws != null and (encounters == null or encounters.running() == "")    # H8: never mid-meeting (D13)
 
 
 ## Presentation -> state, right before a save (the player's body is the only thing the scene owns).
@@ -1094,6 +1105,8 @@ func _shift_fact(key: String) -> Variant:
 			return n
 		"records":
 			return (ws.d.compliance_notices as Array).size()
+		"copies_204":                                      # H8: what you actually delivered to Room 204 (tray + table)
+			return items.copies_at("rcpt.tray_204_ext") + items.copies_at("rcpt.table_204")
 	return null
 
 

@@ -1,4 +1,4 @@
-[gd_scene load_steps=24 format=3]
+[gd_scene load_steps=25 format=3]
 
 [ext_resource type="Script" path="res://src/office/world/office_world.gd" id="1_world"]
 [ext_resource type="Script" path="res://src/office/world/room.gd" id="2_room"]
@@ -23,6 +23,7 @@
 [ext_resource type="Script" path="res://src/office/world/sign_in_book.gd" id="21_signin"]
 [ext_resource type="Script" path="res://src/office/world/coffee_machine.gd" id="22_coffee"]
 [ext_resource type="Script" path="res://src/office/world/coat_pile.gd" id="23_coatpile"]
+[ext_resource type="Script" path="res://src/office/world/seat.gd" id="24_seat"]
 
 [node name="OfficeGreybox" type="Node3D"]
 script = ExtResource("1_world")
@@ -948,6 +949,13 @@ id_suffix = "_307"
 table_center = Vector3(0.5, 0, 0)
 seats = PackedVector3Array(1.55, 0, -1.3, 1.55, 0, 0, 1.55, 0, 1.3, -0.55, 0, -1.3, -0.55, 0, 1.3, 0.5, 0, -2.35)
 facings = PackedFloat32Array(-90, -90, -90, 90, 90, 0)
+
+[node name="YouSeat307" type="Area3D" parent="Rooms/Conf307"]
+position = Vector3(0.5, 0.0, 2.35)
+script = ExtResource("24_seat")
+object_id = &"seat.307_you"
+display_name = "Chair"
+tags = PackedStringArray("seat", "meeting")
 
 [node name="Reception" type="Node3D" parent="Rooms"]
 position = Vector3(26.0, 0.0, -4.5)

@@ -226,7 +226,7 @@ func _process(dt: float) -> void:
 	_stance = _pick_stance()
 	paper.visible = player.carry.holding() and not phone_up
 	if prev != _stance and _stance in ["desk", "work"]:
-		desk = player.seat.get_meta("desk", null) if player.seat else null
+		desk = player.seat.get_meta("desk") if player.seat and player.seat.has_meta("desk") else null
 	var f := OfficeCameraRig.fatigue()
 	if _any_input() :
 		cancel_gestures()

@@ -67,6 +67,10 @@ You asked to test everything at once. This brief replaces the separate gates for
 
 - Meet everything you can (finish your work, put paper down, lodge a request at Security, file the handover and the exit statement, wait for the approval, clock out), then try the revolving door after 4:30 (`-- --from=04:15` is the quick way in). Then: walk to your desk and sit, or keep pushing the door. Read things during the night and the ending says more.
 
+## Added: H8 the 1:00 AM meeting, played
+
+- Before 1:00 go to Conference 307 and sit in the free chair (`-- --from=00:48`). Answer with keys 1–4. Try the different endings (close it, ask who is at the end of the table, excuse yourself, or just walk out). Question: is it gameplay, not a cutscene?
+
 ## Known limits
 
 - Greybox. Audio is synthesised; the Replay has no footsteps.

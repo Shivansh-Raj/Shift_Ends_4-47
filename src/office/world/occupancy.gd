@@ -31,6 +31,9 @@ var _rng := RandomNumberGenerator.new()
 
 func _ready() -> void:
 	_rng.seed = 4047
+	Shift.cue.connect(func(kind: String, args: Dictionary) -> void:       # H8: a meeting's group moment (head_turn)
+		if kind == "meeting" and String(args.get("what", "")) == "moment" and String(args.get("moment", "")) == "head_turn" and visible:
+			coordinated_turn(3.0))
 	for i in seats.size():
 		var seat := seats[i]
 		var a := Attendee.new()

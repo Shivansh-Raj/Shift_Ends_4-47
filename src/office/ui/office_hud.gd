@@ -36,6 +36,10 @@ var violation_label: Label
 var reader: PanelContainer
 var reader_text: Label
 var reader_sig: TextureRect          ## H3: your signature, when the paper carries it
+var dialogue: PanelContainer         ## H8: a meeting's lines and your choices (1-4)
+var dialogue_text: Label
+var _dlg_ids: Array = []
+var _dlg_meeting := ""
 var reader_foot: Label               ## H3: the page hint and [E] Close, under the signature
 var _pages: Array = []               ## H3: a document's pages (reader turns them: A/D, arrows, wheel)
 var _page := 0
@@ -176,6 +180,7 @@ func _ready() -> void:
 	reader_foot.add_theme_font_size_override("font_size", 16)
 	reader_foot.modulate = Color(1, 1, 1, 0.7)
 	rcol.add_child(reader_foot)
+	_build_dialogue()
 	if world:
 		world.notice_read.connect(open_reader)
 	focus_view = TextureRect.new()
@@ -383,6 +388,58 @@ func scan_sweep() -> void:
 		Shift.encounter_seen("strip")
 
 
+## H8: the meeting's dialogue box: who speaks and what, and while a question is open, your numbered answers (1-4).
+func _build_dialogue() -> void:
+	dialogue = PanelContainer.new()
+	dialogue.set_anchors_and_offsets_preset(Control.PRESET_CENTER_BOTTOM)
+	dialogue.custom_minimum_size = Vector2(760, 0)
+	dialogue.offset_left = -380
+	dialogue.offset_right = 380
+	dialogue.offset_top = -250
+	dialogue.offset_bottom = -110
+	dialogue.grow_vertical = Control.GROW_DIRECTION_BEGIN
+	dialogue.visible = false
+	add_child(dialogue)
+	dialogue_text = Label.new()
+	dialogue_text.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	dialogue_text.add_theme_font_size_override("font_size", 18)
+	dialogue.add_child(dialogue_text)
+	Shift.cue.connect(_on_meeting_cue)
+
+
+func _on_meeting_cue(kind: String, args: Dictionary) -> void:
+	if kind != "meeting":
+		return
+	match String(args.get("what", "")):
+		"say", "ask", "choose":
+			_dlg_meeting = String(args.meeting)
+			_dlg_ids = args.get("ids", [])
+			var t := "%s\n“%s”" % [String(args.get("speaker", "")), String(args.get("text", ""))]
+			var opts: Array = args.get("options", [])
+			for i in opts.size():
+				t += "\n  [%d] %s" % [i + 1, opts[i]]
+			dialogue_text.text = t
+			dialogue.visible = true
+		"wait":
+			dialogue.visible = false
+		"answered":
+			_dlg_ids = []
+			dialogue_text.text = "You: “%s”" % String(args.get("text", ""))
+		"end":
+			_dlg_ids = []
+			var t2 := create_tween()
+			t2.tween_interval(2.5)
+			t2.tween_callback(func() -> void: if _dlg_ids.is_empty(): dialogue.visible = false)
+
+
+## A number key while a question is open: your answer (the answer action).
+func answer_option(i: int) -> bool:
+	if i < 0 or i >= _dlg_ids.size():
+		return false
+	Shift.perform({"verb": "answer", "args": {"meeting": _dlg_meeting, "option": String(_dlg_ids[i])}})
+	return true
+
+
 func turn_page(dir: int) -> void:
 	if _pages.size() > 1:
 		_page = clampi(_page + dir, 0, _pages.size() - 1)
@@ -420,6 +477,11 @@ func _input(event: InputEvent) -> void:
 					dir = -1
 		if dir != 0:
 			turn_page(dir)
+			get_viewport().set_input_as_handled()
+			return
+	if dialogue and dialogue.visible and not _dlg_ids.is_empty() and event is InputEventKey and (event as InputEventKey).pressed and not (event as InputEventKey).echo:
+		var k0 := (event as InputEventKey).keycode
+		if k0 >= KEY_1 and k0 <= KEY_4 and answer_option(k0 - KEY_1):     # H8: answer in the meeting
 			get_viewport().set_input_as_handled()
 			return
 	if focus_view and focus_view.visible and event is InputEventKey:

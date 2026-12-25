@@ -138,6 +138,7 @@ func validate() -> PackedStringArray:
 		out.append_array(MailService.check_mail(id, mail[id], self))
 	for id: String in meetings:
 		out.append_array(Calendar.check_meeting(id, meetings[id], self))
+		out.append_array(EncounterRunner.check_play(id, meetings[id], self))
 	for id: String in beats:
 		out.append_array(HorrorDirector.check_beat(id, beats[id], self))
 	for id: String in sequences:

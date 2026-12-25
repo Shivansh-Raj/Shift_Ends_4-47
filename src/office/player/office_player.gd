@@ -211,7 +211,7 @@ func sit_at(s: Seat, instant := false, record := true) -> bool:
 	var to := s.sit_position()
 	_ease_body(to, _seat_yaw, STAND_HEIGHT - EYE_BELOW_TOP - SEATED_EYE, instant)
 	if instant and hands:
-		hands.desk = s.get_meta("desk", null)
+		hands.desk = s.get_meta("desk") if s.has_meta("desk") else null      # (a meeting chair has no desk)
 		hands.snap()
 	return true
 
