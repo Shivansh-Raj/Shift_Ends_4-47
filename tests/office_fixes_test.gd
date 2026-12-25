@@ -233,7 +233,7 @@ func _f5_meeting() -> void:
 	check("...inside and looking at the seats: they do not appear in front of you", Shift.fact("room.conf_307.occupied") == true and not occ.shown())
 	p.look_at_point(room.global_position + Vector3(-6.0, 1.1, 0.0))  # look away (back to the door)
 	await frames(40)
-	check("...look away and they are there", occ.shown())
+	check("...look away (no seat on screen) and they are there at once", occ.shown())
 	check("...six of the seven places: one chair is left for you", occ.seats.size() == 6)
 	run(["begin 1 02:58", "do enter room=room.corridor_a", "do enter room=room.conf_307"])
 	p.teleport(room.global_position + Vector3(0.5, 0.05, 2.35), 0.0)            # in the free chair's place, looking down the table
@@ -244,7 +244,7 @@ func _f5_meeting() -> void:
 	run(["advance 03:01"])
 	var dipped := false
 	var t0 := Time.get_ticks_msec()
-	while not occ.shown() and Time.get_ticks_msec() - t0 < 6000:
+	while not occ.shown() and Time.get_ticks_msec() - t0 < 11000:
 		await get_tree().process_frame
 		dipped = dipped or (room as Room).lights.all(func(l: OmniLight3D) -> bool: return not l.visible)
-	check("...and if you keep watching the empty seats, the lights dip for a moment and they are there", occ.shown() and dipped)
+	check("...and if you keep staring at the empty seats, the lights dip for a moment and they are there (a backup, after 8 s)", occ.shown() and dipped)

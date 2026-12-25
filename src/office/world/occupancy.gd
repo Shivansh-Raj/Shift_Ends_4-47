@@ -17,7 +17,7 @@ extends Node3D
 @export var facings: PackedFloat32Array = PackedFloat32Array()  ## playtest F5: per-seat yaw in degrees (overrides the table rule)
 @export var id_suffix := ""                                     ## playtest F5: a second room's cast needs its own ids ("_307")
 @export var appear_unseen := false
-const DIP_AFTER := 2.5               ## seconds of you watching the empty seats before the lights dip (and they are there)
+const DIP_AFTER := 8.0               ## a backup: seconds of you staring at the empty seats before the lights dip (and they are there)
 var _seen_wait := 0.0
 var _dipping := false                              ## playtest F5: they are placed only while you cannot see the seats
 var attendees: Array[Attendee] = []
@@ -203,11 +203,10 @@ func _seats_seen() -> bool:
 	var cam := get_viewport().get_camera_3d()
 	if cam == null:
 		return false
-	var fwd := -cam.global_basis.z
-	for s: Vector3 in seats:
-		var to := (global_transform * (s + Vector3(0, 1.1, 0))) - cam.global_position
-		if fwd.angle_to(to.normalized()) < deg_to_rad(55.0):
-			return true
+	for st: Vector3 in seats:                     # seen = actually on screen (the head or the chest of the seat's person)
+		for h in [0.75, 1.15]:
+			if cam.is_position_in_frustum(global_transform * (st + Vector3(0, h, 0))):
+				return true
 	return false
 
 
