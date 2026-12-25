@@ -123,13 +123,18 @@ func _validator() -> void:
 	Content.load_all()
 
 
-## Every receptacle, room and printer that real content refers to exists in the greybox (PLAN 2.6).
+## Every receptacle, room, printer, inspectable object and send destination that real content refers to exists (PLAN 2.6).
 func _scene_cross_check() -> void:
 	var missing: Array[String] = []
 	for tid: String in Content.tasks:
 		for o: Dictionary in Content.tasks[tid].get("objectives", []) + Content.tasks[tid].get("optional", []):
-			if o.has("target") and not Shift.places.has(String(o.target)):
+			if String(o.get("type", "")) == "inspect":                # T2: inspect targets are scene objects, not places
+				if world.node(StringName(String(o.target))) == null:
+					missing.append(String(o.target))
+			elif o.has("target") and not Shift.places.has(String(o.target)):
 				missing.append(String(o.target))
+			if String(o.get("type", "")) == "send" and not Shift.places.has(String(o.to)):
+				missing.append(String(o.to))
 			if o.has("dest"):
 				var served := Shift.places.values().any(func(p: Dictionary) -> bool: return p.get("kind", "") == "receptacle" and p.get("serves_room", "") == String(o.dest))
 				if not served:

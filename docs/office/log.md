@@ -721,3 +721,21 @@ After the Phase 6 GO (`3cf0e21`, tagged `gate6-pass`), `office-floors` (E1: two 
 **Behaviour changes, updated in existing tests:**
 - a wrong desk report now enters correction instead of being settled INCORRECT at once (`office_task`);
 - a just-assigned mail task starts as NEW (`office_feedback`).
+
+## 2026-12-25 — T2: the approved first batch (five assignments)
+
+None of the five contains a supernatural event; LEG-2345's v4 is credited to "Workstation 0447" and nothing more. They are scheduled outside 00:12–01:15, so the Phase 6 golden audits are unchanged.
+
+| Ref | Time | What the player does | How it is checked |
+|---|---|---|---|
+| ATT-2330 Verify attendance | 23:30 (part 1) | walk to five workstations, check each (screen shows LOGGED IN · name or nothing), report Present/Absent at the desk | 5 inspect + 5 answers vs the room; desk report with correction loop; audit 00:05 |
+| LEG-2345 Spot the current version | 23:45 (part 1) | Files → Details: v4 is newest but NOT APPROVED; send v3 to Legal | last version sent counts; a wrong send says "needs v3" |
+| CAL-0130 Calendar conflict | 01:30 | three 3:00 AM invites, one already "accepted by you · 02:58"; accept the review, decline the others | meeting responses; scheduling-only (never "missed") |
+| FAC-0200 Prepare Conference 307 | 02:00 | print 7 agendas (FAC-0200), lay ONE at each of the 7 places, switch the projector on | per-place copy counts; projector state |
+| SEC-0230 Security walk | 02:30 | switch off lights in Copy Room, Archive, Kitchenette, 204; check the fire panel; report | room light states + inspect; what is still wrong is returned by name |
+
+**World pieces:** `Switch` (wall switches, LED; lights default on, other keys default off), `Inspectable` (workstations, fire panel), `StateLamp` (projector light on the screen); `Room` hides its lights when `room.<id>.lights` is false (visibly dark). Seven agenda places in 307. Calendar shows your response with Accept/Decline.
+
+**Tests:** `tests/office_t2_test` (28 checks): each assignment done right, a wrong attempt and its feedback, the correction loops (ATT, SEC), failure at audit, save/load mid-correction. `office_task` scene cross-check accepts inspect targets and departments; `office_feedback` FIX 7 starts at 00:11 (the next mail after 00:00 changed). Screenshots: `spike/office_t2_shots`.
+
+**Fixed during T2:** the projector switch defaulted to "on" like the lights, so the first press turned it off.

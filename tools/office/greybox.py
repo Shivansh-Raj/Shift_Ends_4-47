@@ -9,6 +9,7 @@ SCRIPTS = {
  "printer": "res://src/office/world/printer.gd", "notice": "res://src/office/world/notice.gd",
  "desk": "res://src/office/world/desk_station.gd", "occupancy": "res://src/office/world/occupancy.gd",
  "lift": "res://src/office/world/elevator.gd",
+ "switch": "res://src/office/world/switch.gd", "inspect": "res://src/office/world/inspectable.gd", "lamp": "res://src/office/world/state_lamp.gd",
 }
 ids = {k: f"{i+1}_{k}" for i, k in enumerate(SCRIPTS)}
 out = []
@@ -45,6 +46,8 @@ def block(parent, name, pos, size, sign="", rot=None, kind="concrete", model="",
     if fit: kw["model_fit"] = True
     if not collide: kw["collide"] = False
     node(name, "StaticBody3D", parent, "block", pos=pos, rot=rot, **kw)
+def switch(parent, name, pos, rot, room_id, key="lights", what="lights"):   # T2: a wall switch (world state)
+    node(name, "Area3D", parent, "switch", pos=pos, rot=rot, object_id="&obj.sw_%s_%s" % (room_id.split(".")[1], key), room="&" + room_id, key=key, what=what, default_on=(key == "lights"))
 def chair(parent, name, x, z, rot, model="MeetingChair"):
     block(parent, name, (x, 0.5, z), (0.5, 1.0, 0.5), rot=rot, model=model)
 def plate(parent, name, pos, w, rot=None, h=0.22):      # a sign's backing plate (the text is the Label3D in front of it)
@@ -66,6 +69,12 @@ for i, (x, z, rot, model) in enumerate([(-2.5, -3, 180, "ColleagueDesk"), (0.5, 
     chair(r, "Chair%d" % (i + 2), x, z + (0.62 if rot == 0 else -0.62), 180 if rot == 0 else 0, "TaskChairChar")
 for k, z in enumerate((-0.6, 0.05)):
     block(r, "Cabinet%d" % (k + 1), (-5.62, 0.66, z), (0.47, 1.32, 0.62), rot=90, model="FilingCabinet")
+# T2 (ATT-2330): the colleagues' workstations you check (who is logged in tonight: flags set by the HR mail)
+for name, pos, rot, flag, person in [("WsDesk2", (-2.5, 1.05, -2.8), 180, "att_desk2", "M. Okonjo"), ("WsDesk3B", (1.0, 1.05, -2.8), 180, "att_desk3b", "R. Hale"),
+                                     ("WsDesk4", (-2.5, 1.05, 1.3), 0, "att_desk4", "S. Pell"), ("WsDesk5", (-2.5, 1.05, 4.3), 0, "att_desk5", "T. Adeyemi"),
+                                     ("WsDesk6", (2.0, 1.05, 4.3), 0, "att_desk6", "L. Brandt")]:
+    node(name, "Area3D", r, "inspect", pos=pos, rot=rot, object_id="&obj.ws_" + flag.split("_")[1], display_name=person + "'s workstation",
+         what="%s's workstation" % person, flag_name=flag, person=person, screen=True)
 # the manager's tray on Desk 3B (the 23:00 timesheet goes here)
 rcpt(r, "Tray3B", (0.5, 0.79, -3.0), "rcpt.tray_desk_3b", "DESK 3B · MANAGER", "room.desk_pod", ["desk_tray"])
 node("Board", "Label3D", r, "board", pos=(-3, 2.4, -5.93))
@@ -82,6 +91,10 @@ r = room("CorridorA", (16, 0, 1.5), "room.corridor_a", "Corridor A", ["corridor"
 ])
 block(r, "TrayStand204", (-3.65, 0.45, -1.2), (0.5, 0.9, 0.36), model="DeliveryStand")
 rcpt(r, "Tray204Ext", (-3.65, 0.95, -1.2), "rcpt.tray_204_ext", "DELIVERY TRAY · ROOM 204", "room.conf_204", ["external_tray"])
+node("FirePanel", "Area3D", r, "inspect", pos=(-12.5, 1.45, 1.43), rot=180, object_id="&obj.fire_panel", display_name="Fire panel",
+     what="the fire panel", static_text="FIRE PANEL · NORMAL. No faults. Last test: last Tuesday.", size=(0.4, 0.5, 0.2))
+block(r, "FirePanelBox", (-12.5, 1.45, 1.47), (0.36, 0.46, 0.06), "FIRE", kind="hazard", collide=False)
+node("FirePanelText", "Label3D", r, pos=(-12.5, 1.5, 1.435), rot=180, text="FIRE ALARM\nPANEL\n\u25cf NORMAL", pixel_size=0.0016, outline_size=6)
 node("Plate204", "Label3D", r, pos=(-5.3, 2.0, -1.42), text="ROOM 204", pixel_size=0.004, outline_size=8)
 # Phase 4: the 204 sign (decor) and the handwritten note under it (unverified instruction, content/policies)
 node("Sign204", "Area3D", r, "notice", pos=(-3.45, 1.62, -1.43), object_id="&obj.sign_204", display_name="Room 204 sign",
@@ -102,11 +115,13 @@ plate(r, "Plate307Back", (15.934, 2.45, 0), 1.05, -90)
 
 r = room("Kitchenette", (5, 0, -1.5), "room.kitchenette", "Kitchenette", ["break"], (4.0, 3.0, 3.0), "new")
 block(r, "Vending", (0, 1.0, -1.05), (1.0, 2.0, 0.7), "COFFEE · WATER", model="kit:Vending+kit:VendingGlass")
+switch(r, "LightSwitch", (-1.92, 1.3, 0.6), 90, "room.kitchenette")
 
 r = room("Conf204", (14, 0, -3), "room.conf_204", "Conference Room 204", ["meeting_room", "glass_walls"], (8.0, 3.0, 6.0), "new")
 block(r, "Table", (0, 0.37, -0.2), (3.2, 0.74, 1.4), model="ConfTable32")
 for k, (x, z, rot) in enumerate([(-1.1, -1.25, 0), (0, -1.25, 0), (1.1, -1.25, 0), (-1.1, 0.85, 180), (1.1, 0.85, 180), (-2.0, -0.2, 90)]):
     chair(r, "Chair%d" % (k + 1), x, z, rot)            # where the meeting sits (the stand-ins take these seats)
+switch(r, "LightSwitch", (-1.75, 1.3, 2.92), 180, "room.conf_204")
 rcpt(r, "Table204", (0, 0.765, 0.3), "rcpt.table_204", "TABLE · ROOM 204", "room.conf_204", ["inside_table"], size=(0.6, 0.05, 0.4))
 # Phase 6: the meeting in 204 (shown while room.conf_204.occupied; content/events/conf_204_meeting.json)
 node("Occupants204", "Node3D", r, "occupancy", room_id="&room.conf_204",
@@ -119,12 +134,14 @@ node("Printer01", "Node3D", r, "printer", pos=(-2, 0, 2.2), rot=180, object_id="
 node("Printer02", "Node3D", r, "printer", pos=(1.5, 0, 2.2), rot=180, object_id="&obj.printer_02", output_id="&rcpt.printer_02_out",
      sign_text="PRINTER 02\nSPECIAL DISTRIBUTION", tags=["printer", "special_distribution"])
 block(r, "ShredderBody", (3.3, 0.4, 2.3), (0.5, 0.8, 0.4), rot=180, model="Shredder")
+switch(r, "LightSwitch", (-1.75, 1.3, -2.92), 0, "room.copy")
 node("NoticeFAC022", "Area3D", r, "notice", pos=(-0.25, 1.65, 2.93), rot=180, object_id="&obj.notice_fac_022", display_name="FAC-022",
      policy_id="&pol.fac_022")
 rcpt(r, "Shredder", (3.3, 0.85, 2.3), "rcpt.shredder", "SHREDDER", "", ["shredder"], rot=180, size=(0.4, 0.06, 0.3))
 
 r = room("Archive", (20, 0, 6.5), "room.archive", "Archive", ["archive"], (8.0, 3.0, 7.0), "sew")
 block(r, "Counter", (0, 0.45, 2.3), (5.6, 0.9, 0.6), rot=180, model="ArchiveCounter")
+switch(r, "LightSwitch", (-2.25, 1.3, -3.42), 0, "room.archive")
 for k, x in enumerate((-2.0, 0.0, 2.0)):                 # the archive itself, behind the counter
     block(r, "Shelving%d" % (k + 1), (x, 1.05, 3.2), (1.8, 2.1, 0.45), rot=180, model="ArchiveShelving")
 for k, z in enumerate((0.0, 1.0)):
@@ -137,6 +154,13 @@ block(r, "Table", (0.5, 0.37, 0), (4.0, 0.74, 1.4), rot=90, model="ConfTable40")
 for k, (x, z, rot) in enumerate([(1.55, -1.3, -90), (1.55, 0, -90), (1.55, 1.3, -90), (-0.55, -1.3, 90), (-0.55, 1.3, 90), (0.5, 2.35, 180), (0.5, -2.35, 0)]):
     chair(r, "Chair%d" % (k + 1), x, z, rot)
 block(r, "Projector", (0.5, 2.75, 0), (0.4, 0.5, 0.4), model="Projector", collide=False)
+# T2 (FAC-0200): the room's switches, the projector's light on the screen, one agenda place per seat
+switch(r, "LightSwitch", (-3.92, 1.3, 0.75), 90, "room.conf_307")
+switch(r, "ProjectorSwitch", (-3.92, 1.3, 1.05), 90, "room.conf_307", key="projector", what="projector")
+node("ProjectorLight", "Node3D", r, "lamp", pos=(3.86, 1.9, 0), rot=-90, fact_path="room.conf_307.projector")
+for k, (x, z) in enumerate([(1.0, -1.3), (1.0, 0.0), (1.0, 1.3), (0.0, -1.3), (0.0, 1.3), (0.5, 1.75), (0.5, -1.75)]):
+    node("Seat%dPlace" % (k + 1), "Area3D", r, "rcpt", pos=(x, 0.76, z), object_id="&rcpt.307_seat_%d" % (k + 1), display_name="PLACE %d" % (k + 1),
+         serves_room="&room.conf_307", tags=["agenda_place"], look="", size=(0.3, 0.04, 0.34), label_px=0.0011)
 block(r, "Screen", (3.93, 2.65, 0), (2.2, 0.1, 0.2), rot=-90, model="ProjScreen", collide=False)
 
 # ===================================================================== EXPANSION (docs/office/expansion_floors.md)

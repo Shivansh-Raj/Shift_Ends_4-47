@@ -1,0 +1,1 @@
+{"_doc": "T2: the mandatory meeting in the calendar conflict (scheduling only).", "id": "mtg.review_0300", "calendar": {"title": "Quarter review — Operations", "start": "03:00", "end": "03:30", "room": "room.conf_307", "organiser": "Operations Manager", "participants": 6, "required": true, "track": false, "reminders": []}}

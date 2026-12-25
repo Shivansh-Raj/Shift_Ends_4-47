@@ -237,7 +237,7 @@ func _gate_fixes() -> void:
 	check("FIX 5b: after the timesheet, the note arrives AND the coat is really on the chair", Shift.ws.d.mail.has("mail.return_note") and desk.coat.visible)
 	check("FIX 6: the 01:00 invite asks for no materials nobody can produce", not String(Content.mail["mail.invite_sync_0100"].body).contains("MTG-0100")
 		and not (Content.meetings["mtg.sync_0100"].calendar as Dictionary).has("materials_text"))
-	run(["begin 1 23:40"])
+	run(["begin 1 00:11"])                      # (T2 added mails at 23:30/23:45: start after them)
 	check("FIX 7: nothing assigned -> you may wait at the desk for the next mail", Shift.can_wait() and ShiftTime.format(Shift.next_mail_at()) == "00:15")
 	Shift.wait_for_mail()
 	check("...time passes to it, the assignment arrives, and waiting is no longer offered", ShiftTime.format(Shift.ws.t()) == "00:15" and Shift.ws.d.tasks.has("task.ops_1215") and not Shift.can_wait())

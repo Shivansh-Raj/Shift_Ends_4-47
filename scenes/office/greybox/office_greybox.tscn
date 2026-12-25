@@ -1,4 +1,4 @@
-[gd_scene load_steps=14 format=3]
+[gd_scene load_steps=17 format=3]
 
 [ext_resource type="Script" path="res://src/office/world/office_world.gd" id="1_world"]
 [ext_resource type="Script" path="res://src/office/world/room.gd" id="2_room"]
@@ -13,6 +13,9 @@
 [ext_resource type="Script" path="res://src/office/world/desk_station.gd" id="11_desk"]
 [ext_resource type="Script" path="res://src/office/world/occupancy.gd" id="12_occupancy"]
 [ext_resource type="Script" path="res://src/office/world/elevator.gd" id="13_lift"]
+[ext_resource type="Script" path="res://src/office/world/switch.gd" id="14_switch"]
+[ext_resource type="Script" path="res://src/office/world/inspectable.gd" id="15_inspect"]
+[ext_resource type="Script" path="res://src/office/world/state_lamp.gd" id="16_lamp"]
 
 [node name="OfficeGreybox" type="Node3D"]
 script = ExtResource("1_world")
@@ -149,6 +152,61 @@ kind = "concrete"
 sign_text = ""
 model = "FilingCabinet"
 
+[node name="WsDesk2" type="Area3D" parent="Rooms/DeskPod"]
+position = Vector3(-2.5, 1.05, -2.8)
+rotation_degrees = Vector3(0.0, 180.0, 0.0)
+script = ExtResource("15_inspect")
+object_id = &"obj.ws_desk2"
+display_name = "M. Okonjo's workstation"
+what = "M. Okonjo's workstation"
+flag_name = "att_desk2"
+person = "M. Okonjo"
+screen = true
+
+[node name="WsDesk3B" type="Area3D" parent="Rooms/DeskPod"]
+position = Vector3(1.0, 1.05, -2.8)
+rotation_degrees = Vector3(0.0, 180.0, 0.0)
+script = ExtResource("15_inspect")
+object_id = &"obj.ws_desk3b"
+display_name = "R. Hale's workstation"
+what = "R. Hale's workstation"
+flag_name = "att_desk3b"
+person = "R. Hale"
+screen = true
+
+[node name="WsDesk4" type="Area3D" parent="Rooms/DeskPod"]
+position = Vector3(-2.5, 1.05, 1.3)
+rotation_degrees = Vector3(0.0, 0.0, 0.0)
+script = ExtResource("15_inspect")
+object_id = &"obj.ws_desk4"
+display_name = "S. Pell's workstation"
+what = "S. Pell's workstation"
+flag_name = "att_desk4"
+person = "S. Pell"
+screen = true
+
+[node name="WsDesk5" type="Area3D" parent="Rooms/DeskPod"]
+position = Vector3(-2.5, 1.05, 4.3)
+rotation_degrees = Vector3(0.0, 0.0, 0.0)
+script = ExtResource("15_inspect")
+object_id = &"obj.ws_desk5"
+display_name = "T. Adeyemi's workstation"
+what = "T. Adeyemi's workstation"
+flag_name = "att_desk5"
+person = "T. Adeyemi"
+screen = true
+
+[node name="WsDesk6" type="Area3D" parent="Rooms/DeskPod"]
+position = Vector3(2.0, 1.05, 4.3)
+rotation_degrees = Vector3(0.0, 0.0, 0.0)
+script = ExtResource("15_inspect")
+object_id = &"obj.ws_desk6"
+display_name = "L. Brandt's workstation"
+what = "L. Brandt's workstation"
+flag_name = "att_desk6"
+person = "L. Brandt"
+screen = true
+
 [node name="Tray3B" type="Area3D" parent="Rooms/DeskPod"]
 position = Vector3(0.5, 0.79, -3.0)
 script = ExtResource("5_rcpt")
@@ -189,6 +247,31 @@ object_id = &"rcpt.tray_204_ext"
 display_name = "DELIVERY TRAY · ROOM 204"
 serves_room = &"room.conf_204"
 tags = PackedStringArray("external_tray")
+
+[node name="FirePanel" type="Area3D" parent="Rooms/CorridorA"]
+position = Vector3(-12.5, 1.45, 1.43)
+rotation_degrees = Vector3(0.0, 180.0, 0.0)
+script = ExtResource("15_inspect")
+object_id = &"obj.fire_panel"
+display_name = "Fire panel"
+what = "the fire panel"
+static_text = "FIRE PANEL · NORMAL. No faults. Last test: last Tuesday."
+size = Vector3(0.4, 0.5, 0.2)
+
+[node name="FirePanelBox" type="StaticBody3D" parent="Rooms/CorridorA"]
+position = Vector3(-12.5, 1.45, 1.47)
+script = ExtResource("4_block")
+size = Vector3(0.36, 0.46, 0.06)
+kind = "hazard"
+sign_text = "FIRE"
+collide = false
+
+[node name="FirePanelText" type="Label3D" parent="Rooms/CorridorA"]
+position = Vector3(-12.5, 1.5, 1.435)
+rotation_degrees = Vector3(0.0, 180.0, 0.0)
+text = "FIRE ALARM\nPANEL\n● NORMAL"
+pixel_size = 0.0016
+outline_size = 6
 
 [node name="Plate204" type="Label3D" parent="Rooms/CorridorA"]
 position = Vector3(-5.3, 2.0, -1.42)
@@ -303,6 +386,16 @@ kind = "concrete"
 sign_text = "COFFEE · WATER"
 model = "kit:Vending+kit:VendingGlass"
 
+[node name="LightSwitch" type="Area3D" parent="Rooms/Kitchenette"]
+position = Vector3(-1.92, 1.3, 0.6)
+rotation_degrees = Vector3(0.0, 90.0, 0.0)
+script = ExtResource("14_switch")
+object_id = &"obj.sw_kitchenette_lights"
+room = &"room.kitchenette"
+key = "lights"
+what = "lights"
+default_on = true
+
 [node name="Conf204" type="Node3D" parent="Rooms"]
 position = Vector3(14.0, 0.0, -3.0)
 script = ExtResource("2_room")
@@ -378,6 +471,16 @@ kind = "concrete"
 sign_text = ""
 model = "MeetingChair"
 
+[node name="LightSwitch" type="Area3D" parent="Rooms/Conf204"]
+position = Vector3(-1.75, 1.3, 2.92)
+rotation_degrees = Vector3(0.0, 180.0, 0.0)
+script = ExtResource("14_switch")
+object_id = &"obj.sw_conf_204_lights"
+room = &"room.conf_204"
+key = "lights"
+what = "lights"
+default_on = true
+
 [node name="Table204" type="Area3D" parent="Rooms/Conf204"]
 position = Vector3(0.0, 0.765, 0.3)
 script = ExtResource("5_rcpt")
@@ -432,6 +535,16 @@ kind = "concrete"
 sign_text = ""
 model = "Shredder"
 
+[node name="LightSwitch" type="Area3D" parent="Rooms/CopyRoom"]
+position = Vector3(-1.75, 1.3, -2.92)
+rotation_degrees = Vector3(0.0, 0.0, 0.0)
+script = ExtResource("14_switch")
+object_id = &"obj.sw_copy_lights"
+room = &"room.copy"
+key = "lights"
+what = "lights"
+default_on = true
+
 [node name="NoticeFAC022" type="Area3D" parent="Rooms/CopyRoom"]
 position = Vector3(-0.25, 1.65, 2.93)
 rotation_degrees = Vector3(0.0, 180.0, 0.0)
@@ -471,6 +584,16 @@ size = Vector3(5.6, 0.9, 0.6)
 kind = "concrete"
 sign_text = ""
 model = "ArchiveCounter"
+
+[node name="LightSwitch" type="Area3D" parent="Rooms/Archive"]
+position = Vector3(-2.25, 1.3, -3.42)
+rotation_degrees = Vector3(0.0, 0.0, 0.0)
+script = ExtResource("14_switch")
+object_id = &"obj.sw_archive_lights"
+room = &"room.archive"
+key = "lights"
+what = "lights"
+default_on = true
 
 [node name="Shelving1" type="StaticBody3D" parent="Rooms/Archive"]
 position = Vector3(-2.0, 1.05, 3.2)
@@ -655,6 +778,109 @@ kind = "concrete"
 sign_text = ""
 model = "Projector"
 collide = false
+
+[node name="LightSwitch" type="Area3D" parent="Rooms/Conf307"]
+position = Vector3(-3.92, 1.3, 0.75)
+rotation_degrees = Vector3(0.0, 90.0, 0.0)
+script = ExtResource("14_switch")
+object_id = &"obj.sw_conf_307_lights"
+room = &"room.conf_307"
+key = "lights"
+what = "lights"
+default_on = true
+
+[node name="ProjectorSwitch" type="Area3D" parent="Rooms/Conf307"]
+position = Vector3(-3.92, 1.3, 1.05)
+rotation_degrees = Vector3(0.0, 90.0, 0.0)
+script = ExtResource("14_switch")
+object_id = &"obj.sw_conf_307_projector"
+room = &"room.conf_307"
+key = "projector"
+what = "projector"
+default_on = false
+
+[node name="ProjectorLight" type="Node3D" parent="Rooms/Conf307"]
+position = Vector3(3.86, 1.9, 0.0)
+rotation_degrees = Vector3(0.0, -90.0, 0.0)
+script = ExtResource("16_lamp")
+fact_path = "room.conf_307.projector"
+
+[node name="Seat1Place" type="Area3D" parent="Rooms/Conf307"]
+position = Vector3(1.0, 0.76, -1.3)
+script = ExtResource("5_rcpt")
+object_id = &"rcpt.307_seat_1"
+display_name = "PLACE 1"
+serves_room = &"room.conf_307"
+tags = PackedStringArray("agenda_place")
+look = ""
+size = Vector3(0.3, 0.04, 0.34)
+label_px = 0.0011
+
+[node name="Seat2Place" type="Area3D" parent="Rooms/Conf307"]
+position = Vector3(1.0, 0.76, 0.0)
+script = ExtResource("5_rcpt")
+object_id = &"rcpt.307_seat_2"
+display_name = "PLACE 2"
+serves_room = &"room.conf_307"
+tags = PackedStringArray("agenda_place")
+look = ""
+size = Vector3(0.3, 0.04, 0.34)
+label_px = 0.0011
+
+[node name="Seat3Place" type="Area3D" parent="Rooms/Conf307"]
+position = Vector3(1.0, 0.76, 1.3)
+script = ExtResource("5_rcpt")
+object_id = &"rcpt.307_seat_3"
+display_name = "PLACE 3"
+serves_room = &"room.conf_307"
+tags = PackedStringArray("agenda_place")
+look = ""
+size = Vector3(0.3, 0.04, 0.34)
+label_px = 0.0011
+
+[node name="Seat4Place" type="Area3D" parent="Rooms/Conf307"]
+position = Vector3(0.0, 0.76, -1.3)
+script = ExtResource("5_rcpt")
+object_id = &"rcpt.307_seat_4"
+display_name = "PLACE 4"
+serves_room = &"room.conf_307"
+tags = PackedStringArray("agenda_place")
+look = ""
+size = Vector3(0.3, 0.04, 0.34)
+label_px = 0.0011
+
+[node name="Seat5Place" type="Area3D" parent="Rooms/Conf307"]
+position = Vector3(0.0, 0.76, 1.3)
+script = ExtResource("5_rcpt")
+object_id = &"rcpt.307_seat_5"
+display_name = "PLACE 5"
+serves_room = &"room.conf_307"
+tags = PackedStringArray("agenda_place")
+look = ""
+size = Vector3(0.3, 0.04, 0.34)
+label_px = 0.0011
+
+[node name="Seat6Place" type="Area3D" parent="Rooms/Conf307"]
+position = Vector3(0.5, 0.76, 1.75)
+script = ExtResource("5_rcpt")
+object_id = &"rcpt.307_seat_6"
+display_name = "PLACE 6"
+serves_room = &"room.conf_307"
+tags = PackedStringArray("agenda_place")
+look = ""
+size = Vector3(0.3, 0.04, 0.34)
+label_px = 0.0011
+
+[node name="Seat7Place" type="Area3D" parent="Rooms/Conf307"]
+position = Vector3(0.5, 0.76, -1.75)
+script = ExtResource("5_rcpt")
+object_id = &"rcpt.307_seat_7"
+display_name = "PLACE 7"
+serves_room = &"room.conf_307"
+tags = PackedStringArray("agenda_place")
+look = ""
+size = Vector3(0.3, 0.04, 0.34)
+label_px = 0.0011
 
 [node name="Screen" type="StaticBody3D" parent="Rooms/Conf307"]
 position = Vector3(3.93, 2.65, 0.0)

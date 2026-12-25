@@ -457,8 +457,18 @@ func _calendar_view(col: VBoxContainer) -> void:
 			ShiftTime.format_12h(Content.time(String(c.start))), ShiftTime.format_12h(Content.time(String(c.end))), c.title,
 			Shift._label(String(c.room)), c.get("organiser", "?"), c.get("participants", "?"), " · MANDATORY" if c.get("required", false) else "",
 			c.get("materials_text", "none"), String(e.state).to_upper(), ("Accepted by: " + acc) if acc != "" else "[color=#f2b773]Not accepted[/color]"], 15))
-		if acc == "":
-			col.add_child(_button("Accept", func() -> void: Shift.perform({"verb": "accept_invite", "args": {"meeting": mid}}); _dirty = true, 14))
+		if not bool(c.get("track", true)):
+			col.add_child(_label("(scheduling only)", 13, DIM))
+		var resp := String(e.get("response", ""))
+		if resp != "":
+			col.add_child(_label("Your response: %s" % resp.to_upper(), 14, DIM))
+		var row := HBoxContainer.new()
+		row.add_theme_constant_override("separation", 10)
+		col.add_child(row)
+		if resp != "accepted" and String(e.state) == "scheduled":
+			row.add_child(_button("Accept", func() -> void: Shift.perform({"verb": "accept_invite", "args": {"meeting": mid}}); _dirty = true, 14))
+		if resp != "declined" and String(e.state) == "scheduled":
+			row.add_child(_button("Decline", func() -> void: Shift.perform({"verb": "decline_invite", "args": {"meeting": mid}}); _dirty = true, 14))
 
 
 func _log_view(col: VBoxContainer) -> void:

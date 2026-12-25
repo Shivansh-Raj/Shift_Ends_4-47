@@ -18,6 +18,7 @@ extends Node3D
 
 var shell: RoomShell
 var volume: Area3D
+var lights: Array[OmniLight3D] = []        ## T2: switched by the room's Switch (room.<id>.lights)
 
 
 func _ready() -> void:
@@ -32,6 +33,9 @@ func _ready() -> void:
 		return
 	_build_volume()
 	_build_lights()
+	Shift.state_changed.connect(func(_p: String) -> void: _sync_lights())
+	Shift.state_restored.connect(_sync_lights)
+	Shift.shift_started.connect(_sync_lights)
 	for n in find_children("*", "Interactable", true, false):
 		var it := n as Interactable
 		if it.room_id == &"":
@@ -88,3 +92,11 @@ func _build_lights() -> void:
 		l.omni_range = maxf(minf(shell.size.x, shell.size.z), length / n) * 1.1 + 2.0
 		l.position = shell.position + (Vector3(t * length, shell.size.y - 0.35, 0) if long_x else Vector3(0, shell.size.y - 0.35, t * length))
 		add_child(l)
+		lights.append(l)
+
+
+## The room's lights follow its switch (a world fact; unset = on).
+func _sync_lights() -> void:
+	var off: bool = Shift.active and Shift.fact("%s.lights" % room_id) == false
+	for l in lights:
+		l.visible = not off
