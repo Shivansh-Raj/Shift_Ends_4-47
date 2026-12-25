@@ -16,7 +16,10 @@ extends Node3D
 @export var table_center := Vector3(0, 0, -0.2)                ## local; seats face across the table (ends face along it)
 @export var facings: PackedFloat32Array = PackedFloat32Array()  ## playtest F5: per-seat yaw in degrees (overrides the table rule)
 @export var id_suffix := ""                                     ## playtest F5: a second room's cast needs its own ids ("_307")
-@export var appear_unseen := false                              ## playtest F5: they are placed only while you cannot see the seats
+@export var appear_unseen := false
+const DIP_AFTER := 2.5               ## seconds of you watching the empty seats before the lights dip (and they are there)
+var _seen_wait := 0.0
+var _dipping := false                              ## playtest F5: they are placed only while you cannot see the seats
 var attendees: Array[Attendee] = []
 var _shown := false
 var _acc := 0.0
@@ -151,7 +154,15 @@ func freeze_all(hold: float) -> void:
 func _sync() -> void:
 	var on: bool = Shift.active and Shift.fact("%s.occupied" % room_id) == true
 	if on and not _shown and appear_unseen and _seats_seen():
-		return                                      # playtest F5: never arrive in front of you; after you look away
+		_seen_wait += 0.25                          # (_sync runs every 0.25 s)
+		if _seen_wait < DIP_AFTER:
+			return                                  # playtest F5: never arrive in front of you; after you look away...
+		_seen_wait = 0.0
+		await _light_dip()                          # ...or, if you keep watching the seats, in a dip of the room's lights
+		if not (Shift.active and Shift.fact("%s.occupied" % room_id) == true):
+			return
+	elif not on:
+		_seen_wait = 0.0
 	if on != _shown:
 		_shown = on
 		visible = on
@@ -159,6 +170,29 @@ func _sync() -> void:
 			for c in a.get_children():
 				if c is AttendeeInfo:
 					(c as AttendeeInfo).enabled = on
+
+
+## The room's lights go out for a moment (a click, a breath of dark) and come back: they are there when they do.
+func _light_dip() -> void:
+	if _dipping:
+		return
+	_dipping = true
+	var room := get_parent() as Room
+	var ls: Array = room.lights if room else []
+	for l: OmniLight3D in ls:
+		l.visible = false
+	Juice.play("pr_coin", -20.0, 0.4)
+	await get_tree().create_timer(0.45).timeout
+	_shown = true
+	visible = true
+	for a in attendees:
+		for c in a.get_children():
+			if c is AttendeeInfo:
+				(c as AttendeeInfo).enabled = true
+	await get_tree().create_timer(0.15).timeout
+	if room:
+		room._sync_lights()
+	_dipping = false
 
 
 ## Can the player see any of the seats right now (in the room, the seat inside the view)? Outside the room they are simply

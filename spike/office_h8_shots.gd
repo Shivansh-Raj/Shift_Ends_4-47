@@ -31,7 +31,9 @@ func _ready() -> void:
 			break
 		Shift.advance_game(10)
 	p.look_at_point(world.rooms[&"room.conf_307"].global_position + Vector3(0.5, 0.9, -1.0))
-	await _f(60)
+	var t0 := Time.get_ticks_msec()
+	while Time.get_ticks_msec() - t0 < 4500:
+		await get_tree().process_frame
 	get_viewport().get_texture().get_image().save_png(out + "/e0_meeting_ask.png")
 	get_tree().quit()
 

@@ -916,3 +916,5 @@ The signature sequence, once a night. **STM-0340** (HR, 03:40; or at once with a
 **Tests:** `tests/office_h8_test` (19 checks). Screenshot: `spike/office_h8_shots`.
 
 **For a playtest:** is it gameplay rather than a cutscene? Note: the attendees appear only while you are not looking at their seats (F5), so at first you may be speaking into an empty room until you glance away.
+
+**Playtest note (2026-12-25, "I can't see none" in Conference 307):** seated in the free chair, every attendee seat is in view, so "appear only while you are not looking" never let them appear. Now, if you keep watching the empty seats for 2.5 s while they are due, the room's lights dip for half a second and they are there when the lights come back (never placed in full view). Test added to `office_fixes`. (307 has people only during its meetings: 1:00–1:15 and 3:00–3:30.)
