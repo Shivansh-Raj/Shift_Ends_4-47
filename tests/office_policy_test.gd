@@ -113,7 +113,7 @@ func hold_q4(n: int) -> void:
 # ----------------------------------------------------------------------------------------------------------------------
 
 func _validator() -> void:
-	check("real policies validate", Content.errors.is_empty() and Content.policies.size() == 5, str(Content.errors))
+	check("real policies validate (5 + the expansion's FAC-031, SEC-014, ELV-002)", Content.errors.is_empty() and Content.policies.size() == 8, str(Content.errors))
 	Content.load_all(BROKEN)
 	var has := func(n: String) -> bool: return Array(Content.errors).any(func(x: String) -> bool: return x.contains(n))
 	check("broken: unknown authority", has.call("authority must be one of"))

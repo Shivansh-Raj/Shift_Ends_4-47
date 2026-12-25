@@ -52,7 +52,7 @@ static func fresh(seed: int, t0: int) -> WorldState:
 		"t": t0, "beat": t0, "stalled": false,
 		"player": {"room": "", "pos": [0.0, 0.0, 0.0], "yaw": 0.0, "pitch": 0.0, "speed_class": "still", "seat": "", "pockets": []},
 		"rooms": {}, "flags": {}, "counters": {},
-		"ledgers": {"compliance": [], "performance": [], "work_log": []},
+		"ledgers": {"compliance": [], "performance": [], "work_log": []}, "lifts": {},
 		"scheduler": [], "fired": {}, "when_last": {},
 		"narrative": {"now_serving": Content.ticket_number(), "chapter": ""},
 		"mail": {}, "announcements": [],

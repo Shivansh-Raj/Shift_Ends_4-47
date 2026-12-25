@@ -1,0 +1,1 @@
+{"_doc": "Expansion: the personnel summary is waiting on the Records counter when HR-0120 arrives.", "id": "ev.records_summary", "trigger": {"at": "01:20"}, "once": true, "effects": [{"type": "spawn_stack", "doc": "doc.personnel_summary", "version": "1", "copies": 1, "at": "rcpt.records_desk"}]}

@@ -38,8 +38,8 @@ const EFFECTS := ["prohibit", "require", "permit", "set_env"]
 const ENFORCE := ["record", "notice", "inspect", "lock"]
 const AUTHORITIES := ["company", "department", "facilities", "meeting", "colleague", "unverified"]
 const SCOPES := {"meeting": 5, "room": 4, "zone": 3, "department": 2, "global": 1}
-const VIA_KEYS := ["receptacle_tag", "printer", "speed_class"]
-const VERBS := ["enter", "exit", "move", "take", "place", "deliver", "print", "queue_print", "open", "submit", "read"]
+const VIA_KEYS := ["receptacle_tag", "printer", "speed_class", "lift_tag"]
+const VERBS := ["enter", "exit", "move", "take", "place", "deliver", "print", "queue_print", "open", "submit", "read", "ride", "call_lift"]
 
 var ws: WorldState
 var defs: Dictionary = {}
@@ -318,6 +318,22 @@ func normalise(a: Dictionary) -> Dictionary:
 			var pr := String((places.get(act.printer, {}) as Dictionary).get("room", ""))
 			if pr != "":
 				act.rooms = [pr]
+		"ride", "call_lift":
+			# the lift is the target (tags: passenger | service); a ride's ROOMS include the lobby it goes to, so a rule scoped
+			# to a floor's lobby (room or zone) governs who may go there; what you carry gives the classification
+			var lid := String(g.get("lift", ""))
+			act.target = lid
+			act.target_tags = _tags(lid)
+			if a.verb == "ride":
+				var dest := String(((places.get(lid, {}) as Dictionary).get("lobbies", {}) as Dictionary).get(str(int(g.get("to", 0))), ""))
+				act.dest = dest
+				act.rooms = [here, dest]
+				var hl := items.held()
+				if hl != "":
+					var hs := items.get_stack(hl)
+					act.doc = String(hs.doc)
+					act.version = String(hs.version)
+					act.classification = String(hs.content.get("classification", ""))
 		"take", "queue_print", "submit", "read":
 			act.target = String(g.get("from", g.get("doc", g.get("task", g.get("notice", "")))))
 			act.target_tags = _tags(act.target)
@@ -487,6 +503,8 @@ func _via_ok(key: String, want: Variant, act: Dictionary) -> bool:
 			return String(act.printer) == String(want)
 		"speed_class":
 			return String(act.speed_class) == String(want)
+		"lift_tag":
+			return (act.target_tags as Array).has(String(want))
 	return false
 
 
@@ -498,6 +516,8 @@ func _via_have(key: String, act: Dictionary) -> String:
 			return _label(String(act.printer))
 		"speed_class":
 			return String(act.speed_class)
+		"lift_tag":
+			return "%s %s" % [_label(String(act.target)), str(act.target_tags)]
 	return "?"
 
 

@@ -8,6 +8,7 @@ SCRIPTS = {
  "door": "res://src/office/world/door.gd", "board": "res://src/office/world/serving_board.gd",
  "printer": "res://src/office/world/printer.gd", "notice": "res://src/office/world/notice.gd",
  "desk": "res://src/office/world/desk_station.gd", "occupancy": "res://src/office/world/occupancy.gd",
+ "lift": "res://src/office/world/elevator.gd",
 }
 ids = {k: f"{i+1}_{k}" for i, k in enumerate(SCRIPTS)}
 out = []
@@ -32,9 +33,11 @@ def node(name, typ, parent, script=None, pos=None, rot=None, **props):
 node("OfficeGreybox", "Node3D", None, "world")
 node("PlayerSpawn", "Marker3D", ".", pos=(-4, 0.05, 2.6), rot=-90)
 node("Rooms", "Node3D", ".")
-def room(name, pos, rid, disp, tags, size, walls, openings=()):
-    node(name, "Node3D", "Rooms", "room", pos=pos, room_id="&" + rid, display_name=disp, tags=list(tags))
-    node("Shell", "Node3D", "Rooms/" + name, "shell", size=size, walls=list(walls), openings=list(openings))
+def room(name, pos, rid, disp, tags, size, walls, openings=(), floor=1):
+    kw = {"floor_no": floor, "light_color": "=Color(1.0, 0.94, 0.84, 1)", "light_energy": 0.95} if floor != 1 else {}
+    node(name, "Node3D", "Rooms", "room", pos=pos, room_id="&" + rid, display_name=disp, tags=list(tags), **kw)
+    sk = {"wall_kind": "wall_admin", "floor_kind": "carpet_admin"} if floor != 1 else {}
+    node("Shell", "Node3D", "Rooms/" + name, "shell", size=size, walls=list(walls), openings=list(openings), **sk)
     return "Rooms/" + name
 def block(parent, name, pos, size, sign="", rot=None, kind="concrete", model="", fit=False, collide=True):
     kw = dict(size=size, kind=kind, sign_text=sign)
@@ -44,8 +47,8 @@ def block(parent, name, pos, size, sign="", rot=None, kind="concrete", model="",
     node(name, "StaticBody3D", parent, "block", pos=pos, rot=rot, **kw)
 def chair(parent, name, x, z, rot, model="MeetingChair"):
     block(parent, name, (x, 0.5, z), (0.5, 1.0, 0.5), rot=rot, model=model)
-def plate(parent, name, pos, w, rot=None):              # a sign's backing plate (the text is the Label3D in front of it)
-    block(parent, name, pos, (w, 0.22, 0.012), rot=rot, model="SignPlate", fit=True, collide=False)
+def plate(parent, name, pos, w, rot=None, h=0.22):      # a sign's backing plate (the text is the Label3D in front of it)
+    block(parent, name, pos, (w, h, 0.012), rot=rot, model="SignPlate", fit=True, collide=False)
 def rcpt(parent, name, pos, oid, disp, serves, tags, rot=None, size=None):
     kw = dict(object_id="&" + oid, display_name=disp, serves_room="&" + serves, tags=list(tags))
     if size: kw["size"] = size
@@ -70,6 +73,7 @@ node("Board", "Label3D", r, "board", pos=(-3, 2.4, -5.93))
 # Corridor A: x 0..32, z 0..3. Owns its north and south walls (all the doors and glass onto it).
 r = room("CorridorA", (16, 0, 1.5), "room.corridor_a", "Corridor A", ["corridor"], (32.0, 3.0, 3.0), "ns", [
     "n:open:-11:3:2.6",          # kitchenette alcove (x 3.5..6.5)
+    "n:open:-7.5:2.6:2.6",       # expansion: the lift lobby (x 7.2..9.8)
     "n:door:-4.5:1.1:2.2",       # Room 204 door (x 11.5)
     "n:glass:-1:4:2.6",          # Room 204 glass wall (x 13..17)
     "s:door:-10.5:1.1:2.2",      # Copy Room door (x 5.5)
@@ -135,11 +139,85 @@ for k, (x, z, rot) in enumerate([(1.55, -1.3, -90), (1.55, 0, -90), (1.55, 1.3, 
 block(r, "Projector", (0.5, 2.75, 0), (0.4, 0.5, 0.4), model="Projector", collide=False)
 block(r, "Screen", (3.93, 2.65, 0), (2.2, 0.1, 0.2), rot=-90, model="ProjScreen", collide=False)
 
+# ===================================================================== EXPANSION (docs/office/expansion_floors.md)
+# Floor 1 lift lobby (x 7.06..10, z -4..0): lifts A (passenger) and S (service) in its north wall
+r = room("Lobby1", (8.53, 0, -2), "room.lobby_1", "Lift lobby", ["lobby"], (2.94, 3.0, 4.0), "nw", ["n:door:-0.83:0.95:2.15", "n:door:0.77:0.95:2.15"])
+plate(r, "FloorSign1Back", (-1.40, 2.0, 0.6), 0.9, 90)
+node("FloorSign1", "Label3D", r, pos=(-1.39, 2.0, 0.6), rot=90, text="1 · OPERATIONS", pixel_size=0.0034, outline_size=6)
+plate(r, "Directory1Back", (-1.40, 1.45, 0.6), 1.15, 90, 0.42)
+node("Directory1", "Label3D", r, pos=(-1.39, 1.45, 0.6), rot=90, pixel_size=0.0017, outline_size=4,
+     text="2  HUMAN RESOURCES · MANAGEMENT\n    EMPLOYEE RECORDS · BOARDROOM\n1  DESK POD · COPY ROOM · ARCHIVE\n    CONFERENCE 204 · CONFERENCE 307")
+node("NoticeFAC031", "Area3D", r, "notice", pos=(-1.40, 1.5, -1.0), rot=90, object_id="&obj.notice_fac_031", display_name="FAC-031",
+     policy_id="&pol.fac_031")
+node("NoticeSEC014", "Area3D", r, "notice", pos=(-1.40, 1.5, -1.55), rot=90, object_id="&obj.notice_sec_014", display_name="SEC-014",
+     policy_id="&pol.sec_014")
+
+F2 = 4.0
+r = room("Lobby2", (8.53, F2, -2), "room.lobby_2", "Lift lobby", ["lobby"], (2.94, 3.0, 4.0), "nw", ["n:door:-0.83:0.95:2.15", "n:door:0.77:0.95:2.15"], floor=2)
+plate(r, "FloorSign2Back", (-1.40, 2.0, 0.6), 0.9, 90)
+node("FloorSign2", "Label3D", r, pos=(-1.39, 2.0, 0.6), rot=90, text="2 · ADMINISTRATION", pixel_size=0.0034, outline_size=6)
+plate(r, "Directory2Back", (-1.40, 1.45, 0.6), 1.15, 90, 0.42)
+node("Directory2", "Label3D", r, pos=(-1.39, 1.45, 0.6), rot=90, pixel_size=0.0017, outline_size=4,
+     text="2  HUMAN RESOURCES · MANAGEMENT\n    EMPLOYEE RECORDS · BOARDROOM\n1  DESK POD · COPY ROOM · ARCHIVE\n    CONFERENCE 204 · CONFERENCE 307")
+node("NoticeSEC014b", "Area3D", r, "notice", pos=(-1.40, 1.5, -1.3), rot=90, object_id="&obj.notice_sec_014b", display_name="SEC-014",
+     policy_id="&pol.sec_014")
+
+# Corridor B: x 0..24, z 0..3 (the administration spine)
+r = room("CorridorB", (12, F2, 1.5), "room.corridor_b", "Corridor B", ["corridor"], (24.0, 3.0, 3.0), "nsew", [
+    "n:open:-3.5:2.6:2.6",       # the lift lobby
+    "n:door:0:1.1:2.2",          # HR (x 12)
+    "n:door:8:1.1:2.2",          # Management (x 20)
+    "s:door:-6:1.1:2.2",         # Boardroom (x 6)
+    "s:door:3:1.1:2.2",          # Employee Records (x 15)
+], floor=2)
+plate(r, "WaySignBack", (0.0, 2.35, -1.434), 2.3)
+node("WaySign", "Label3D", r, pos=(0.0, 2.35, -1.42), text="◄ BOARDROOM · LIFTS        HUMAN RESOURCES · RECORDS · MANAGEMENT ►", pixel_size=0.0022, outline_size=4)
+node("PlateHR", "Label3D", r, pos=(1.0, 2.0, -1.42), text="HUMAN RESOURCES", pixel_size=0.003, outline_size=6)
+node("PlateMgmt", "Label3D", r, pos=(9.0, 2.0, -1.42), text="MANAGEMENT", pixel_size=0.003, outline_size=6)
+node("PlateBoard", "Label3D", r, pos=(-7.0, 2.0, 1.42), rot=180, text="BOARDROOM", pixel_size=0.003, outline_size=6)
+node("PlateRecords", "Label3D", r, pos=(4.0, 2.0, 1.42), rot=180, text="EMPLOYEE RECORDS · RESTRICTED", pixel_size=0.003, outline_size=6)
+
+r = room("HR", (14, F2, -3), "room.hr", "Human Resources", ["office", "hr"], (8.0, 3.0, 6.0), "new", floor=2)
+for k, (x, z) in enumerate(((-2.2, -1.6), (1.8, -1.6))):
+    block(r, "HRDesk%d" % (k + 1), (x, 0.37, z), (1.6, 0.74, 0.8), model="ColleagueDesk")
+    chair(r, "HRChair%d" % (k + 1), x, z + 0.62, 180, "TaskChairChar")
+for k, z in enumerate((-2.2, -1.5, -0.8)):
+    block(r, "HRCabinet%d" % (k + 1), (3.62, 0.66, z), (0.47, 1.32, 0.62), rot=-90, model="FilingCabinet")
+block(r, "IntakeCounter", (-2.6, 0.45, 2.3), (1.8, 0.9, 0.6), rot=180, model="ArchiveCounter", fit=True)
+rcpt(r, "HRIntake", (-2.6, 0.95, 2.3), "rcpt.hr_intake", "HR INTAKE", "room.hr", ["intake_tray"], rot=180)
+
+r = room("Mgmt", (21, F2, -3), "room.mgmt", "Management", ["office", "management"], (6.0, 3.0, 6.0), "ne", floor=2)
+block(r, "MgmtDesk", (0.3, 0.37, -1.2), (1.6, 0.74, 0.8), model="ManagerDesk")
+chair(r, "MgmtChair", 0.3, -1.82, 0, "TaskChair")
+block(r, "MgmtCabinet", (2.62, 0.66, -2.2), (0.47, 1.32, 0.62), rot=-90, model="FilingCabinet")
+
+r = room("Boardroom", (6, F2, 6), "room.boardroom", "Boardroom", ["meeting_room"], (8.0, 3.0, 6.0), "sew", floor=2)
+block(r, "BoardTable", (0, 0.37, 0.2), (4.0, 0.74, 1.4), model="ConfTable40")
+for k, (x, z, rot) in enumerate([(-1.3, -0.85, 0), (0, -0.85, 0), (1.3, -0.85, 0), (-1.3, 1.25, 180), (0, 1.25, 180), (1.3, 1.25, 180), (-2.45, 0.2, 90), (2.45, 0.2, -90)]):
+    chair(r, "BoardChair%d" % (k + 1), x, z, rot)
+
+r = room("Records", (16, F2, 6), "room.records", "Employee Records", ["archive", "records", "restricted"], (12.0, 3.0, 6.0), "se", floor=2)
+for k, x in enumerate((-3.6, -1.6, 0.4, 2.4)):
+    block(r, "RecShelf%d" % (k + 1), (x, 1.05, 2.5), (1.8, 2.1, 0.45), rot=180, model="ArchiveShelving")
+for k, z in enumerate((-1.0, -0.2, 0.6)):
+    block(r, "RecCabinet%d" % (k + 1), (5.62, 0.66, z), (0.47, 1.32, 0.62), rot=-90, model="FilingCabinet")
+block(r, "RecCounter", (-3.0, 0.45, -0.6), (1.8, 0.9, 0.6), model="ArchiveCounter", fit=True)
+node("RecordsDesk", "Area3D", r, "pile", pos=(-3.0, 0.91, -0.6), object_id="&rcpt.records_desk", display_name="RECORDS COUNTER",
+     tags=["records_desk"])
+
+node("Lifts", "Node3D", ".")
+node("LiftA", "Node3D", "Lifts", "lift", pos=(7.7, 0, -4.83), object_id="&obj.lift_a", display_name="LIFT A", kind="passenger")
+node("LiftS", "Node3D", "Lifts", "lift", pos=(9.3, 0, -4.83), object_id="&obj.lift_s", display_name="SERVICE LIFT", kind="service")
+
 node("Doors", "Node3D", ".")
 node("Door204", "Node3D", "Doors", "door", pos=(11.5, 0, 0), object_id="&obj.door_204", room_a="&room.corridor_a", room_b="&room.conf_204", swing=-1.0)
 node("DoorCopy", "Node3D", "Doors", "door", pos=(5.5, 0, 3), object_id="&obj.door_copy", room_a="&room.corridor_a", room_b="&room.copy", swing=1.0)
 node("DoorArchive", "Node3D", "Doors", "door", pos=(17, 0, 3), object_id="&obj.door_archive", room_a="&room.corridor_a", room_b="&room.archive", swing=1.0)
 node("Door307", "Node3D", "Doors", "door", pos=(32, 0, 1.5), rot=-90, object_id="&obj.door_307", room_a="&room.corridor_a", room_b="&room.conf_307", swing=-1.0)
+node("DoorHR", "Node3D", "Doors", "door", pos=(12, 4.0, 0), object_id="&obj.door_hr", room_a="&room.corridor_b", room_b="&room.hr", swing=-1.0)
+node("DoorMgmt", "Node3D", "Doors", "door", pos=(20, 4.0, 0), object_id="&obj.door_mgmt", room_a="&room.corridor_b", room_b="&room.mgmt", swing=-1.0)
+node("DoorBoard", "Node3D", "Doors", "door", pos=(6, 4.0, 3), object_id="&obj.door_boardroom", room_a="&room.corridor_b", room_b="&room.boardroom", swing=1.0)
+node("DoorRecords", "Node3D", "Doors", "door", pos=(15, 4.0, 3), object_id="&obj.door_records", room_a="&room.corridor_b", room_b="&room.records", swing=1.0)
 
 head = ['[gd_scene load_steps=%d format=3]' % (len(SCRIPTS) + 1), '']
 for k, path in SCRIPTS.items():
