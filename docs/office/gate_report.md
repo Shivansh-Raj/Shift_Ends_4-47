@@ -26,6 +26,7 @@ How to run each play and what to record: `playtest_gate.md`.
 | 3 | self | 2 (same build) | ~12 min | not recorded here | Printed under OPS-1215 0/5 although delivered 4/4 + 1/1 (again no reference); a POL-0098 violation the player did not know about; the 01:00 invite asks for MTG-0100 materials that cannot be produced; the "coat on the chair" mail read as a task | — | the status card made the problem visible (good), but too late |
 | 3 | | | | | | | |
 | 4 | | | | | | | |
+| 4 | self | 2 (iteration 3, `cd0b1ca`) | ~18 min | not recorded here | entered occupied 204 at 01:05 (POL-0117 §a); read the compliance notice as a task he could not complete | — | no errors in the log; cause of entering 204 not yet known (the forged note?) |
 | 5 | | | | | | | |
 
 ## Against the gate criteria
@@ -52,6 +53,11 @@ How to run each play and what to record: `playtest_gate.md`.
 5. **The return-beat mail** ("you left your coat on the chair") read as a task: send it only after the 23:00 timesheet, and put a real coat on the chair.
 6. **The 01:00 invite** asks for three MTG-0100 copies nothing can produce or check: remove the line until meetings have gameplay (Phase 8).
 7. **Part 1** has no content between the tutorial and 00:12 (from play 1).
+
+## Findings from play 4 (iteration 3; not applied)
+
+8. **Compliance notices read like assignments:** they sit in the same inbox and say nothing about whether action is needed. Mark them "Record only · no action needed", or separate them from work mail.
+9. **"An inspection has been requested"** promises a consequence that does not exist in this build (the Usher is Phase 10). Remove the line until inspections exist.
 
 ## Decision
 
