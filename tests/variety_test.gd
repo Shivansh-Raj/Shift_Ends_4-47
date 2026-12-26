@@ -698,7 +698,7 @@ func _doors_rule_tests() -> void:
 		await get_tree().physics_frame
 		if voted_at < 0.0:
 			for e: Array in level.voice.log.slice(n0):
-				if String(e[2]) in ["The quiet door. Please.", "Fire exit, Boss. Live a little."]:
+				if String(e[2]) in ["The quiet door. Operations recommends it.", "Fire exit, 0447. Live a little."]:
 					voted_at = (par.to_local(player.global_position).z - df.decide_z) / 16.0
 		if df.choice != "":
 			break

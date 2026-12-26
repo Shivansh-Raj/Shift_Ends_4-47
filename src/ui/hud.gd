@@ -196,7 +196,7 @@ func _build_overlay(root: Control) -> void:
 	title.add_theme_color_override("font_color", Color(0.75, 0.5, 1.0))
 	box.add_child(title)
 	var sub := Label.new()
-	sub.text = ("RUN MODE  (M1b greybox)" if Game.run_mode else "Movement Gym") + "\n\nCLICK TO PLAY"
+	sub.text = ("ENDLESS RUN  ·  employee 0447" if Game.run_mode else "Movement Gym") + "\n\nCLICK TO PLAY"
 	sub.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	sub.add_theme_font_size_override("font_size", 26)
 	box.add_child(sub)
@@ -212,7 +212,7 @@ func _build_overlay(root: Control) -> void:
 		+ (("DEV: F4 force event   F6 gap number   F7 pin gap   F8 tailwind speed assist   F10 force chunk type\n") if Game.dev else "")) if Game.run_mode else \
 		("Run at a VIOLET wall + hold forward = wall-run.   T rushers   Y echo   G flip gravity\n" \
 		+ "1 / 2 Shoulder Vote   F3 cycle rule   F4 vote     F9 = switch to RUN MODE\n")) \
-		+ "F1 debug   F2 tuning   Esc release mouse"
+		+ ("F1 debug   F2 tuning   " if Game.dev else "") + "Esc release mouse"
 	help.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	help.add_theme_font_size_override("font_size", 16)
 	help.add_theme_color_override("font_color", Color(0.8, 0.8, 0.85))

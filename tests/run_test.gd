@@ -182,7 +182,10 @@ func run() -> void:
 	await step(5)
 	var n0 := level.chunks.size()
 	player.teleport(Vector3(0, 0.05, -600), 0.0, 0.0)
-	await step(10)
+	for i in 30:                                     # a 600 m teleport: streaming catches up over a few frames (it was
+		await step(5)                                # timed to the old per-frame GPU-profile print, removed 2026-12-26)
+		if level.next_z0 - player.global_position.z < -100.0 or (level.waiting_glyph != null and level.waiting_glyph.global_position.z < player.global_position.z):
+			break
 	check("chunks stream ahead and free behind", level.chunks.size() <= AHEAD() + 3 and (level.next_z0 - player.global_position.z < -100.0 or (level.waiting_glyph != null and level.waiting_glyph.global_position.z < player.global_position.z)), "n=%d next_z0=%.0f (origin shifted %.0f)" % [level.chunks.size(), level.next_z0, level.origin_shift])
 
 	# ---- M1b: Reach glove + break

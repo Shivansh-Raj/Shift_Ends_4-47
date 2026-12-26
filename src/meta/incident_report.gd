@@ -15,7 +15,7 @@ static func compose(run: Dictionary, quip: Array) -> Dictionary:
 		"lines": ["DISTANCE   %d m" % int(run.distance), "TIME   %.0f s" % float(run.get("time", 0.0)), "BEST CHAIN   x%d" % int(run.get("best_chain", 0)),
 			"KILLS %d    NEAR-MISSES %d    REWRITES %d" % [int(run.get("kills", 0)), int(run.get("near_misses", 0)), int(run.get("rewrites", 0))]],
 		"highlights": three,
-		"quip": "%s: \"%s\"" % [String(quip[0]).to_upper(), quip[1]] if quip.size() == 2 else "",
+		"quip": "%s: \"%s\"" % [Companions.display_name(String(quip[0])), quip[1]] if quip.size() == 2 else "",
 		"verdict": "SEATED" + (" - PERSONAL BEST" if run.get("pb", false) else ""),
 	}
 

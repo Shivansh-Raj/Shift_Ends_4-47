@@ -153,12 +153,12 @@ func _memory() -> void:
 	V.begin_run()
 	V.queue = V.queue.filter(func(q: Dictionary) -> bool: return true)
 	await _wait(0.2)
-	check("third death to the same shutter -> the callback line opens the next run", said.size() >= 1 and String(said[0][2]).contains("history"), str(said))
+	check("third death to the same shutter -> the callback line opens the next run", said.size() >= 1 and String(said[0][2]).contains("shutter"), str(said))
 	_reset()
 	V.since_callback = 5
 	V.begin_run()
 	await _wait(0.2)
-	check("a once-only callback never repeats", said.is_empty() or not String(said[0][2]).contains("history"), str(said))
+	check("a once-only callback never repeats", said.is_empty() or not String(said[0][2]).contains("shutter"), str(said))
 	Progress.load_file()
 	check("memory survives a save/load", Progress.count("deaths_by.shutter") == 3 and Progress.count("runs") >= 2)
 

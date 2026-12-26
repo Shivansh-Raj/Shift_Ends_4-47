@@ -52,11 +52,11 @@ func _tutorial() -> void:
 	check("the bot completes the tutorial: caught near 600 m (not before 540)", level.seated and dist > 540.0 and dist < 660.0, "%.0f m, %.0f s" % [dist, t / 120.0])
 	check("the tutorial lasts about 90 s (60-120 s)", t / 120.0 > 40.0 and t / 120.0 < 120.0, "%.0f s" % (t / 120.0))
 	check("the catch delivers Fragment 1 and sets the tutorial flag", m.get("fragment", {}).get("id", "") == "f_001" and Progress.flag("tutorial_done"))
-	check("the companions teach (>= 6 teaching lines)", tut_lines.filter(func(s: String) -> bool: return s in ["Chairs! Hop them, Boss. SPACE.", "Tall shutter. Under. C.", "Use the violet walls, Boss.", "Gap. Jump twice, or dash. F.", "Red number: he lunges. Parry. V.", "The glyph. Strike it. Change the rules.", "...Boss. Behind you. Light.", "Up. Run. Do not look back."]).size() >= 6, str(tut_lines))
+	check("the companions teach (>= 6 teaching lines)", tut_lines.filter(func(s: String) -> bool: return s in ["Chairs! Hop them, 0447. SPACE.", "Tall shutter. Under. C.", "Use the violet walls, 0447.", "Gap. Jump twice, or dash. F.", "Red number: he lunges. Parry. V.", "The glyph. Strike it. Change the rules.", "...0447. Behind you. Light.", "Up. Run. Do not look back."]).size() >= 6, str(tut_lines))
 	check("the first Queue Jumper is slowed (a 1.5 s tell)", soft[0])
 	check("the Usher only appears late", not usher_early[0])
 	await step(240)
-	check("'That's not death. Again?'", tut_lines.has("That's not death. Again?"), str(tut_lines.slice(-3)))
+	check("'That's not death. It's a write-up. Again?'", tut_lines.has("That's not death. It's a write-up. Again?"), str(tut_lines.slice(-3)))
 
 
 func _hints() -> void:

@@ -1,6 +1,6 @@
 class_name Companions
 extends CanvasLayer
-## AZRAEL (left shoulder) and MALICE (right shoulder).
+## OPERATIONS (left shoulder; id azrael) and FACILITIES (right shoulder; id malice): office voices since 2026-12-26.
 ##  - BANTER: data-driven (config/banter.json). Gameplay events trigger lines, some with a reply.
 ##  - SHOULDER VOTE: they each suggest something; press 1 or 2 within the window. Three kinds:
 ##      rule  - which rule rewrite happens          tactic - which power gets a recharge buff
@@ -12,6 +12,9 @@ signal vote_resolved(choice: String, vote: Dictionary)
 signal line_spoken(who: String, text: String)
 
 const VOTE_TIME := 8.0
+## 2026-12-26: the two voices are office voices (aligned with THE SHIFT). Ids stay azrael / malice inside the code and data;
+## everything the player reads says these names.
+const NAMES := {"azrael": "OPERATIONS", "malice": "FACILITIES"}
 const KILLS_PER_VOTE := 6
 const VOTE_COOLDOWN := 30.0
 
@@ -46,6 +49,10 @@ var _vote_b: Label
 var _vote_bar: ColorRect
 var _buff_label: Label
 var _flash: ColorRect
+
+
+static func display_name(who: String) -> String:
+	return String(NAMES.get(who.to_lower(), who.to_upper()))
 
 
 func _ready() -> void:
@@ -315,7 +322,7 @@ func _build_ui() -> void:
 
 	# shoulder portraits + speech
 	for who in ["azrael", "malice"]:
-		var info: Dictionary = data.get("companions", {}).get(who, {"name": who.to_upper(), "color": "ffffff", "side": "left"})
+		var info: Dictionary = data.get("companions", {}).get(who, {"name": display_name(who), "color": "ffffff", "side": "left"})
 		var col := Color.html(info.color)
 		var left: bool = info.side == "left"
 		var portrait := ColorRect.new()

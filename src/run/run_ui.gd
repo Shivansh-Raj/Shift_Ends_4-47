@@ -109,7 +109,7 @@ func _on_ended(rec: Dictionary) -> void:
 	var r: Dictionary = m.get("run", {})
 	_score.text = "+%d STUBS   (total %d)     BEST CHAIN x%d     KILLS %d     NEAR-MISSES %d%s" % [m.get("stubs", 0), m.get("total_stubs", 0), r.get("best_chain", 0), r.get("kills", 0), r.get("near_misses", 0), "\nPERSONAL BEST" if m.get("pb", false) else ""]
 	var fr: Dictionary = m.get("fragment", {})
-	_frag.text = "" if fr.is_empty() else "MEMORY FRAGMENT: %s  (%s)\n%s" % [fr.title, String(fr.voiced_by).to_upper(), "\n".join(fr.text)]
+	_frag.text = "" if fr.is_empty() else "MEMORY FRAGMENT: %s  (%s)\n%s" % [fr.title, Companions.display_name(String(fr.voiced_by)), "\n".join(fr.text)]
 	_layout_seated(not fr.is_empty())
 	if fr.is_empty():
 		strip.clear()

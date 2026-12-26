@@ -1,5 +1,5 @@
 {
- "_doc": "Run dialogue (doc 03 3.8). priority 4 critical, 3 danger callout (<= 6 words), 2 reaction, 1 banter, 0 ambient. Run lines <= 8 words. 'when.counter' gates on memory (Progress.memory); 'once' = once ever; 'cooldown_runs' = runs before it may play again; 'callback' = only after 3+ unrelated lines.",
+ "_doc": "Run dialogue (doc 03 3.8). priority 4 critical, 3 danger callout (<= 6 words), 2 reaction, 1 banter, 0 ambient. Run lines <= 8 words. 'when.counter' gates on memory (Progress.memory); 'once' = once ever; 'cooldown_runs' = runs before it may play again; 'callback' = only after 3+ unrelated lines. Voices (2026-12-26): azrael = OPERATIONS (curt memo voice), malice = FACILITIES (the building's voice; calls you 0447).",
  "lines": [
   {
    "id": "start_a",
@@ -8,7 +8,7 @@
    "when": {
     "event": "run_start"
    },
-   "text": "Proceed. Quickly."
+   "text": "Operations. Proceed to the exit. Quickly."
   },
   {
    "id": "start_m",
@@ -17,10 +17,10 @@
    "when": {
     "event": "run_start"
    },
-   "text": "Ladies, gentlemen, Boss. Run.",
+   "text": "Facilities here. All the lights are yours, 0447.",
    "reply": {
     "who": "azrael",
-    "text": "There are no ladies here."
+    "text": "Ignore Facilities. Run."
    }
   },
   {
@@ -31,7 +31,7 @@
     "event": "run_start",
     "flag": "last_was_pb"
    },
-   "text": "Beat it. We checked.",
+   "text": "Your record is on file. Beat it.",
    "callback": true
   },
   {
@@ -44,10 +44,10 @@
      "deaths_by.shutter": ">=3"
     }
    },
-   "text": "That shutter and you have a history.",
+   "text": "That shutter has filed a complaint about you.",
    "reply": {
     "who": "malice",
-    "text": "Divorce it."
+    "text": "Shutters are mine. I'll have a word."
    },
    "once": true,
    "callback": true
@@ -77,7 +77,7 @@
      "runs": ">=20"
     }
    },
-   "text": "Run twenty-something. Still funny.",
+   "text": "Run twenty-something. I've stopped mopping.",
    "cooldown_runs": 15
   },
   {
@@ -96,7 +96,7 @@
    "when": {
     "event": "chain"
    },
-   "text": "Look at those hands!"
+   "text": "Look at those hands! Overtime material."
   },
   {
    "id": "chain_m2",
@@ -123,7 +123,7 @@
    "when": {
     "event": "near_miss"
    },
-   "text": "Another inch, you'd be a rug."
+   "text": "Another inch and I'm mopping you up."
   },
   {
    "id": "first_kill_a",
@@ -141,7 +141,7 @@
    "when": {
     "event": "first_kill"
    },
-   "text": "Ooh, messy!"
+   "text": "Ooh. I'll fetch the mop."
   },
   {
    "id": "kill_m",
@@ -195,7 +195,7 @@
    "when": {
     "event": "parry"
    },
-   "text": "Send it back with a card!"
+   "text": "Return to sender!"
   },
   {
    "id": "hit_a",
@@ -213,7 +213,7 @@
    "when": {
     "event": "hit"
    },
-   "text": "Ow! Is that mine?"
+   "text": "Ow! I'll log that as wear and tear."
   },
   {
    "id": "gap_low_a",
@@ -258,10 +258,10 @@
    "when": {
     "event": "zone_change"
    },
-   "text": "New jurisdiction.",
+   "text": "New department.",
    "reply": {
     "who": "malice",
-    "text": "New decor! I hate it."
+    "text": "New carpet! I hate it."
    }
   },
   {
@@ -271,7 +271,7 @@
    "when": {
     "event": "rewrite_good"
    },
-   "text": "Elegant edit."
+   "text": "Elegant edit. Amendment noted."
   },
   {
    "id": "rewrite_good_m",
@@ -316,7 +316,7 @@
    "when": {
     "event": "fall"
    },
-   "text": "Gravity: undefeated."
+   "text": "Gravity: still under warranty."
   },
   {
    "id": "seated_early_a",
@@ -336,7 +336,7 @@
     "event": "seated",
     "max_distance": 600
    },
-   "text": "Aw, he got you."
+   "text": "Aw. He seated you. Paperwork's on me."
   },
   {
    "id": "seated_after_pb_a",
@@ -375,7 +375,7 @@
    "when": {
     "event": "personal_best"
    },
-   "text": "A new record. Provisionally."
+   "text": "A new record. Pending review."
   },
   {
    "id": "pb_m",
@@ -384,7 +384,7 @@
    "when": {
     "event": "personal_best"
    },
-   "text": "STANDING OVATION."
+   "text": "STANDING OVATION. From the vending machine."
   },
   {
    "id": "repeat_death_a",
@@ -419,7 +419,7 @@
    "when": {
     "event": "slow"
    },
-   "text": "Is this a picnic?"
+   "text": "Is this a lunch break?"
   },
   {
    "id": "echo_a",
@@ -437,7 +437,7 @@
    "when": {
     "event": "echo"
    },
-   "text": "Try something new, Boss."
+   "text": "Try something new, 0447."
   },
   {
    "id": "fragment_a",
@@ -455,7 +455,7 @@
    "when": {
     "event": "fragment"
    },
-   "text": "Collect the feelings!"
+   "text": "Lost property! Keep it."
   },
   {
    "id": "m1000_a",
@@ -464,7 +464,7 @@
    "when": {
     "event": "milestone_1000"
    },
-   "text": "Distance acknowledged."
+   "text": "One thousand metres. Logged."
   },
   {
    "id": "m1000_m",
@@ -482,7 +482,7 @@
    "when": {
     "event": "vote_open"
    },
-   "text": "A moment. We differ."
+   "text": "A moment. Two departments disagree."
   },
   {
    "id": "vote_m",
@@ -491,7 +491,7 @@
    "when": {
     "event": "vote_open"
    },
-   "text": "Pick me, pick me."
+   "text": "Facilities. Pick Facilities."
   },
   {
    "id": "boss_a",
@@ -509,7 +509,7 @@
    "when": {
     "event": "boss_intro"
    },
-   "text": "Oh, he's big."
+   "text": "Oh, he's big. Bigger than the lift."
   },
   {
    "id": "escape_a",
@@ -527,7 +527,7 @@
    "when": {
     "event": "barely_escaped"
    },
-   "text": "I SAW GOD. Rude."
+   "text": "I SAW GOD. In the boiler room."
   },
   {
    "id": "danger_crawler",
@@ -590,7 +590,7 @@
    "when": {
     "event": "breather"
    },
-   "text": "Nice hallway. Bit long."
+   "text": "Nice hallway. I mopped it."
   },
   {
    "id": "breather_m2",
@@ -605,7 +605,7 @@
    "text": "Have we been here before?",
    "reply": {
     "who": "azrael",
-    "text": "Every time."
+    "text": "Every shift."
    }
   },
   {
@@ -618,10 +618,10 @@
      "kills_total": ">=50"
     }
    },
-   "text": "Fifty kills. I'm keeping score.",
+   "text": "Fifty. I'm keeping a log.",
    "reply": {
     "who": "azrael",
-    "text": "Please stop keeping score."
+    "text": "Logs are Operations' job."
    },
    "cooldown_runs": 5
   },
@@ -641,7 +641,7 @@
    "when": {
     "event": "tut_jump"
    },
-   "text": "Chairs! Hop them, Boss. SPACE."
+   "text": "Chairs! Hop them, 0447. SPACE."
   },
   {
    "id": "tut_slide",
@@ -659,7 +659,7 @@
    "when": {
     "event": "tut_wall"
    },
-   "text": "Use the violet walls, Boss."
+   "text": "Use the violet walls, 0447."
   },
   {
    "id": "tut_gap",
@@ -704,7 +704,7 @@
    "when": {
     "event": "tut_usher"
    },
-   "text": "...Boss. Behind you. Light."
+   "text": "...0447. Behind you. Light."
   },
   {
    "id": "tut_usher2",
@@ -722,7 +722,7 @@
    "when": {
     "event": "tut_again"
    },
-   "text": "That's not death. Again?"
+   "text": "That's not death. It's a write-up. Again?"
   },
   {
    "id": "ev_power_failure_m",
@@ -838,7 +838,7 @@
    "when": {
     "event": "ev_gravity_storm"
    },
-   "text": "Wheee. Keep your lunch, Boss."
+   "text": "Wheee. Keep your lunch, 0447."
   },
   {
    "id": "ev_pa_number_m",
@@ -1031,7 +1031,7 @@
    "when": {
     "event": "beam_caught"
    },
-   "text": "He saw you, Boss."
+   "text": "He saw you, 0447."
   },
   {
    "id": "beam_caught_a",
@@ -1104,7 +1104,7 @@
    "when": {
     "event": "lanes_yours"
    },
-   "text": "That's YOU, Boss. Don't."
+   "text": "That's YOU, 0447. Don't."
   },
   {
    "id": "lanes_right_m",
@@ -1213,7 +1213,7 @@
    "when": {
     "event": "form_wet"
    },
-   "text": "Wet floors. No brakes, Boss."
+   "text": "Wet floors. No brakes, 0447."
   },
   {
    "id": "form_7b_a",
@@ -1231,10 +1231,10 @@
    "when": {
     "event": "doors_vote"
    },
-   "text": "The quiet door. Please.",
+   "text": "The quiet door. Operations recommends it.",
    "reply": {
     "who": "malice",
-    "text": "The LOUD one. Obviously."
+    "text": "The LOUD one. Facilities insists."
    }
   },
   {
@@ -1244,7 +1244,7 @@
    "when": {
     "event": "doors_vote"
    },
-   "text": "Fire exit, Boss. Live a little.",
+   "text": "Fire exit, 0447. Live a little.",
    "reply": {
     "who": "azrael",
     "text": "Or the quiet one. Breathe."

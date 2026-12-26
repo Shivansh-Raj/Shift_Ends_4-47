@@ -6,7 +6,7 @@ extends Control
 const LIST_ROWS := 5
 const PERMITS := [
 	["MANTLE", "Grab ledges.", 120], ["SLIDE-KICK", "Kick through a low enemy.", 150], ["COYOTE VAULT", "A late jump still counts.", 90],
-	["AZRAEL'S BARRIER", "Absorbs one hit.", 200], ["MALICE'S ABSORB", "A parry refunds a dash.", 200], ["APPEAL (LONG)", "More reach, slower swings.", 180]]
+	["OPERATIONS: BARRIER", "Absorbs one hit.", 200], ["FACILITIES: ABSORB", "A parry refunds a dash.", 200], ["APPEAL (LONG)", "More reach, slower swings.", 180]]
 
 var _body: Label
 var _list: Label
@@ -61,12 +61,12 @@ func refresh() -> void:
 		var got := have.has(fr.id)
 		t += "%s %d. %s\n" % [">" if i == _pick else " ", i + 1, fr.title if got else "? ? ?"]
 	if _pick < frs.size() and have.has(frs[_pick].id):
-		t += "\n    " + "\n    ".join(frs[_pick].text) + "\n    (%s)\n" % String(frs[_pick].voiced_by).to_upper()
+		t += "\n    " + "\n    ".join(frs[_pick].text) + "\n    (%s)\n" % Companions.display_name(String(frs[_pick].voiced_by))
 		if strip and strip.shown_id != String(frs[_pick].id):
 			strip.show_fragment(frs[_pick])
 	elif strip:
 		strip.clear()
-	t += "\nPERMITS  (not yet issued: Phase 2)   " + ",  ".join(PERMITS.map(func(p: Array) -> String: return String(p[0]))) + "\n"
+	t += "\nPERMITS  (not yet issued)   " + ",  ".join(PERMITS.map(func(p: Array) -> String: return String(p[0]))) + "\n"
 	t += "\nFORM 0  \"The night in question. Please do not read it.\"   [0] read it anyway"
 	t += "\n[C] / [ESC] back to your seat"
 	_list.text = t

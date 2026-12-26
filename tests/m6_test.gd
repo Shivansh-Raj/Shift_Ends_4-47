@@ -93,7 +93,7 @@ func _report() -> void:
 	run["pb"] = true
 	var card := IncidentReport.compose(run, ["azrael", "Respectable."])
 	check("Incident Report: distance, best chain, three best highlights, a companion quip",
-		card.lines[0].contains("1432") and card.lines[2].contains("x5") and card.highlights.size() == 3 and not str(card.highlights).contains("minor") and str(card.highlights).contains("broke his grip") and str(card.highlights).contains("rewrote") and str(card.highlights).contains("chain of 5") and card.quip == 'AZRAEL: "Respectable."' and card.verdict.contains("PERSONAL BEST"), str(card))
+		card.lines[0].contains("1432") and card.lines[2].contains("x5") and card.highlights.size() == 3 and not str(card.highlights).contains("minor") and str(card.highlights).contains("broke his grip") and str(card.highlights).contains("rewrote") and str(card.highlights).contains("chain of 5") and card.quip == 'OPERATIONS: "Respectable."' and card.verdict.contains("PERSONAL BEST"), str(card))
 	s.free()
 
 
