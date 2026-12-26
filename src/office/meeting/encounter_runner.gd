@@ -20,6 +20,7 @@ var facts: Callable
 var trace_fn: Callable
 var notes: Array = []
 var defs: Dictionary = {}           ## mtg.* -> meeting definition (only those with a `play` block run)
+var present_fn: Callable            ## (room) -> bool: are the meeting's people in the room yet? (presentation; default yes)
 
 
 func setup(state: WorldState, eff: Effects, fact_fn: Callable, log_fn: Callable, meetings: Dictionary) -> void:
@@ -112,6 +113,10 @@ func tick() -> void:
 	var b: Dictionary = _beat(id, int(s.beat))
 	if b.is_empty():
 		return
+	var room := String(((defs.get(id, {}) as Dictionary).get("calendar", {}) as Dictionary).get("room", ""))
+	if present_fn.is_valid() and room != "" and not bool(present_fn.call(room)):
+		s.beat_t = ws.t()                            # playtest 2026-12-26: nobody speaks from an empty chair; it holds
+		return                                       # until the people are there, and each line then gets its full time
 	if b.has("until") and ws.t() < Content.time(String(b.until)):
 		return                                       # wait {until}: the meeting starts at its time, not when you sit
 	if ws.t() - int(s.beat_t) < int(b.get("secs", 0)):

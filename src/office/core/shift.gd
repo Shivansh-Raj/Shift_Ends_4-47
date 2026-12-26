@@ -78,6 +78,7 @@ var locks := 0                     ## H1: how many sequences hold the player's b
 var mail: MailService
 var calls: CallService             ## T3: the desk phone
 var encounters: EncounterRunner    ## H8: meetings, played
+var present := {}                  ## room -> are its meeting's people shown (Occupancy reports it; not saved; absent = yes)
 var calendar: Calendar
 var last_verdict: Dictionary = {}  ## the most recent verdict with something in its trace (inspector)
 var places: Dictionary = {}        ## id -> {kind: receptacle|printer|room|surface, ...}: scene facts, not saved
@@ -157,6 +158,7 @@ func _build(state: WorldState) -> void:
 	calls.setup(ws, Content.calls, effects, mail, _log)
 	encounters = EncounterRunner.new()
 	encounters.setup(ws, effects, fact, _log, Content.meetings)
+	encounters.present_fn = func(room: String) -> bool: return bool(present.get(room, true))
 	horror = HorrorDirector.new()
 	horror.setup(ws, effects, fact, _log, Content.horror, Content.beats)
 	horror.busy_fn = busy_reasons

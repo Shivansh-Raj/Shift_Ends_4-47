@@ -100,15 +100,25 @@ func _coat_pile() -> void:
 	var tb := Time.get_ticks_msec()
 	while str(Shift.ws.flag("enc.coat_pile")) == "false" and Time.get_ticks_msec() - tb < 15000:
 		await get_tree().process_frame
-	check("the brew clicks: the heap SITS UP", str(Shift.ws.flag("enc.coat_pile")) != "false" and pile.awake() and float(pile.sleeper.p.slump) == 0.0)
-	await secs(1.0)
-	check("...“Is it five already?” (a person, not the PA)", om.hud.pa_label.text == "“Is it five already?”", om.hud.pa_label.text)
-	await secs(3.0)
-	check("...and lies back down", not pile.awake() and float(pile.sleeper.p.slump) > 0.5)
-	check("it is still there while you stay", pile.sleeper.visible and not pile.your_coat.visible)
+	check("the coats are coats (no figure under them: playtest 2026-12-26)", pile.find_children("*", "Attendee", true, false).is_empty() and pile.coats.size() == 3)
+	var turned := 0.0
+	var tt := Time.get_ticks_msec()
+	while Time.get_ticks_msec() - tt < 1400:        # (real time: how far it swivels, however slow the frames)
+		turned = maxf(turned, absf(pile.rotation.y - pile._yaw))
+		await get_tree().process_frame
+	check("the brew clicks: the chair creaks round toward you, coats and all", str(Shift.ws.flag("enc.coat_pile")) != "false" and pile.awake() and turned > 0.3, turned)
+	var tv := Time.get_ticks_msec()
+	while om.hud.pa_label.text != "“Is it five already?”" and Time.get_ticks_msec() - tv < 2000:
+		await get_tree().process_frame
+	check("...“Is it five already?” (a voice under the coats, not the PA)", om.hud.pa_label.text == "“Is it five already?”", om.hud.pa_label.text)
+	var tr := Time.get_ticks_msec()
+	while pile.awake() and Time.get_ticks_msec() - tr < 9000:
+		await get_tree().process_frame
+	check("...and turns back to the wall", not pile.awake() and absf(pile.rotation.y - pile._yaw) < 0.01)
+	check("the coats are still there while you stay", pile.coats.all(func(c: Node3D) -> bool: return c.visible) and not pile.your_coat.visible)
 	run(["do enter room=room.corridor_a"])
 	await frames(2)
-	check("leave and come back: the chair is empty, and your coat is on it", not pile.sleeper.visible and pile.your_coat.visible and Shift.ws.flag("enc.coat_gone"))
+	check("leave and come back: the coats are gone, and your coat is on the chair", not pile.coats.any(func(c: Node3D) -> bool: return c.visible) and pile.your_coat.visible and Shift.ws.flag("enc.coat_gone"))
 	run(["do enter room=room.kitchenette"])
 	Shift.perform({"verb": "make_coffee", "args": {}})
 	check("once only (another coffee: nothing)", not pile.awake())
@@ -185,7 +195,9 @@ func _lights_out() -> void:
 		and lo.presence.distance_to(pres0) < 0.1)
 	lo._lit("room.corridor_b", LightsOut.SENSOR_SECS)
 	lo._last_lit = "room.corridor_b"
-	await secs(0.6)
+	var tl := Time.get_ticks_msec()                 # (real time: under a loaded machine the presence re-targets later)
+	while lo.target_room != "room.corridor_b" and Time.get_ticks_msec() - tl < 4000:
+		await get_tree().process_frame
 	check("move: your corridor lights (and it turns toward the most recent light)", world.rooms[&"room.corridor_b"].sensor_lit and lo.target_room == "room.corridor_b")
 	lo.presence = p.global_position + Vector3(1.0, 0, 0)
 	lo.presence_room = "room.corridor_b"

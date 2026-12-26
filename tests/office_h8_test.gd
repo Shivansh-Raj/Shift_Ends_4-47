@@ -73,6 +73,7 @@ func to_meeting(sit := true) -> void:
 	run(["do enter room=room.corridor_a", "do enter room=room.conf_307"])
 	if sit:
 		run(["do sit seat=seat.307_you"])
+	Shift.present["room.conf_307"] = true          # its people are there (_closed_right tests how they arrive)
 
 
 func to_beat(type: String) -> void:
@@ -91,11 +92,23 @@ func _untouched() -> void:
 
 func _closed_right() -> void:
 	to_meeting()
+	Shift.present["room.conf_307"] = false         # this one waits for them for real
 	check("SIT in the free chair: you are in it (it waits for 1:00, when they are all there)", String(st().state) == "running" and Shift.encounters.running() == M
 		and String(Shift.encounters._beat(M, int(st().beat)).get("type", "")) == "wait")
 	run(["advance 01:00"])
 	Shift.advance_game(5)
+	var occ := world.find_child("Occupants307", true, false) as Occupancy
+	for i in 3:
+		await get_tree().physics_frame
+	check("at 1:00, with the seats in view and nobody shown yet: no one speaks from an empty chair (playtest 2026-12-26)",
+		not occ.shown() and not om.hud.dialogue.visible and String(Shift.encounters._beat(M, int(st().beat)).get("type", "")) == "wait")
+	p.look_at_point(p.global_position + p.global_basis * Vector3(0, 1.6, 3.0))   # look away from the table (behind you)
+	var tb := Time.get_ticks_msec()
+	while not occ.shown() and Time.get_ticks_msec() - tb < 12000:
+		await get_tree().process_frame
+	Shift.advance_game(5)
 	await get_tree().process_frame
+	check("look away: they are there, and only now the meeting begins", occ.shown() and Shift.present.get("room.conf_307", false) == true)
 	check("...a line: who speaks and what (the dialogue box)", om.hud.dialogue.visible and om.hud.dialogue_text.text.contains("Everyone's here"))
 	check("...no saving mid-meeting", not Shift.safe_to_save())
 	to_beat("ask")

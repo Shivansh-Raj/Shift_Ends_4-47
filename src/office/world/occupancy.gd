@@ -55,6 +55,7 @@ func _ready() -> void:
 	for a in attendees:
 		a.focus = (lead.global_position + lead.global_basis * Vector3(0, 1.28, 0.05)) if lead and a != lead else (global_transform * table_center + Vector3(0, 0.75, 0))
 	visible = false
+	_report()
 	_sync()
 
 
@@ -165,6 +166,7 @@ func _sync() -> void:
 		_seen_wait = 0.0
 	if on != _shown:
 		_shown = on
+		_report()
 		visible = on
 		for a in attendees:
 			for c in a.get_children():
@@ -184,6 +186,7 @@ func _light_dip() -> void:
 	Juice.play("pr_coin", -20.0, 0.4)
 	await get_tree().create_timer(0.45).timeout
 	_shown = true
+	_report()
 	visible = true
 	for a in attendees:
 		for c in a.get_children():
@@ -208,6 +211,13 @@ func _seats_seen() -> bool:
 			if cam.is_position_in_frustum(global_transform * (st + Vector3(0, h, 0))):
 				return true
 	return false
+
+
+## Tell Shift whether this room's people are there (a played meeting holds its lines until they are). Only rooms whose
+## people appear unseen report; elsewhere they are simply present.
+func _report() -> void:
+	if appear_unseen and room_id != &"":
+		Shift.present[String(room_id)] = _shown
 
 
 func shown() -> bool:

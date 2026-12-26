@@ -30,8 +30,13 @@ func _ready() -> void:
 	await _f(40)
 	_shot("b0_coat_pile_asleep.png")
 	Shift.perform({"verb": "make_coffee", "args": {}})
-	await _f(70)
+	await _f(45)
 	_shot("b1_coat_pile_awake.png")
+	p.teleport(pile.global_position + Vector3(-1.0, 0.05, 0.9), 0.0)
+	await _f(5)
+	p.look_at_point(pile.global_position + Vector3(0, 0.6, 0))
+	await _f(240)
+	_shot("b2_coat_pile_side.png")
 	get_tree().quit()
 
 
