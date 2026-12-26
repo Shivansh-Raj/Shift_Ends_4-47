@@ -166,7 +166,7 @@ func _build_overlay() -> void:
 	_fade.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	ui.add_child(_fade)
 	_caption = Label.new()
-	_caption.text = "THE SHIFT  ·  greybox  ·  WASD walk · Shift hurry · E use · wheel copies · Esc pause"
+	_caption.text = "WASD walk · Shift hurry · E use · wheel copies · Esc pause"
 	_caption.position = Vector2(24, 18)
 	_caption.add_theme_font_size_override("font_size", 16)
 	_caption.add_theme_color_override("font_color", Color(0.93, 0.89, 0.76, 0.8))

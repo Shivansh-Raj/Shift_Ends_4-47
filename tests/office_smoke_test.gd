@@ -183,7 +183,7 @@ func _menu() -> void:
 	await get_tree().process_frame
 	await get_tree().process_frame
 	check("dev build: THE SHIFT is on the home screen", m1._buttons.has("shift"))
-	check("default focus is still ENDLESS RUN", (m1._buttons.endless as Button).has_focus())
+	check("default focus is THE SHIFT (the main game, 2026-12-26)", (m1._buttons.shift as Button).has_focus())
 	var got: Array[String] = []
 	m1.chosen.connect(func(i: String) -> void: got.append(i))
 	(m1._buttons.shift as Button).pressed.emit()
@@ -193,7 +193,7 @@ func _menu() -> void:
 	var m2 := MainMenu.new()
 	add_child(m2)
 	await get_tree().process_frame
-	check("release build: THE SHIFT is hidden", not m2._buttons.has("shift"))
+	check("release build: THE SHIFT is there too (finalised), with no DEV label", m2._buttons.has("shift") and not (m2._buttons.shift as Button).text.to_lower().contains("dev"))
 	m2.queue_free()
 	Game.dev = dev0
 	check("runner launch plans unchanged",

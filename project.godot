@@ -23,10 +23,6 @@ Rules="*res://src/rules/rules.gd"
 Content="*res://src/office/core/content_db.gd"
 Shift="*res://src/office/core/shift.gd"
 
-[debug]
-
-settings/stdout/print_gpu_profile=true
-
 [display]
 
 window/size/viewport_width=1280

@@ -6,8 +6,8 @@ extends CanvasLayer
 ##   "story"     THE NIGHT SHIFT: the comic prologue, then a run     (the narrative path; fragments are found by playing)
 ##   "training"  Run Mode, started as the guided tutorial run
 ##   "gym"       the Movement Gym sandbox (no Usher)
-##   "shift"     THE SHIFT, the office game that will replace the runner (dev builds only while it is being built;
-##               docs/office/PLAN.md). Main hands it to OfficeMain; Game.run_mode is left alone.
+##   "shift"     THE SHIFT, the office game (docs/office/PLAN.md): the main game, first on the list in every build
+##               (2026-12-26). Main hands it to OfficeMain; Game.run_mode is left alone.
 ## MEMORY FRAGMENTS (the Counter), SETTINGS and QUIT are handled inside the menu. Keyboard: Up/Down + Enter. Mouse: click.
 ## Motion is slow and low-contrast on purpose (no flashes); the corridor drifts, one tube fails now and then.
 
@@ -16,7 +16,7 @@ signal chosen(intent: String)
 const CREAM := Color(0.93, 0.89, 0.76)
 const DIM := Color(0.62, 0.6, 0.52)
 const ITEMS := [
-	["shift", "THE SHIFT (dev)", "The office game, in development. Dev builds only."],
+	["shift", "THE SHIFT", "The night shift, desk 0447. 11 PM until you are allowed to leave."],
 	["endless", "ENDLESS RUN", "Run until the Usher catches you."],
 	["story", "STORY", "THE NIGHT SHIFT: the prologue, then your first run."],
 	["training", "TRAINING", "The guided first run: jump, slide, fight, and what the glove means."],
@@ -70,7 +70,7 @@ static func status(id: String) -> String:
 			var have: Array = Progress.data.fragments
 			return "%d of %d found. Read them at the Counter." % [frs.filter(func(f: Dictionary) -> bool: return have.has(f.id)).size(), frs.size()]
 		"story":
-			return "Seen. Play it again, then run." if Progress.flag("prologue_seen") else "Begin here."
+			return "Seen. Play it again, then run." if Progress.flag("prologue_seen") else "THE NIGHT SHIFT: the prologue, then your first run."
 		"quit":
 			return "Your seat will be kept."
 	for it: Array in ITEMS:
@@ -109,14 +109,12 @@ func _ready() -> void:
 	root.add_child(_eyes)
 
 	_col = VBoxContainer.new()
-	_col.position = Vector2(96, 262)
+	_col.position = Vector2(96, 236)
 	_col.custom_minimum_size = Vector2(420, 0)
-	_col.add_theme_constant_override("separation", 6)
+	_col.add_theme_constant_override("separation", 0)
 	root.add_child(_col)
 	for it: Array in ITEMS:
 		if it[0] == "quit" and OS.has_feature("web"):
-			continue
-		if it[0] == "shift" and not Game.dev:
 			continue
 		var b := _mk_button(String(it[1]))
 		var id: String = it[0]
@@ -156,7 +154,7 @@ func _ready() -> void:
 	_col.modulate.a = 0.0
 	create_tween().tween_property(_title, "modulate:a", 1.0, 1.1)
 	create_tween().tween_property(_col, "modulate:a", 1.0, 0.8).set_delay(0.5)
-	_buttons.endless.grab_focus.call_deferred()
+	_buttons.shift.grab_focus.call_deferred()
 
 
 func _mk_button(text: String) -> Button:

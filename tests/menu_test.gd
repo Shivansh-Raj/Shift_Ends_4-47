@@ -24,9 +24,10 @@ func _ready() -> void:
 	add_child(menu)
 	await get_tree().process_frame
 	await get_tree().process_frame
-	for id in ["endless", "story", "training", "fragments", "gym", "settings", "quit"]:
+	for id in ["shift", "endless", "story", "training", "fragments", "gym", "settings", "quit"]:
 		check("item %s exists" % id, menu._buttons.has(id) and (menu._buttons[id] as Button).text != "")
-	check("the first item has focus (Enter starts an endless run)", (menu._buttons.endless as Button).has_focus())
+	check("THE SHIFT is first and has focus (Enter starts the office game), in every build, with no DEV label",
+		(menu._buttons.shift as Button).has_focus() and menu._col.get_child(0) == menu._buttons.shift and not (menu._buttons.shift as Button).text.to_lower().contains("dev"))
 
 	check("endless: run mode, no prologue, no tutorial", MainMenu.resolve("endless") == {"run_mode": true, "prologue": false, "tutorial": false})
 	check("story: run mode, prologue", MainMenu.resolve("story") == {"run_mode": true, "prologue": true, "tutorial": false})
@@ -48,7 +49,7 @@ func _ready() -> void:
 	check("fragment count reads the save", MainMenu.status("fragments").begins_with("0 of "))
 	Progress.data.fragments = [Meta.load_fragments()[0].id]
 	check("fragment count follows the save", MainMenu.status("fragments").begins_with("1 of "))
-	check("story says Begin here until the prologue is seen", MainMenu.status("story") == "Begin here.")
+	check("story describes the prologue until it is seen", MainMenu.status("story").contains("prologue"))
 	Progress.set_flag("prologue_seen")
 	check("story offers a replay afterwards", MainMenu.status("story").contains("again"))
 
