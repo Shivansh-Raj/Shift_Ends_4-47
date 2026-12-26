@@ -59,3 +59,32 @@ Concurrent assignments per 10 minutes: 0–2 all night, then **3 from 03:40 to 0
 ## 4. What this pass cannot judge
 
 How it feels: the rate of microsleeps and sightings in real play, whether the crunch is exciting or unfair, whether the moments land. Those are your gate questions (`playtest_combined.md`). Re-run both scripts after any change: they print the same tables.
+
+## 5. Applied (2026-12-26, all seven, on the user's go)
+
+| # | Change | Where |
+|---|---|---|
+| 1 | The supervisor's reply is scheduled at min(request + 10 min, 04:43), or at once if the clocks have already stopped. | `Shift` `request_departure` |
+| 2 | `hum_drop`, `corridor_dim`, `pod_flicker` are `"filler": true`; the director picks filler only when no authored beat is eligible. | `content/beats`, `HorrorDirector._pick` |
+| 3 | The Printer Strip is armed by a timed event at 01:50 (`ev.strip_arm`), no longer a beat; it still only happens before 04:00. | `content/events/strip_arm.json`, `Shift._printer_strip` |
+| 4 | `replay_distant` cooldown 1500 → 2400 (at most twice in its 00:30–01:45 window). | `content/beats/replay_distant.json` |
+| 5 | The overtime sign-off round arrives at 03:10, due 03:55, and is now SGN-0310 (the ref follows its time; the internal id stays `task.sgn_0335`). The handover mail adds: "If you mean to leave on time, lodge your departure request with Security early: approval takes ten minutes." | `content/tasks|mail/sgn_0335.json`, `content/mail/hnd_0345.json` |
+| 6 | The cold mug: "Your coffee. Cold by now. (There is fresh in the Kitchenette.)" | `DeskStation` |
+| 7 | Hold Music rings at 02:15 (id unchanged, `call.hold_0117`). | `content/calls/hold_0117.json` |
+
+**Re-run of `spike/tuning_played` (6 nights), before → after:**
+
+| Beat | Before | After |
+|---|---|---|
+| replay_distant | 13 | 7 (never more than 2 a night) |
+| replay_printer | 0 | 2 |
+| replay_close | 0 | 3 |
+| replay_lift | 2 | 3 |
+| replay_signin | 3 | 4 |
+| replay_paper | 2 | 1 |
+| microsleep | 8 | 12 (exactly 2 a night; the 50-minute cooldown is the cap) |
+| filler (hum / lights) | 33 | 32 |
+
+The Replay now shows all six of its stages across the nights instead of mostly the distant one. The filler share barely moved: the remaining filler slots are the ones where nothing authored *can* fire (before 00:30, and the gaps that conditions, cooldowns and groups leave), which is what filler is for. Microsleeps rose to two a night; if that feels too frequent in play, raise `beat.microsleep` cooldown (3000 → 4200 gives at most one-plus). Departure approval: requested at 04:30 and 04:38, both approved before the stall.
+
+Tests: `tests/office_tuning_test` (20 checks); `office_h5` and `office_t3` updated for the new times.

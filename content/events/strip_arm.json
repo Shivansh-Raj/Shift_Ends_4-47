@@ -1,0 +1,7 @@
+{
+ "_doc": "H5 encounter, the Printer Strip (tuning #3: a timed event, no longer a director beat competing for a slot). Arms it at 01:50; the next print job of yours that finishes while you are in the printer's room before 04:00 brings the strip (Shift._printer_strip). Silent: nothing is shown when it arms.",
+ "id": "ev.strip_arm",
+ "trigger": {"at": "01:50"},
+ "once": true,
+ "effects": [{"type": "set_flag", "flag": "enc.strip_armed"}]
+}

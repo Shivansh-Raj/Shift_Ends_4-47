@@ -2,7 +2,7 @@ extends Node
 ## THE SHIFT T3 (second batch), through the real OfficeMain:
 ##   PRN-0305 printer out of order   the code on the display, the manual, the steps IN ORDER (refused otherwise), a test page
 ##   MSG-0320 take a message         the desk phone rings; answered (transcript) or missed (voicemail); a memo, correctable
-##   SGN-0335 sign-off round         HR then Management initials (the order enforced), the form to Desk 3B's tray
+##   SGN-0310 sign-off round         HR then Management initials (the order enforced), the form to Desk 3B's tray
 ##   HND-0345 handover report        pre-filled from the records, stale by the time you submit: correct it; an exit requirement
 ##   lift overload                   the car counts people who are not there; it will not move until you step out
 ## Each: the right way, the wrong way and its feedback, failure, save/load mid-task.
@@ -164,11 +164,11 @@ func _voicemail() -> void:
 	check("never passed on: FAILED at its audit", code("task.msg_0320") == "failed")
 
 
-# ------------------------------------------------------------------------------------------------------------ SGN-0335
+# ------------------------------------------------------------------------------------------------------------ SGN-0310
 
 func _signoff() -> void:
-	run(["begin 1 03:34", "advance 03:36"])
-	check("SGN-0335: the overtime form is in your desk tray", Shift.items.at_place("rcpt.desk_tray").any(func(s: Dictionary) -> bool: return s.doc == "doc.overtime_form"))
+	run(["begin 1 03:09", "advance 03:11"])
+	check("SGN-0310 (at 3:10): the overtime form is in your desk tray", Shift.items.at_place("rcpt.desk_tray").any(func(s: Dictionary) -> bool: return s.doc == "doc.overtime_form"))
 	check("two duty stamps exist on Floor 2 (HR desk, Management desk)", world.node(&"obj.stamp_hr") is StampPad and world.node(&"obj.stamp_mgmt") is StampPad
 		and world.rooms[&"room.hr"].contains((world.node(&"obj.stamp_hr") as Node3D).global_position) and world.rooms[&"room.mgmt"].contains((world.node(&"obj.stamp_mgmt") as Node3D).global_position))
 	run(["do take from=rcpt.desk_tray"])

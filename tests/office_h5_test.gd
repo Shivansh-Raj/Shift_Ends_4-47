@@ -25,7 +25,7 @@ func _ready() -> void:
 	Game.is_test = true
 	InputRouter.sim = true
 	Content.load_all()
-	check("the encounters' content validates", Content.errors.is_empty() and Content.calls.has("call.hold_0117") and Content.beats.has("beat.printer_strip")
+	check("the encounters' content validates", Content.errors.is_empty() and Content.calls.has("call.hold_0117") and Content.events.has("ev.strip_arm")
 		and Content.sequences.has("seq.lights_out_caught"), str(Content.errors))
 	om = OfficeMain.new()
 	add_child(om)
@@ -70,8 +70,8 @@ func desk() -> DeskStation:
 
 
 func _hold_music() -> void:
-	run(["begin 1 01:16", "advance 01:18"])
-	check("HOLD MUSIC: at 1:17 the phone rings, quietly (no notification: horror never uses the work channel)", Shift.calls.ringing() == "call.hold_0117"
+	run(["begin 1 02:14", "advance 02:16"])
+	check("HOLD MUSIC: at 2:15 the phone rings, quietly (no notification: horror never uses the work channel)", Shift.calls.ringing() == "call.hold_0117"
 		and not (Shift.ws.d.notifications as Array).any(func(n: Dictionary) -> bool: return String(n.title) == "DESK PHONE" and String(n.body).contains("Facilities ·")))
 	var ph := desk().phone
 	ph.primary(p.interactor.ctx())
@@ -83,7 +83,7 @@ func _hold_music() -> void:
 	check("then 'Connecting you now.': your room on the line, “Turn the lamp off.”", om.hud.reader_text.text.contains("Connecting you now") and om.hud.reader_text.text.contains("Turn the lamp off") and not ph._hold.playing)
 	check("...and your desk lamp clicks off by itself", Shift.desk_changes.has("lamp_off") and not desk()._lamp_on and desk().lamp.light_energy == 0.0)
 	om.hud.close_reader()
-	run(["begin 1 01:16", "advance 01:21"])
+	run(["begin 1 02:14", "advance 02:19"])
 	check("missed: a voicemail of hold music and breathing (and the lamp stays on)", Shift.mail.inbox().any(func(id: String) -> bool: return String(Shift.mail.current(id).get("body", "")).contains("Forty seconds of hold music"))
 		and not Shift.desk_changes.has("lamp_off"))
 
@@ -116,10 +116,11 @@ func _coat_pile() -> void:
 
 func _printer_strip() -> void:
 	run(["begin 1 01:49", "do stand"])
+	check("PRINTER STRIP: not armed before 1:50", Shift.ws.flag("enc.strip_armed") != true)
+	run(["advance +1"])
 	for i in 8:
 		Shift.replay.st().track.append([Shift.ws.t() - 600 + i * 60, 2.0 + i, 0.05, 1.5, 0.0, "room.corridor_a"])
-	Shift.horror.fire("beat.printer_strip")
-	check("PRINTER STRIP: armed from 1:50 (silently)", Shift.ws.flag("enc.strip_armed") == true)
+	check("PRINTER STRIP: armed at 1:50 by a timed event (silently)", Shift.ws.flag("enc.strip_armed") == true)
 	run(["do queue_print doc=doc.q4_report version=3", "do enter room=room.corridor_a", "do enter room=room.copy",
 		"do print printer=obj.printer_02 doc=doc.q4_report version=3 copies=2 job_ref=OPS-1215", "advance +1"])
 	var out := Shift.items.at_place("rcpt.printer_02_out")

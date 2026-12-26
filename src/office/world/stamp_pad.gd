@@ -1,6 +1,6 @@
 class_name StampPad
 extends Interactable
-## T3 (SGN-0335): a department's duty stamp on its desk. With a form in your hands that needs initials, E initials it:
+## T3 (SGN-0310): a department's duty stamp on its desk. With a form in your hands that needs initials, E initials it:
 ## the stamp action {office}. The ORDER is the procedure (the document's `stamps` list: HR, then Management): a stamp
 ## out of order is refused, with the reason. The initials are on the paper (its frozen content), so reading it shows them.
 

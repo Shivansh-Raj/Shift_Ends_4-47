@@ -1,5 +1,5 @@
 {
- "_doc": "T3 (SGN-0335): an overtime authorisation that needs initials from HR, then Management (Floor 2).",
+ "_doc": "T3 (SGN-0310, task.sgn_0335): an overtime authorisation that needs initials from HR, then Management (Floor 2).",
  "id": "doc.overtime_form",
  "title": "Overtime authorisation",
  "classification": "internal",

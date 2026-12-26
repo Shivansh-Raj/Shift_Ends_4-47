@@ -279,7 +279,7 @@ func _props() -> void:
 	var cup := _prop("obj.mug_0447", Vector3(0.36, 0.8, -0.02), Vector3(0.12, 0.14, 0.12))
 	_cup = cup
 	cup.prompt_fn = func(c: Dictionary) -> Dictionary:
-		return {"primary": "Drink the coffee"} if (c.player as OfficePlayer).seat == seat else {"info": "Your coffee. Cold by now."}
+		return {"primary": "Drink the coffee"} if (c.player as OfficePlayer).seat == seat else {"info": "Your coffee. Cold by now. (There is fresh in the Kitchenette.)"}
 	cup.primary_fn = func(c: Dictionary) -> void:
 		var p: OfficePlayer = c.player
 		if p.seat != seat or p.hands.is_busy():

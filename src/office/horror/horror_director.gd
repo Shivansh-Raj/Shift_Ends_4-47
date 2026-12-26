@@ -8,6 +8,7 @@ extends RefCounted
 ##   * never while the player is BUSY (workstation, printer panel, phone, an inspected paper: `Shift.busy`), while a
 ##     SEQUENCE plays, or while the player is in a meeting room;
 ##   * a minimum gap between beats, a cap per game hour, a per-beat cooldown, a per-group gap, `once` beats;
+##   * `filler` beats (the ambient hum/light ones) are picked only when no authored beat is eligible;
 ##   * nothing before `first_after` (the player settles in first);
 ##   * deterministic: the only randomness is the shift RNG in WorldState, so the same night draws the same beats, and a
 ##     save taken at any moment replays the rest of the night identically.
@@ -140,6 +141,9 @@ func _pick(allowed_busy: Array = []) -> String:
 			return allowed_busy.all(func(r: String) -> bool: return allow.has(r)))
 	if list.is_empty():
 		return ""
+	var authored := list.filter(func(id: String) -> bool: return not bool((defs[id] as Dictionary).get("filler", false)))
+	if not authored.is_empty():                        # tuning #2: ambient "filler" beats only take slots no authored beat can use
+		list = authored
 	var total := 0
 	for id: String in list:
 		total += maxi(int(defs[id].get("weight", 1)), 1)

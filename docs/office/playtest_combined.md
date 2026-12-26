@@ -29,7 +29,7 @@ You asked to test everything at once. This brief replaces the separate gates for
 | 02:30 | SEC-0230 security walk (4 rooms dark, fire panel, report) | work (T2) |
 | 03:05 | PRN-0305 Printer 01 out of order (code, manual, steps in order, test page) | work (T3) |
 | 03:20 | MSG-0320 the desk phone rings (answer, or voicemail in Mail; pass it on) | work (T3) |
-| 03:35 | SGN-0335 overtime sign-off (HR then Management stamps, Floor 2; Desk 3B's tray) | work (T3) |
+| 03:10 | SGN-0310 overtime sign-off (moved from 03:35 in the tuning pass; due 3:55) (HR then Management stamps, Floor 2; Desk 3B's tray) | work (T3) |
 | 03:45 | HND-0345 shift handover (pre-filled: correct it) | work (T3) |
 | any time | try to leave: Time Clock and revolving door in Reception (Security desk to lodge a request) | Clocking Out (H2) |
 | from 23:40 | rare ambient beats (a dim, a flicker, the hum missing) | horror (H1) |
@@ -53,7 +53,7 @@ You asked to test everything at once. This brief replaces the separate gates for
 
 ## Added: H5 encounters
 
-- **Hold Music:** at 1:17 the desk phone rings; answer it and wait on hold (`-- --from=01:15`).
+- **Hold Music:** at 2:15 the desk phone rings (moved from 1:17 in the tuning pass); answer it and wait on hold (`-- --from=02:13`).
 - **The Coat Pile:** after 1:30, make a coffee in the Kitchenette (the machine on the vending unit) with your back to the corner chair.
 - **The Printer Strip:** after 1:50, print anything and stay in the Copy Room until it finishes; read the extra sheet to its last page.
 - **The lift:** the overload (rare, after 2:00) now has two endings: stay in the car, or step out.

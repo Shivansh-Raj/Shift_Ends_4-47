@@ -700,7 +700,10 @@ func _apply_action(a: Dictionary) -> void:
 		"request_departure":                               # H2: lodged at Security; the supervisor's reply comes later
 			ws.set_flag("exit.requested")
 			ws.set_flag("exit.requested_t", ws.t())
-			scheduler.add(ws.t() + int(Content.exit_cfg.get("reply_minutes", 10)) * 60, "ev.exit_reply", "t")
+			var reply_at := ws.t() + int(Content.exit_cfg.get("reply_minutes", 10)) * 60
+			if clock.stall_at >= 0:                        # tuning #1: the reply always lands before the clocks stop (04:44)
+				reply_at = maxi(ws.t(), mini(reply_at, clock.stall_at - 60))
+			scheduler.add(reply_at, "ev.exit_reply", "t")
 			_work("Lodged an early departure request with Security")
 			notify("progress", "DEPARTURE REQUEST", "Lodged with Security at %s. Your supervisor usually replies within %d minutes." % [ShiftTime.format(ws.t()), int(Content.exit_cfg.get("reply_minutes", 10))])
 		"punch_out":
@@ -973,11 +976,11 @@ func restore(data: Dictionary) -> void:
 # ------------------------------------------------------------------------------------------------------------ trace
 
 ## H1: the presentation says what the player is busy with; the HorrorDirector never fires over it.
-## H5 encounter, the Printer Strip (once, armed by beat.printer_strip from 01:50): the next job of yours that finishes while
+## H5 encounter, the Printer Strip (once, armed by ev.strip_arm at 01:50, until 04:00): the next job of yours that finishes while
 ## you are in the printer's room comes out with a long warm sheet: camera frames of your own walk to it (your breadcrumbs,
 ## with their times), the last one taken from inside the output slot, of your face, now. Real paper that counts for nothing.
 func _printer_strip(job: Dictionary) -> void:
-	if not ws.flag("enc.strip_armed") or ws.flag("enc.strip") or bool(job.get("test", false)):
+	if not ws.flag("enc.strip_armed") or ws.flag("enc.strip") or bool(job.get("test", false)) or ws.t() >= Content.time("04:00"):
 		return
 	var room := String((places.get(String(job.printer), {}) as Dictionary).get("room", ""))
 	if room == "" or String(ws.d.player.room) != room:
