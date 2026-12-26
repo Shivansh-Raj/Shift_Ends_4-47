@@ -190,7 +190,7 @@ func _build_overlay(root: Control) -> void:
 	_overlay.add_child(box)
 
 	var title := Label.new()
-	title.text = "BAD OMEN"
+	title.text = "4:47"
 	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	title.add_theme_font_size_override("font_size", 64)
 	title.add_theme_color_override("font_color", Color(0.75, 0.5, 1.0))

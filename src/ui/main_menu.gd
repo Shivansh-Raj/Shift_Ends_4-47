@@ -94,7 +94,7 @@ func _ready() -> void:
 	add_child(root)
 
 	_title = Label.new()
-	_title.text = "BAD OMEN"
+	_title.text = "4:47"
 	_title.position = Vector2(88, 70)
 	_title.add_theme_font_size_override("font_size", 92)
 	_title.add_theme_color_override("font_color", CREAM)

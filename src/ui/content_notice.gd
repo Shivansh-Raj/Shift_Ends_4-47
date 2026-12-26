@@ -8,7 +8,7 @@ extends CanvasLayer
 
 signal done
 
-const TEXT := "BAD OMEN is a horror game for adults.\n\nIt contains strong stylised violence (bodies of paper, ink and stuffing torn apart), body horror and psychological dread: wrong people, rooms that breathe, a place that is quietly taking you in.\n\nYou can change both settings below at any time from the Esc menu. Neither changes how the game plays."
+const TEXT := "4:47 is a horror game for adults.\n\nIt contains strong stylised violence (bodies of paper, ink and stuffing torn apart), body horror and psychological dread: wrong people, rooms that breathe, a place that is quietly taking you in.\n\nYou can change both settings below at any time from the Esc menu. Neither changes how the game plays."
 
 var _brut: Array[Button] = []
 var _dist: Array[Button] = []
