@@ -17,9 +17,11 @@ extends Node3D
 @export var facings: PackedFloat32Array = PackedFloat32Array()  ## playtest F5: per-seat yaw in degrees (overrides the table rule)
 @export var id_suffix := ""                                     ## playtest F5: a second room's cast needs its own ids ("_307")
 @export var appear_unseen := false
-const DIP_AFTER := 8.0               ## a backup: seconds of you staring at the empty seats before the lights dip (and they are there)
-var _seen_wait := 0.0
-var _dipping := false                              ## playtest F5: they are placed only while you cannot see the seats
+const LURE_AFTER := 3.0              ## seconds of you watching the empty seats before a sound behind you (a chair, a cough)
+const LURE_EVERY := 6.0              ## ...and again, while you still watch them
+const SEE_RANGE := 20.0              ## farther than this, a seat is not "seen" (frustum and line of sight within it)
+var lures := 0                       ## how many times it has made a sound behind you (tests read it)
+var _seen_wait := 0.0                ## playtest F5 / 2026-12-26: they are placed only while you cannot see any seat; never in view
 var attendees: Array[Attendee] = []
 var _shown := false
 var _acc := 0.0
@@ -156,15 +158,14 @@ func _sync() -> void:
 	var on: bool = Shift.active and Shift.fact("%s.occupied" % room_id) == true
 	if on and not _shown and appear_unseen and _seats_seen():
 		_seen_wait += 0.25                          # (_sync runs every 0.25 s)
-		if _seen_wait < DIP_AFTER:
-			return                                  # playtest F5: never arrive in front of you; after you look away...
-		_seen_wait = 0.0
-		await _light_dip()                          # ...or, if you keep watching the seats, in a dip of the room's lights
-		if not (Shift.active and Shift.fact("%s.occupied" % room_id) == true):
-			return
+		if _seen_wait >= LURE_AFTER:                # playtest 2026-12-26: no light dip (they appeared while you looked);
+			_seen_wait -= LURE_EVERY                # a sound behind you instead, so you turn, and they are there
+			_lure()
+		return
 	elif not on:
 		_seen_wait = 0.0
 	if on != _shown:
+		_seen_wait = 0.0
 		_shown = on
 		_report()
 		visible = on
@@ -174,41 +175,46 @@ func _sync() -> void:
 					(c as AttendeeInfo).enabled = on
 
 
-## The room's lights go out for a moment (a click, a breath of dark) and come back: they are there when they do.
-func _light_dip() -> void:
-	if _dipping:
+## A chair creaks and paper moves behind you (positional, from behind your shoulder): people arriving. You turn to look.
+func _lure() -> void:
+	lures += 1
+	var cam := get_viewport().get_camera_3d()
+	if cam == null:
 		return
-	_dipping = true
-	var room := get_parent() as Room
-	var ls: Array = room.lights if room else []
-	for l: OmniLight3D in ls:
-		l.visible = false
-	Juice.play("pr_coin", -20.0, 0.4)
-	await get_tree().create_timer(0.45).timeout
-	_shown = true
-	_report()
-	visible = true
-	for a in attendees:
-		for c in a.get_children():
-			if c is AttendeeInfo:
-				(c as AttendeeInfo).enabled = true
-	await get_tree().create_timer(0.15).timeout
-	if room:
-		room._sync_lights()
-	_dipping = false
+	var back := -cam.global_basis.z
+	back.y = 0.0
+	var at := cam.global_position - back.normalized() * 2.2
+	for k in [["pr_chairroll", -6.0, 0.8], ["pr_paper", -10.0, 0.0]]:
+		var sp := AudioStreamPlayer3D.new()
+		sp.stream = SfxSynth.get_sfx(String(k[0]))
+		sp.volume_db = float(k[1])
+		sp.unit_size = 3.0
+		get_tree().root.add_child(sp)
+		sp.global_position = at
+		sp.finished.connect(sp.queue_free)
+		if float(k[2]) > 0.0:
+			sp.play()
+		else:
+			get_tree().create_timer(0.5).timeout.connect(sp.play)
 
 
-## Can the player see any of the seats right now (in the room, the seat inside the view)? Outside the room they are simply
-## there already, as if they had been seated a while.
+## Can the player see any of the seats right now? On screen, within range, and not behind a wall (from the corridor,
+## through the doorway, counts; through a wall does not). Out of sight, they are simply there, as if seated a while.
 func _seats_seen() -> bool:
-	if not (Shift.active and String(Shift.fact("player.room")) == String(room_id)):
+	if not Shift.active:
 		return false
 	var cam := get_viewport().get_camera_3d()
 	if cam == null:
 		return false
+	var space := get_world_3d().direct_space_state
 	for st: Vector3 in seats:                     # seen = actually on screen (the head or the chest of the seat's person)
 		for h in [0.75, 1.15]:
-			if cam.is_position_in_frustum(global_transform * (st + Vector3(0, h, 0))):
+			var pt := global_transform * (st + Vector3(0, h, 0))
+			if cam.global_position.distance_to(pt) > SEE_RANGE or not cam.is_position_in_frustum(pt):
+				continue
+			var q := PhysicsRayQueryParameters3D.create(cam.global_position, pt)
+			var hit := space.intersect_ray(q)
+			if hit.is_empty() or (hit.position as Vector3).distance_to(pt) < 0.7:   # (its own chair or the table: still seen)
 				return true
 	return false
 

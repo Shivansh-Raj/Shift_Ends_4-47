@@ -85,6 +85,9 @@ func to_beat(type: String) -> void:
 
 func _untouched() -> void:
 	to_meeting(false)
+	run(["advance 01:02"])
+	check("STANDING in the room once it has started: Varga tells you to sit (once; it records nothing) (playtest 2026-12-26)",
+		bool(st().get("nudged", false)) and om.hud.dialogue.visible and om.hud.dialogue_text.text.contains("Sit down") and String(st().state) == "idle")
 	run(["advance 01:05", "do enter room=room.corridor_a"])
 	check("NOT SITTING: the meeting is attendance only (nothing played, nothing recorded beyond attendance)", String(st().state) == "idle"
 		and not perf().contains("1:00 sync"))

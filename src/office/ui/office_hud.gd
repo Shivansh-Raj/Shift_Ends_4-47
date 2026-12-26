@@ -422,6 +422,13 @@ func _on_meeting_cue(kind: String, args: Dictionary) -> void:
 			dialogue.visible = true
 		"wait":
 			dialogue.visible = false
+		"nudge":                                       # standing in the room: a line telling you to sit (then it fades)
+			if _dlg_ids.is_empty():
+				dialogue_text.text = "%s\n“%s”" % [String(args.get("speaker", "")), String(args.get("text", ""))]
+				dialogue.visible = true
+				var tn := create_tween()
+				tn.tween_interval(6.0)
+				tn.tween_callback(func() -> void: if _dlg_ids.is_empty() and dialogue_text.text.contains(String(args.get("text", ""))): dialogue.visible = false)
 		"answered":
 			_dlg_ids = []
 			dialogue_text.text = "You: “%s”" % String(args.get("text", ""))

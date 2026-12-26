@@ -108,6 +108,7 @@ func answer(id: String, option: String) -> bool:
 func tick() -> void:
 	var id := running()
 	if id == "":
+		_nudge()
 		return
 	var s := st(id)
 	var b: Dictionary = _beat(id, int(s.beat))
@@ -128,6 +129,29 @@ func tick() -> void:
 			_finish(id, String(b.timeout_outcome))
 			return
 	_enter(id, int(s.beat) + 1)
+
+
+## Playtest 2026-12-26: standing in the room once the meeting has started, nobody tells you it needs you to sit. Its
+## `nudge` line ({speaker, text}) is said once, when its people are there and you are in the room, standing. It records
+## nothing (the golden hour's audits are untouched); only the free chair starts the meeting.
+func _nudge() -> void:
+	for id: String in defs:
+		var pl := play(id)
+		var n: Dictionary = pl.get("nudge", {})
+		var s := st(id)
+		if n.is_empty() or String(s.state) != "idle" or bool(s.get("nudged", false)):
+			continue
+		var cal: Dictionary = (defs[id] as Dictionary).get("calendar", {})
+		var room := String(cal.get("room", ""))
+		var t := ws.t()
+		if t < Content.time(String(cal.get("start", "00:00"))) or t > Content.time(String(pl.get("until", "23:59"))):
+			continue
+		if String(ws.d.player.room) != room or String(ws.d.player.get("seat", "")) != "":
+			continue
+		if present_fn.is_valid() and not bool(present_fn.call(room)):
+			continue
+		s["nudged"] = true
+		notes.append({"kind": "cue", "cue": "meeting", "what": "nudge", "meeting": id, "speaker": String(n.get("speaker", "")), "text": String(n.get("text", ""))})
 
 
 func _beat(id: String, i: int) -> Dictionary:

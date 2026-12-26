@@ -102,11 +102,13 @@ func _coat_pile() -> void:
 		await get_tree().process_frame
 	check("the coats are coats (no figure under them: playtest 2026-12-26)", pile.find_children("*", "Attendee", true, false).is_empty() and pile.coats.size() == 3)
 	var turned := 0.0
+	var moving := false
 	var tt := Time.get_ticks_msec()
 	while Time.get_ticks_msec() - tt < 1400:        # (real time: how far it swivels, however slow the frames)
 		turned = maxf(turned, absf(pile.rotation.y - pile._yaw))
+		moving = moving or pile.awake()
 		await get_tree().process_frame
-	check("the brew clicks: the chair creaks round toward you, coats and all", str(Shift.ws.flag("enc.coat_pile")) != "false" and pile.awake() and turned > 0.3, turned)
+	check("the brew clicks: the chair creaks round toward you, coats and all", str(Shift.ws.flag("enc.coat_pile")) != "false" and moving and turned > 0.3, turned)
 	var tv := Time.get_ticks_msec()
 	while om.hud.pa_label.text != "“Is it five already?”" and Time.get_ticks_msec() - tv < 2000:
 		await get_tree().process_frame

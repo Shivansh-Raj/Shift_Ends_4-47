@@ -216,10 +216,15 @@ func _f6_queue() -> void:
 func _f5_meeting() -> void:
 	run(["begin 1 00:58", "do enter room=room.corridor_a"])
 	var occ: Occupancy = world.find_children("*", "Occupancy", true, false).filter(func(n: Occupancy) -> bool: return n.room_id == &"room.conf_307").front()
-	p.teleport(Vector3(31.0, 0.05, 1.5), -90.0)                 # outside 307's door
+	p.teleport(Vector3(31.0, 0.05, 1.5), -90.0)                 # outside 307's door, looking in through the doorway
+	p.look_at_point(Vector3(37.0, 1.1, 1.5))
+	await frames(6)
 	run(["advance 01:01"])
 	await frames(40)
-	check("F5: at 1:00 AM there are people in 307 (seen from outside, already seated)", occ.shown() and occ.attendees.size() == 6)
+	check("F5: watching 307 through its doorway at 1:00, they do not pop in where you can see (playtest 2026-12-26)", not occ.shown())
+	p.look_at_point(Vector3(25.0, 1.1, 1.5))                    # back to the corridor
+	await frames(40)
+	check("F5: turn away and there are people in 307 (already seated)", occ.shown() and occ.attendees.size() == 6)
 	run(["advance 01:16"])
 	await frames(40)
 	check("...and the room empties when the meeting ends", not occ.shown())
@@ -242,9 +247,14 @@ func _f5_meeting() -> void:
 	occ.visible = false
 	occ.set("_shown", false)
 	run(["advance 03:01"])
-	var dipped := false
+	var lures0 := occ.lures
 	var t0 := Time.get_ticks_msec()
-	while not occ.shown() and Time.get_ticks_msec() - t0 < 11000:
+	while occ.lures == lures0 and Time.get_ticks_msec() - t0 < 8000:
 		await get_tree().process_frame
-		dipped = dipped or (room as Room).lights.all(func(l: OmniLight3D) -> bool: return not l.visible)
-	check("...and if you keep staring at the empty seats, the lights dip for a moment and they are there (a backup, after 8 s)", occ.shown() and dipped)
+	check("...keep staring at the empty seats: they never appear in view, but a chair creaks behind you (playtest 2026-12-26: no light dip)",
+		not occ.shown() and occ.lures > lures0)
+	p.look_at_point(room.global_position + Vector3(0.5, 1.1, 6.0))   # turn round toward the sound
+	t0 = Time.get_ticks_msec()
+	while not occ.shown() and Time.get_ticks_msec() - t0 < 3000:
+		await get_tree().process_frame
+	check("...turn to look, and when you turn back they are seated", occ.shown())
