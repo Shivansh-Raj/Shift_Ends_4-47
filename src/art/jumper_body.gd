@@ -16,6 +16,7 @@ const MAX_WOUNDS := 4
 
 var host: TrainingDummy             ## null in the gallery
 var kind := "jumper"                ## jumper | crawler | whistle
+var cast_who := ""                  ## 2026-12-26: the office cast member whose face it wears ("" = the runner's own faces)
 var wounds: Array[Vector4] = []     ## rest-space wounds (xyz, radius), newest last
 var cut := Vector4.ZERO
 var frozen_pose := false            ## a spare half: holds the pose it was given, no clips
@@ -61,6 +62,9 @@ func _ready() -> void:
 	for nm: String in ["farm.L", "farm.R", "finga.L", "finga.R", "fingb.L", "fingb.R"]:
 		_stretch.append(_bone(nm))
 	set_face(ArtLib.FACES.find(KIND_FACE[kind]) if KIND_FACE.has(kind) else Game.jumper_face)
+	if CastHead.KIND_CAST.has(kind) and not frozen_pose:          # the runner's people are the office's people
+		var who_list: Array = CastHead.KIND_CAST[kind]
+		use_cast(String(who_list[randi() % who_list.size()]))
 	(parts["whistle"] as MeshInstance3D).visible = kind == "whistle"
 	(parts["ticket"] as MeshInstance3D).visible = kind == "jumper"
 	play({"crawler": "crawl", "whistle": "sit", "sitter": "sit"}.get(kind, "dormant"), 0.0)
@@ -75,7 +79,29 @@ func set_face(i: int) -> void:
 		(parts["head_" + ArtLib.FACES[k]] as MeshInstance3D).visible = k == i
 
 
+## Wear an office cast member's face (CastHead): the runner's own heads are hidden.
+func use_cast(who: String) -> void:
+	if cast_who == who:
+		return
+	if parts.has("head_cast"):
+		(parts["head_cast"] as MeshInstance3D).queue_free()
+		parts.erase("head_cast")
+	var mi := CastHead.make(who, skel)
+	if mi == null:
+		return
+	cast_who = who
+	var holder := (parts["torso"] as MeshInstance3D).get_parent()
+	holder.add_child(mi)
+	mi.skeleton = mi.get_path_to(skel)
+	parts["head_cast"] = mi
+	for k in _sent:
+		mi.set_instance_shader_parameter(k, _sent[k])
+	set_face(-1)
+
+
 func head_part() -> MeshInstance3D:
+	if parts.has("head_cast") and (parts["head_cast"] as MeshInstance3D).visible:
+		return parts["head_cast"]
 	for f: String in ArtLib.FACES:
 		if (parts["head_" + f] as MeshInstance3D).visible:
 			return parts["head_" + f]
@@ -334,6 +360,8 @@ func set_crumple(k: float) -> void:
 
 ## copy pose, wounds and look from another body (the far half of a cut)
 func mirror_from(o: JumperBody) -> void:
+	if o.cast_who != "" and cast_who != o.cast_who:
+		use_cast(o.cast_who)
 	for b in skel.get_bone_count():
 		skel.set_bone_pose(b, o.skel.get_bone_pose(b))
 	for k: String in o.parts:

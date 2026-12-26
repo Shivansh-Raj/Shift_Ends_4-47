@@ -347,14 +347,44 @@ func dress(b: ChunkBuilder, holder: Node3D, z0: float) -> void:
 		var s := -1.0 if rng.randf() < 0.5 else 1.0
 		if not _near_window(holder, z, s) and not _is_run_wall(holder, z, s):
 			var yaw := -s * PI * 0.5
-			match rng.randi() % 5:
+			match rng.randi() % 7:
 				0: _clock(holder, Vector3(s * 5.99, 3.4, z), yaw)
 				1: _put(holder, "Radiator", Vector3(s * 5.99, 0.0, z), yaw)
 				2: _put(holder, "Notice", Vector3(s * 5.99, 2.5, z), yaw)
+				3: _office_sign(holder, Vector3(s * 5.985, 2.35, z), yaw, OFFICE_ROOMS[rng.randi() % OFFICE_ROOMS.size()])
+				4: _office_cabinet(holder, Vector3(s * (6.0 - 0.32), 0.0, z), yaw, rng)
 				_: _eye(holder, Vector3(s * 5.97, rng.randf_range(2.4, 4.6), z), yaw, rng.randf_range(0.8, 1.7))
 		z -= rng.randf_range(4.5, 9.0)
 	if b.length > 40.0 and _chair_seed % 2 == 0:
 		_put(holder, "NowServing", Vector3(0, 5.9, -b.length + 0.8), 0.0, 2.0)
+
+
+## 2026-12-26 (runner aligned with THE SHIFT): the corridors are the office's. Its room signs, on the office's own sign
+## plates, and its filing cabinets stand along the walls (flat to the wall, out of every lane; they never collide).
+const OFFICE_ROOMS := ["CONFERENCE 204", "CONFERENCE 307", "COPY ROOM", "ARCHIVE · TRAY D", "HUMAN RESOURCES", "EMPLOYEE RECORDS",
+	"DESK POD", "KITCHENETTE", "SECURITY", "MANAGEMENT", "DESK 0447"]
+
+
+func _office_sign(holder: Node3D, pos: Vector3, yaw: float, text: String) -> void:
+	var w := 0.45 + 0.125 * text.length()
+	var plate := OfficeProps.put(holder, "SignPlate", pos, yaw)
+	plate.scale = Vector3(w, 1.7, 1.0)                     # readable at running speed (the plate is 1 x 0.25 m)
+	plate.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	var l := Label3D.new()
+	l.text = text
+	l.pixel_size = 0.0068
+	l.font_size = 48
+	l.outline_size = 0
+	l.modulate = Color(0.93, 0.89, 0.76)
+	holder.add_child(l)
+	l.position = pos + Basis(Vector3.UP, yaw) * Vector3(0, 0, 0.012)
+	l.rotation.y = yaw
+
+
+func _office_cabinet(holder: Node3D, pos: Vector3, yaw: float, rng: RandomNumberGenerator) -> void:
+	OfficeProps.put(holder, "FilingCabinet", pos, yaw)
+	if rng.randf() < 0.5:                                      # a pair, now and then
+		OfficeProps.put(holder, "FilingCabinet", pos + Basis(Vector3.UP, yaw) * Vector3(0.49, 0, 0), yaw)
 
 
 func _near_window(holder: Node3D, z: float, s: float) -> bool:
